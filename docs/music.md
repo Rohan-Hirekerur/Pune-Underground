@@ -593,6 +593,153 @@ For a tool that can change a finished song, or one with little room (ACE-Step re
 >
 > Bandya has found a space! *Excuse me! This is not parking, it is our gate! Move the car!* Listen, oh listen... the story, once again.
 
+## 6. Trailer: "काय उणे?" (What is missing?)
+
+**A draft of 27 December 2026, no take yet.** For the teaser reel (#80). The user asked for "a catchy trending song that we can use for this trailer that will especially entice Punekars", for people "under 30-35 who are interested in gaming but still know the pecularities and personalities of pune and Punekars".
+
+| | |
+| --- | --- |
+| Where | Under the reel. In the game only if the user wants it there |
+| Idea | "पुणे तिथे काय उणे?" (Where there is Pune, what could be missing?) is the proverb every Punekar is proud of. The crowd shouts it, and one dry voice answers honestly: parking. The last answer is what was really missing, a game of our own, and there the title appears |
+| Why it may spread | The question is the hook, and anybody can put an own answer under an own clip |
+| Tempo | 120 beats a minute: a bar is exactly 2 seconds and a beat 15 pictures at 30 a second, so cuts fall on the beat. Also the pace at which the group from Thane plays by itself |
+| Sounds | Dhol-tasha with the bell tune of drift phonk, which people know from car clips. A sanai doubles the bell, so that it stays from here |
+| Voices | A young woman, dry and quick: all songs so far are sung by men. An old man from the peths speaks. A crowd |
+| Not | Speed on a real road. People in Pune have died in such crashes, and a trailer that boasts about it would be remembered for that. No brand names, no politics, nothing about outsiders |
+| Form | 40 bars, 1:20 |
+
+Short cut of 34 seconds without any work on the sound: 0:00 to 0:24, then 1:10 to the end.
+
+### Message for Gemini
+
+```
+Create a full song with vocals, 1 minute 20 seconds long, using exactly the lyrics at the end. Text in square brackets is direction for you: never sing or speak it. Words in round brackets are shouted by a crowd. Everything else is one voice alone. Sing every line as written, in this order. The language is Marathi: do not translate, do not turn it into Hindi, do not add, repeat or skip lines.
+
+STYLE
+Marathi street anthem for the trailer of a night driving game set in Pune, India. Dhol-tasha procession meets drift phonk and house. 120 BPM, 4/4, the tempo never changes. G minor with a flat second (Bhairavi). Cheeky, proud, impossible not to shout along with after one listen.
+
+HOOK
+"पुणे तिथे काय उणे?" is a proud old proverb. The crowd shouts it on the same short tune of five notes every time, rising, then falling. Then the drums leave a gap and one bored voice gives a one-word answer. That contrast is the joke and the heart of the song.
+
+SOUNDS
+- A real, loud dhol-tasha group carries the beat, with a hard kick underneath and claps.
+- Deep, gritty, sliding 808 bass.
+- The lead is a pitched cowbell as in drift phonk, doubled by a real sanai (shehnai). It plays the tune of the hook.
+- Zanj cymbals, short tutari (brass horn) calls.
+
+VOICES
+- Lead: a young woman from Pune, close to the microphone, dry, quick, amused. She raps and speaks, she does not croon. Clear ण and ळ.
+- An old man from the old city, proud and grumpy. He only speaks.
+- Crowd: thirty young people at a Ganpati procession, happy and loud.
+
+OUTLINE, 2 seconds per bar
+[0:00] Intro, 4 bars. Two spoken lines in silence, then a tasha roll that gets faster and stops dead.
+[0:08] Chorus 1, 8 bars. Everything drops in at once.
+[0:24] Verse, 8 bars. Only kick, bass and tasha, one line per bar.
+[0:40] Quiet part, 4 bars. All drums stop. Slow sanai and low strings, wide and cinematic. The old man speaks.
+[0:48] Drop, 4 bars, no voice. The biggest moment: full dhol-tasha, bass, cowbell and sanai.
+[0:56] Chorus 2, 8 bars, bigger. The music stops dead after the last word.
+[1:12] Outro, 4 bars. Only voices in silence, then one single dhol hit. No fade out.
+
+AVOID
+Autotune, long sung notes, trap hi-hats, sitar, tabla, flute, sirens, engine or traffic noise.
+
+LYRICS
+
+[Intro - old man, spoken, proud, no music]
+पुणे तिथे काय उणे?
+[one second of silence, then the young woman, spoken, dry]
+पार्किंग.
+[tasha roll, faster and faster, stop]
+
+[Chorus 1 - one line per bar]
+(पुणे तिथे काय उणे?) पार्किंग!
+(पुणे तिथे काय उणे?) फुटपाथ!
+रस्ते नवे, खड्डे जुने! (पुणे!)
+पत्ता विचार, ऐक टोमणे! (पुणे!)
+(पुणे तिथे काय उणे?) हेल्मेट!
+(पुणे तिथे काय उणे?) मीटर!
+कटिंग चहा, शंभर बहाणे! (पुणे!)
+गाडी काढ, शोध ठिकाणे! (पुणे!)
+
+[Verse - young woman, rap, one line per bar]
+सकाळी कर्वे रोड, गाडी हलेना
+साइड मागा, कोणी देईना
+रात्री तोच रोड, ओळखू येईना
+झोपलंय पुणे, मन भरेना
+नळ स्टॉप, डेक्कन, एफसी, जेएम
+प्रत्येक चौकात काका सेम!
+तरी म्हणतो छातीठोकपणे
+जगात एकच... (आपलं पुणे!)
+
+[Quiet part - old man, spoken softly over the sanai]
+पुण्याला नावं ठेवायची? ती फक्त आम्हीच ठेवणार.
+
+[Drop - no voice]
+
+[Chorus 2 - one line per bar]
+(पुणे तिथे काय उणे?) पेशन्स!
+(पुणे तिथे काय उणे?) सुट्टे!
+रस्ते नवे, खड्डे जुने! (पुणे!)
+पत्ता विचार, ऐक टोमणे! (पुणे!)
+(पुणे तिथे काय उणे?) पार्किंग!
+(पुणे तिथे काय उणे?) परत पार्किंग!
+गाडी काढ, शोध ठिकाणे! (पुणे!)
+(पुणे तिथे काय उणे?) आपला गेम!
+
+[Outro - music has stopped. Young woman, spoken, proud]
+आता तोही आला.
+[old man, spoken, suspicious]
+त्यात तरी पार्किंग आहे का?
+[long pause, young woman, spoken]
+...नाही.
+[one dhol hit, end]
+```
+
+### When a take is nearly right
+
+- Roles mixed up: "Same song. The crowd asks the question, every time. The young woman alone gives the answer, dry and spoken, with no crowd on it."
+- Too western: "Same song, same words. Take out the electronic drums and let a real dhol-tasha procession carry the beat. The sanai plays the tune together with the bell."
+- She sings too prettily: "The young woman does not sing. She raps and speaks, bored and amused, close to the microphone."
+- No quiet part: "At 0:40 all drums stop for 8 seconds. Only a slow sanai, low strings and the old man's voice. At 0:48 everything comes back at once."
+
+Listen for: the ण in पुणे, उणे, टोमणे and ठिकाणे, which must not become a न; the ळ in ओळखू; silence around the first and the last "पार्किंग".
+
+### Other answers
+
+Any word of two or three syllables fits: कौतुक (praise), साइड (room to pass), झोप (sleep), सिग्नल (signals), वेळ (time), शांतता (quiet).
+
+### In English
+
+> Where there is Pune, what could be missing? ... Parking.
+>
+> *(Where there is Pune, what could be missing?)* Parking! Footpaths! The roads are new, the potholes old! *(Pune!)* Ask for the way, hear the taunts! *(Pune!)* Helmets! The meter! Half a tea, a hundred excuses! *(Pune!)* Take the car out, go and find places! *(Pune!)*
+>
+> Karve Road in the morning, the car will not move. Ask for room, nobody gives any. The same road at night, you would not know it. Pune is asleep, and I cannot get enough. Nal Stop, Deccan, FC, JM, the same old man at every chowk! And still we say with a swollen chest: only one in the world... *(our Pune!)*
+>
+> Find fault with Pune? Only we may do that.
+>
+> Patience! Small change! ... Parking! Parking again! ... A game of our own!
+>
+> Now that is here too. ... Does that at least have parking? ... No.
+
+"नावं ठेवणे" means to find fault, and word for word to give names. So the old man's line in the quiet part is also about the shop boards, and those belong in the picture there: Gitale, FoodLuck Cafe, Starpaisa.
+
+### What the picture could show
+
+Wishes, not yet tried in the game. The table of the reel is on #80.
+
+| Time | Heard | Picture |
+| --- | --- | --- |
+| 0:00 | The question, "पार्किंग." | Black, then the notice "पार्किंग नाही. कधीच नव्हते." in the headlamps |
+| 0:04 | Tasha roll | Ignition, cluster, hands on the wheel, the Maval flashes its lamps |
+| 0:08 | Chorus | The crowd's question: driving. The answer: a gag, cut on the word. "पुणे!": a famous place, one each time |
+| 0:24 | Verse | Karve Road in a jam, then the same view empty and wet; one place for each name |
+| 0:40 | Quiet part | Slow pans: Fergusson College, Bal Gandharva, the bridges, then the shop boards |
+| 0:48 | Drop without words | Drift, nitrous, the flyover, the cockpit |
+| 1:10 | "आपला गेम!" | The title |
+| 1:12 | The last joke | The car circles, looking for a space |
+
 ## What was found (23 December 2026)
 
 **Marathi or Hindi rap with an open licence:** none that can be trusted. What calls itself public domain is mostly uploaded by someone else than the musicians. So the driving song has to be made.
