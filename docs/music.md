@@ -595,7 +595,7 @@ For a tool that can change a finished song, or one with little room (ACE-Step re
 
 ## 6. Trailer: "काय उणे?" (What is missing?)
 
-**A draft of 27 December 2026, no take yet.** For the teaser reel (#80). The user asked for "a catchy trending song that we can use for this trailer that will especially entice Punekars", for people "under 30-35 who are interested in gaming but still know the pecularities and personalities of pune and Punekars".
+**Not for the teaser.** The user made a take on 27 December 2026: it "came out fine", but its words pull the pictures away from the game (section 7). Whether it becomes a song for driving is open. Written for the teaser reel (#80). The user asked for "a catchy trending song that we can use for this trailer that will especially entice Punekars", for people "under 30-35 who are interested in gaming but still know the pecularities and personalities of pune and Punekars".
 
 | | |
 | --- | --- |
@@ -739,6 +739,81 @@ Wishes, not yet tried in the game. The table of the reel is on #80.
 | 0:48 | Drop without words | Drift, nitrous, the flyover, the cockpit |
 | 1:10 | "आपला गेम!" | The title |
 | 1:12 | The last joke | The car circles, looking for a space |
+
+## 7. Teaser: the track that carries the pictures
+
+**A draft of 27 December 2026, no take yet.** The user on the song above, after hearing a take: "The song came out fine but I'm not getting the vision... For a game teaser, it's important to show screen grabs or pan videos ... With generic lyrics about these, that kind of videos may not go well... Need to show highlights of the game, just it also need a music/soundtrack to create the hype".
+
+What was wrong: words that tell jokes want a picture for each joke, and then the game illustrates the song. In a teaser the game leads. So almost no words, and none that asks for a certain picture.
+
+| | |
+| --- | --- |
+| Tempo | 150 beats a minute: a beat is 0.4 s, or 12 pictures at 30 a second, a bar 1.6 s |
+| Form | 36 bars, 57.6 s: one bar of the drop, 3 dark, 8 slow, 4 build with the last one silent, 8 and 8 of drop, 4 for the title |
+| Kept from the song | The proverb, once, in the silence before the drop |
+| Short cut, 32 s | 0:00 to 0:06.4, then 0:19.2 to 0:38.4, then 0:51.2 to the end |
+
+### Message for Gemini
+
+```
+Create a trailer track, 58 seconds long. It is almost entirely instrumental: only the few words at the end are heard, everything else is music. Do not add any other words, singing, rap or humming. Text in square brackets is direction for you: never speak it.
+
+STYLE
+Hype trailer music for a night street racing game set in Pune, India. Aggressive drift phonk with the size of a film trailer, carried by a real dhol-tasha procession. 150 BPM, 4/4, the tempo never changes. Dark minor key with a flat second (Bhairavi). It should give goosebumps in the slow part and make you want to drive in the drop.
+
+SOUNDS
+- A huge, real dhol-tasha group, recorded in the street. It leads the drop, it is not decoration.
+- Distorted, sliding 808 bass and a hard kick.
+- One short riff, easy to remember, on a pitched phonk cowbell doubled by a sanai (shehnai). The same riff appears slowly in the calm part and at full force in the drop.
+- Deep cinematic hits, low strings, a distant tutari (brass war horn).
+
+OUTLINE
+[0:00] One bar of the drop at full force, cut off dead.
+[0:02] Darkness. A low drone and single, slow tasha strokes.
+[0:06] Slow and cinematic, half time. The riff on a lone sanai over low strings. One deep, heavy hit every 3 seconds, each bigger than the last.
+[0:19] Build. The tasha speeds up into a roll, everything rises.
+[0:24] Total silence. Only the deep voice.
+[0:26] Drop 1. Everything lands at once: dhol-tasha, 808, kick, the riff. Relentless.
+[0:38] Drop 2, even bigger. Tutari on top, the crowd shouts one word.
+[0:51] The music stops on one enormous hit. Its echo dies away, the deep voice speaks, then one last dhol stroke. No fade out.
+
+VOICES
+A very deep male voice, close, calm, Marathi from Pune. A crowd of a hundred people, one short shout at a time.
+
+AVOID
+Verses, choruses, singing, autotune, happy festival EDM, sitar, tabla, flute, sirens, engine or traffic noise.
+
+WORDS
+
+[0:24, in silence, deep voice, slowly]
+पुणे तिथे काय उणे?
+
+[0:38, crowd, every 3 seconds, on the beat]
+(पुणे!)
+(पुणे!)
+(पुणे!)
+(पुणे!)
+
+[0:54, deep voice, quietly]
+रात्र आपली.
+```
+
+"रात्र आपली" means: the night is ours.
+
+### The pictures
+
+| Time | Picture | On the screen |
+| --- | --- | --- |
+| 0:00 | The best drift of all, 1.6 s, then black | |
+| 0:02 | Headlamps come on, the cluster lights up, hands on the wheel, drops on the wet road | |
+| 0:06 | Four slow pans of 3.2 s, one on each heavy hit: Fergusson College, Bal Gandharva, the tanpura bridge, FC Road in neon with the car low from the side | आपलं पुणे. आपले रस्ते. आपली रात्र. |
+| 0:19 | Shorter and shorter: a wheel, tail lamps, gear lever, the signal turns green | |
+| 0:24 | The Maval from the front, still, in the dark. It flashes its lamps | |
+| 0:26 | Driving: drift round the chowk, nitrous, flyover and metro on Karve Road, cockpit, a bridge | |
+| 0:38 | What makes it Pune, a famous place or board on each "पुणे!": Gitale, FoodLuck Cafe, rickshaws, a stall that flies, drizzle, both cars | |
+| 0:51 | Up from the car until the street lies below | Pune Underground. लवकरच. |
+
+**What can be filmed now:** the car from eight sides (`src/game/idle.js` begins 30 seconds after the car is parked, and hides the display by itself), also with a famous place behind it, the cockpit and the bonnet. **What is missing:** a camera that pans along a building or a bridge without the car, and driving without the display on the screen.
 
 ## What was found (23 December 2026)
 
