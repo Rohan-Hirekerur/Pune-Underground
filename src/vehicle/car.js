@@ -222,8 +222,9 @@ export function buildCar(data, U, around, paint = {}, room) {
       .add(around.seen().mul(shiny)),
   );
   restM.outputNode = vec4(clear(tone), output.a);
+  // 0000 is never given out, so it is nobody's number
   const plateM = new THREE.MeshBasicNodeMaterial();
-  plateM.colorNode = texture(plateTexture(paint.plate ?? 'MH 12 PU 2004')).rgb.mul(0.32);
+  plateM.colorNode = texture(plateTexture(paint.plate ?? 'MH 12 PU 0000')).rgb.mul(0.32);
   const lin = (h) => new THREE.Color(h).toArray(),
     LOOK = [
       [/^Paint 1/, 'paint', [1, 0, 0]],

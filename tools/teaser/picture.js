@@ -1,0 +1,161 @@
+// Draws one picture of the finished teaser after the other: the shot, the grain, the words. Runs in a browser, called by cut.mjs
+import { BEAT, CUTS, NOTE, TITLE, WORDS } from './edit.mjs';
+const W = 1080,
+  H = 1920,
+  LIME = '#8dff4f',
+  clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
+  out = (k) => 1 - (1 - clamp(k)) ** 3;
+export async function film({ look, want }, part) {
+  await Promise.all([document.fonts.load('700 100px Big', 'पुणे'), document.fonts.load('700 100px Big', 'Pune')]);
+  const list = look ? want : Array.from({ length: want[1] - want[0] + 1 }, (_, i) => want[0] + i),
+    c = new OffscreenCanvas(W, H),
+    x = c.getContext('2d', { willReadFrequently: true }),
+    // film grain: also hides the steps in a dark sky
+    grain = new OffscreenCanvas(512, 512),
+    g = grain.getContext('2d'),
+    d = g.createImageData(512, 512);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const v = 128 + (Math.random() + Math.random() + Math.random() - 1.5) * 90;
+    d.data.set([v, v, v, 255], i);
+  }
+  g.putImageData(d, 0, 0);
+  const long = {},
+    get = async (name, i) => {
+      const r = await fetch(`/data/teaser/${name}/${String(i).padStart(4, '0')}.jpg`);
+      return r.ok ? createImageBitmap(await r.blob()) : null;
+    };
+  for (const [, name] of CUTS) {
+    if (!name || long[name]) continue;
+    const r = await fetch(`/data/teaser/${name}.json`);
+    long[name] = r.ok ? (await r.json()).log.length : 0;
+  }
+  for (const f of list) {
+    const b = f / 30 / BEAT,
+      n = CUTS.findLastIndex((q) => q[0] <= b + 1e-3),
+      [start, name, from, closer = 1] = CUTS[n],
+      age = (b - start) * BEAT,
+      pic = name && long[name] ? await get(name, clamp(Math.round((from + age) * 30) + 1, 1, long[name])) : null;
+    x.globalAlpha = 1;
+    x.globalCompositeOperation = 'source-over';
+    x.fillStyle = '#000';
+    x.fillRect(0, 0, W, H);
+    if (pic) {
+      // each cut lands with a small push, the two drops with a larger one that shakes
+      const drop = start === 24 || start === 64,
+        fast = start >= 24 && start < 88,
+        push = 1 + (drop ? 0.09 : fast ? 0.035 : 0) * Math.exp(-age * 11),
+        kick = b >= 68 && b < 76 ? 0.012 * Math.exp((-(b % 1) * BEAT) / 0.09) : 0,
+        s = (push + kick) * closer,
+        shake = drop ? 16 * Math.exp(-age * 7) : 0;
+      x.setTransform(s, 0, 0, s, W / 2 + shake * Math.sin(age * 91), H / 2 + shake * Math.cos(age * 73));
+      x.filter = 'brightness(1.14) saturate(1.06)'; // a phone in daylight shows less than a dark room does; black stays black
+      x.drawImage(pic, -W / 2, -H / 2, W, H);
+      x.filter = 'none';
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      pic.close();
+    }
+    // out of the black, into the black, and white on the drops
+    const flash = Math.max(...[[24, 0.85, 9], [64, 0.7, 10], [88, 1, 4.2], [6, 0.35, 12]].map(([at, v, k]) => (b >= at - 0.02 && b < at + 4 ? v * Math.exp(-(b - at) * BEAT * k) : 0))); // prettier-ignore
+    if (flash > 0.01) {
+      x.globalAlpha = flash;
+      x.fillStyle = '#fff';
+      x.fillRect(0, 0, W, H);
+      x.globalAlpha = 1;
+    }
+    for (const w of WORDS) if (b >= w[0] && b < w[1]) words(x, b, ...w);
+    if (b >= NOTE[0] && b < NOTE[1]) note(x, b);
+    if (b >= TITLE[0]) title(x, b);
+    if (pic) {
+      x.globalCompositeOperation = 'overlay';
+      x.globalAlpha = 0.1;
+      const ox = -Math.floor(Math.random() * 512),
+        oy = -Math.floor(Math.random() * 512);
+      for (let i = ox; i < W; i += 512) for (let j = oy; j < H; j += 512) x.drawImage(grain, i, j);
+    }
+    const small = look ? new OffscreenCanvas(W / 4, H / 4) : c;
+    if (look) {
+      const s = small.getContext('2d');
+      s.imageSmoothingQuality = 'high';
+      s.drawImage(c, 0, 0, W / 4, H / 4);
+    }
+    await fetch(`/frame/${part}`, {
+      method: 'POST',
+      body: await small.convertToBlob({ type: 'image/jpeg', quality: look ? 0.9 : 0.97 }),
+    });
+  }
+}
+const shade = (x, blur, alpha) => {
+  x.shadowColor = `rgba(0,0,0,${alpha})`;
+  x.shadowBlur = blur;
+};
+function words(x, b, from, to, big, small, at, size = 1) {
+  const age = (b - from) * BEAT,
+    left = (to - b) * BEAT,
+    k = out(age / 0.2),
+    s = (1.22 - 0.22 * k) * (1 + age * 0.012); // lands, then drifts on very slowly
+  x.save();
+  x.globalAlpha = clamp(age / 0.07) * clamp(left / 0.07);
+  x.translate(W / 2, H * at);
+  x.scale(s, s);
+  x.textAlign = 'center';
+  x.textBaseline = 'alphabetic';
+  // a soft dark patch, or white words are lost on a white shop
+  const dark = x.createRadialGradient(0, 0, 0, 0, 0, 1);
+  dark.addColorStop(0, 'rgba(0,0,0,.5)');
+  dark.addColorStop(0.55, 'rgba(0,0,0,.3)');
+  dark.addColorStop(1, 'rgba(0,0,0,0)');
+  x.save();
+  x.scale(640, 250);
+  x.fillStyle = dark;
+  x.fillRect(-1, -1, 2, 2);
+  x.restore();
+  let px = 190 * size;
+  x.font = `700 ${px}px Big`;
+  const wide = x.measureText(big).width;
+  if (wide > 950) px *= 950 / wide;
+  x.font = `700 ${px}px Big`;
+  x.fillStyle = '#fff';
+  shade(x, 46, 0.9);
+  x.fillText(big, 0, 0);
+  x.fillText(big, 0, 0);
+  shade(x, 16, 1);
+  x.font = "700 62px 'Avenir Next Condensed'";
+  x.letterSpacing = '2px';
+  x.fillStyle = LIME;
+  x.globalAlpha *= clamp((age - 0.1) / 0.12);
+  for (let i = 0; i < 3; i++) x.fillText(small, 0, 86 + px * 0.1);
+  x.restore();
+}
+function note(x, b) {
+  x.save();
+  x.globalAlpha = 0.85 * clamp((b - NOTE[0]) / 0.5) * clamp((NOTE[1] - b) / 0.5);
+  x.textAlign = 'center';
+  x.fillStyle = '#fff';
+  shade(x, 14, 0.9);
+  x.font = '700 50px Big';
+  x.fillText(NOTE[2], W / 2, H * 0.165);
+  x.font = "600 36px 'Avenir Next Condensed'";
+  x.fillText(NOTE[3], W / 2, H * 0.165 + 48);
+  x.restore();
+}
+function title(x, b) {
+  const age = (b - TITLE[0]) * BEAT,
+    k = out(age / 0.28),
+    s = (1.35 - 0.35 * k) * (1 + age * 0.006);
+  x.save();
+  x.globalAlpha = clamp(age / 0.08);
+  x.translate(W / 2, H * 0.245);
+  x.scale(s, s);
+  x.textAlign = 'center';
+  x.textBaseline = 'alphabetic';
+  shade(x, 40, 0.75);
+  x.font = "italic 800 330px 'Avenir Next Condensed'";
+  x.letterSpacing = '-7px';
+  x.fillStyle = '#fff';
+  x.fillText('PUNE', -6, 0);
+  x.font = "italic 800 128px 'Avenir Next Condensed'";
+  x.letterSpacing = '15px';
+  x.fillStyle = LIME;
+  x.fillText('UNDERGROUND', 4, 128);
+  x.restore();
+}

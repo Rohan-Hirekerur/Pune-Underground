@@ -742,7 +742,9 @@ Wishes, not yet tried in the game. The table of the reel is on #80.
 
 ## 7. Teaser: the track that carries the pictures
 
-**A draft of 27 December 2026, no take yet.** The user on the song above, after hearing a take: "The song came out fine but I'm not getting the vision... For a game teaser, it's important to show screen grabs or pan videos ... With generic lyrics about these, that kind of videos may not go well... Need to show highlights of the game, just it also need a music/soundtrack to create the hype".
+**Made without Gemini in the end** (27 December 2026), see "The teaser we made ourselves" at the end of this section. The user on the song above, after hearing a take: "The song came out fine but I'm not getting the vision... For a game teaser, it's important to show screen grabs or pan videos ... With generic lyrics about these, that kind of videos may not go well... Need to show highlights of the game, just it also need a music/soundtrack to create the hype".
+
+And on the takes of the message below: "They're not coming out good, the Gemini soundtracks... Create a teaser along with music to the best of your ability", "make it in 9:16", "use the ultra setting".
 
 What was wrong: words that tell jokes want a picture for each joke, and then the game illustrates the song. In a teaser the game leads. So almost no words, and none that asks for a certain picture.
 
@@ -814,6 +816,20 @@ WORDS
 | 0:51 | Up from the car until the street lies below | Pune Underground. लवकरच. |
 
 **What can be filmed now:** the car from eight sides (`src/game/idle.js` begins 30 seconds after the car is parked, and hides the display by itself), also with a famous place behind it, the cockpit and the bonnet. **What is missing:** a camera that pans along a building or a bridge without the car, and driving without the display on the screen.
+
+### The teaser we made ourselves
+
+48 seconds, 1080 x 1920, 30 pictures a second, 124 BPM: exactly 100 beats, and every cut is on one. `tools/teaser/edit.mjs` is the plan: which shot from which beat, and every word on the screen. Change it there. The user on 27 December 2026: "It's so engaging!", and "the music cut in the beginning is just on point".
+
+| Beats | What happens | Words |
+| --- | --- | --- |
+| 0 to 24 | The house notice "no noise from one to four", the Maval flashes and honks at it, quiet famous places, the retro car revs, black | दुपारी पुणे झोपतं. रात्री... |
+| 24 to 52 | The drop: a slide past the Karve statue in slow motion, then street after street | आपलं असतं. |
+| 52 to 64 | The music stops, a red light | रिकामा रस्ता? पुण्यात? |
+| 64 to 88 | The second drop: metro, bridges, a parody shop on each beat, notices, donut | खरे रस्ते. खोटी दुकानं. अस्सल पुणेकर. |
+| 88 to 100 | The Maval under Bal Gandharva, title. The last flash leads back to the notice, so it can run in a loop | लवकरच. तोपर्यंत झोपमोड करू नये. |
+
+The music is `tools/teaser/score.mjs`: the group from Thane as in the songs for driving, the tune of "एक ते चार बंद", new for these cuts. Under it lie the engines, tyres and horns that belong to the pictures, from the game's own sound code.
 
 ## What was found (23 December 2026)
 

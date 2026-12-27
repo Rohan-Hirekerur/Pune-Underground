@@ -151,6 +151,7 @@ The figures in the garage are measured with the driving model, so they are true 
 | `tools/build-hues.mjs` | Takes the colours of the painted boards that the car mirrors. Run it after painting a sheet |
 | `tools/build-models.mjs` | Cleans, repaints and simplifies the downloaded models into `public/props/` |
 | `tools/music/build.mjs`, `fit.mjs` | Renders the game's own music into `public/music/`, or fits any other recording for it (both need ffmpeg). Briefs and lyrics: [docs/music.md](docs/music.md) |
+| `tools/teaser/film.mjs`, `score.mjs`, `sound.mjs`, `mix.mjs`, `cut.mjs` | Make the teaser: film the shots of `shots.js` picture by picture on Ultra in a Chrome without a window, render its music, the sound of the cars in each shot, mix them, and cut everything after the plan in `edit.mjs` (need ffmpeg and Chrome, results in `data/teaser/`) |
 | `src/game/music.js` | The music: a track for the menus, and the songs for driving, which take turns and can be skipped |
 | `src/game/audio.js`, `roar.js`, `squeal.js`, `horn.js` | All sounds: the engine, the tyres and all horns from recordings, the rest computed |
 | `tools/sound/build.mjs`, `listen.mjs` | Cuts recordings of engines, tyres and horns into loops for `public/sound/` (needs ffmpeg), and records a few scenes as the game plays them, to measure them. Which recording speaks for which car: `cast.mjs` |

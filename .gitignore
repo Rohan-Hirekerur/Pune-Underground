@@ -4,6 +4,8 @@ release/
 # made by npm run check and npm run area
 data/check/
 data/areas/
+# the shots and the finished teaser, made by tools/teaser: about 2 GB
+data/teaser/
 .DS_Store
 .env*
 .cert/
