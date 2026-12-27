@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { BEAT, CUTS, END } from './edit.mjs';
-const OUT = path.join(import.meta.dirname, '../../data/teaser'),
+const OUT = path.join(import.meta.dirname, '../../data/teaser', process.env.WIDE ? 'wide' : ''),
   RATE = 44100,
   N = Math.round(END * BEAT * RATE),
   read = (f) => {
@@ -15,7 +15,7 @@ const OUT = path.join(import.meta.dirname, '../../data/teaser'),
     );
     return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
   },
-  music = read('score.wav'),
+  music = read(process.env.WIDE ? '../score.wav' : 'score.wav'),
   street = new Float32Array(N * 2),
   // how loud a shot is: by the part of the film, and by hand where it should stand out
   GAIN = {

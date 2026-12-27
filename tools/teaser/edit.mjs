@@ -43,18 +43,18 @@ export const TEMPO = 124,
     [86, 'flash', 0.05],
     [88, 'hero', 0.65],
   ],
-  // [from beat, to beat, Marathi, English, where: share of the height, size]
+  // [from beat, to beat, Marathi, English, where: share of the height, size, where in landscape]
   WORDS = [
-    [8.4, 11.9, 'दुपारी पुणे झोपतं.', 'In the afternoon, Pune sleeps.', 0.25],
+    [8.4, 11.9, 'दुपारी पुणे झोपतं.', 'In the afternoon, Pune sleeps.', 0.25, 1, 0.87],
     [15, 18, 'रात्री…', 'At night…', 0.2],
     [24.5, 29.8, 'आपलं असतं.', 'it’s ours.', 0.2, 1.25],
     [52.6, 55.2, 'रिकामा रस्ता?', 'An empty road?', 0.24],
     [55.5, 57.9, 'पुण्यात?', 'In Pune?', 0.24, 1.25],
     [64.1, 67.9, 'खरे रस्ते.', 'Real streets.', 0.24, 1.15],
     [68.1, 75.9, 'खोटी दुकानं.', 'Fake shops.', 0.76, 1.1],
-    [76.1, 78.9, 'अस्सल पुणेकर.', 'Genuine Punekars.', 0.75, 1.1],
-    [91.5, 94.6, 'लवकरच.', 'Coming soon.', 0.4, 0.9],
-    [95, 100, 'तोपर्यंत झोपमोड करू नये.', 'Until then, do not disturb.', 0.4, 0.72],
+    [76.1, 78.9, 'अस्सल पुणेकर.', 'Genuine Punekars.', 0.75, 1.1, 0.88],
+    [91.5, 94.6, 'लवकरच.', 'Coming soon.', 0.4, 0.9, 0.42],
+    [95, 100, 'तोपर्यंत झोपमोड करू नये.', 'Until then, do not disturb.', 0.4, 0.72, 0.42],
   ],
   TITLE = [88.3, 100],
   // small, at the foot of the picture: that this is no film

@@ -819,7 +819,7 @@ WORDS
 
 ### The teaser we made ourselves
 
-48 seconds, 1080 x 1920, 30 pictures a second, 124 BPM: exactly 100 beats, and every cut is on one. `tools/teaser/edit.mjs` is the plan: which shot from which beat, and every word on the screen. Change it there. The user on 27 December 2026: "It's so engaging!", and "the music cut in the beginning is just on point".
+48 seconds, 9:16 and 16:9, 30 pictures a second, 124 BPM: exactly 100 beats, and every cut is on one. `tools/teaser/edit.mjs` is the plan: which shot from which beat, and every word on the screen. Change it there. The user on 27 December 2026: "It's so engaging!", and "the music cut in the beginning is just on point".
 
 | Beats | What happens | Words |
 | --- | --- | --- |

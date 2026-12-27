@@ -6,7 +6,8 @@ import http from 'node:http';
 import path from 'node:path';
 import { CUTS } from './edit.mjs';
 const ROOT = path.join(import.meta.dirname, '../..'),
-  OUT = path.join(ROOT, 'data/teaser'),
+  WIDE = !!process.env.WIDE,
+  OUT = path.join(ROOT, 'data/teaser', WIDE ? 'wide' : ''),
   only = process.argv[2]?.split(','),
   names = [...new Set(CUTS.map((c) => c[1]))].filter(
     (n) => n && (!only || only.includes(n)) && fs.existsSync(path.join(OUT, `${n}.json`)),
@@ -19,7 +20,7 @@ import { SHOTS } from '/tools/teaser/shots.js';
 const say = (u, b) => fetch(u, { method: 'POST', body: b });
 try {
   for (const name of ${JSON.stringify(names)}) {
-    const { log, calls, moves } = await (await fetch('/data/teaser/' + name + '.json')).json(), shot = SHOTS[name], SR = 44100,
+    const { log, calls, moves } = await (await fetch('/data/teaser/${WIDE ? 'wide/' : ''}' + name + '.json')).json(), shot = SHOTS[name], SR = 44100,
       c = new OfflineAudioContext(2, Math.round((log.length / 30) * SR), SR), a = new Audio();
     a.music.start = () => {}; a.volume(1); a.voice(shot.car); a.start(c); a.inside(shot.view === 3);
     await a.roar.bank[shot.car]; await a.squeal.ready; await a.hooter.ready; await a.clatter.ready; await new Promise((r) => setTimeout(r, 30));

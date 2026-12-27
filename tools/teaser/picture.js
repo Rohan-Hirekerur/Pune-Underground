@@ -1,14 +1,20 @@
 // Draws one picture of the finished teaser after the other: the shot, the grain, the words. Runs in a browser, called by cut.mjs
 import { BEAT, CUTS, NOTE, TITLE, WORDS } from './edit.mjs';
-const W = 1080,
-  H = 1920,
-  LIME = '#8dff4f',
+// Everything is placed on a picture of 1080 x 1920, or 1920 x 1080, and drawn K times as large. A shadow does not grow with the rest by itself
+const LIME = '#8dff4f',
   clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
   out = (k) => 1 - (1 - clamp(k)) ** 3;
-export async function film({ look, want }, part) {
+let W = 1080,
+  H = 1920,
+  K = 1,
+  T = 1; // how large the letters are: in landscape there is less room above each other
+export async function film({ look, want, size = 1, wide }, part) {
+  K = size;
+  if (wide) [W, H, T] = [1920, 1080, 0.74];
+  const from = `/data/teaser/${wide ? 'wide/' : ''}`;
   await Promise.all([document.fonts.load('700 100px Big', 'पुणे'), document.fonts.load('700 100px Big', 'Pune')]);
   const list = look ? want : Array.from({ length: want[1] - want[0] + 1 }, (_, i) => want[0] + i),
-    c = new OffscreenCanvas(W, H),
+    c = new OffscreenCanvas(W * K, H * K),
     x = c.getContext('2d', { willReadFrequently: true }),
     // film grain: also hides the steps in a dark sky
     grain = new OffscreenCanvas(512, 512),
@@ -21,20 +27,21 @@ export async function film({ look, want }, part) {
   g.putImageData(d, 0, 0);
   const long = {},
     get = async (name, i) => {
-      const r = await fetch(`/data/teaser/${name}/${String(i).padStart(4, '0')}.jpg`);
+      const r = await fetch(`${from}${name}/${String(i).padStart(4, '0')}.jpg`);
       return r.ok ? createImageBitmap(await r.blob()) : null;
     };
   for (const [, name] of CUTS) {
     if (!name || long[name]) continue;
-    const r = await fetch(`/data/teaser/${name}.json`);
+    const r = await fetch(`${from}${name}.json`);
     long[name] = r.ok ? (await r.json()).log.length : 0;
   }
   for (const f of list) {
     const b = f / 30 / BEAT,
       n = CUTS.findLastIndex((q) => q[0] <= b + 1e-3),
-      [start, name, from, closer = 1] = CUTS[n],
+      [start, name, begin, closer = 1] = CUTS[n],
       age = (b - start) * BEAT,
-      pic = name && long[name] ? await get(name, clamp(Math.round((from + age) * 30) + 1, 1, long[name])) : null;
+      pic = name && long[name] ? await get(name, clamp(Math.round((begin + age) * 30) + 1, 1, long[name])) : null;
+    x.setTransform(K, 0, 0, K, 0, 0);
     x.globalAlpha = 1;
     x.globalCompositeOperation = 'source-over';
     x.fillStyle = '#000';
@@ -47,11 +54,12 @@ export async function film({ look, want }, part) {
         kick = b >= 68 && b < 76 ? 0.012 * Math.exp((-(b % 1) * BEAT) / 0.09) : 0,
         s = (push + kick) * closer,
         shake = drop ? 16 * Math.exp(-age * 7) : 0;
-      x.setTransform(s, 0, 0, s, W / 2 + shake * Math.sin(age * 91), H / 2 + shake * Math.cos(age * 73));
+      x.translate(W / 2 + shake * Math.sin(age * 91), H / 2 + shake * Math.cos(age * 73));
+      x.scale(s, s);
       x.filter = 'brightness(1.14) saturate(1.06)'; // a phone in daylight shows less than a dark room does; black stays black
       x.drawImage(pic, -W / 2, -H / 2, W, H);
       x.filter = 'none';
-      x.setTransform(1, 0, 0, 1, 0, 0);
+      x.setTransform(K, 0, 0, K, 0, 0);
       pic.close();
     }
     // out of the black, into the black, and white on the drops
@@ -86,17 +94,17 @@ export async function film({ look, want }, part) {
 }
 const shade = (x, blur, alpha) => {
   x.shadowColor = `rgba(0,0,0,${alpha})`;
-  x.shadowBlur = blur;
+  x.shadowBlur = blur * K;
 };
-function words(x, b, from, to, big, small, at, size = 1) {
+function words(x, b, from, to, big, small, at, size = 1, flat = at) {
   const age = (b - from) * BEAT,
     left = (to - b) * BEAT,
     k = out(age / 0.2),
     s = (1.22 - 0.22 * k) * (1 + age * 0.012); // lands, then drifts on very slowly
   x.save();
   x.globalAlpha = clamp(age / 0.07) * clamp(left / 0.07);
-  x.translate(W / 2, H * at);
-  x.scale(s, s);
+  x.translate(W / 2, H * (W > H ? flat : at));
+  x.scale(s * T, s * T);
   x.textAlign = 'center';
   x.textBaseline = 'alphabetic';
   // a soft dark patch, or white words are lost on a white shop
@@ -112,7 +120,8 @@ function words(x, b, from, to, big, small, at, size = 1) {
   let px = 190 * size;
   x.font = `700 ${px}px Big`;
   const wide = x.measureText(big).width;
-  if (wide > 950) px *= 950 / wide;
+  const most = W > H ? 1700 : 950;
+  if (wide > most) px *= most / wide;
   x.font = `700 ${px}px Big`;
   x.fillStyle = '#fff';
   shade(x, 46, 0.9);
@@ -133,9 +142,10 @@ function note(x, b) {
   x.fillStyle = '#fff';
   shade(x, 14, 0.9);
   x.font = '700 50px Big';
-  x.fillText(NOTE[2], W / 2, H * 0.165);
+  x.translate(W / 2, H * 0.165);
+  x.fillText(NOTE[2], 0, 0);
   x.font = "600 36px 'Avenir Next Condensed'";
-  x.fillText(NOTE[3], W / 2, H * 0.165 + 48);
+  x.fillText(NOTE[3], 0, 48);
   x.restore();
 }
 function title(x, b) {
@@ -144,8 +154,8 @@ function title(x, b) {
     s = (1.35 - 0.35 * k) * (1 + age * 0.006);
   x.save();
   x.globalAlpha = clamp(age / 0.08);
-  x.translate(W / 2, H * 0.245);
-  x.scale(s, s);
+  x.translate(W / 2, H * (W > H ? 0.215 : 0.245));
+  x.scale(s * T, s * T);
   x.textAlign = 'center';
   x.textBaseline = 'alphabetic';
   shade(x, 40, 0.75);

@@ -17,8 +17,8 @@ export async function rig(G) {
   const { COLOURS } = await import('/src/vehicle/cars.js');
   const { THREE, camera, S, pipe } = G,
     P = G.sim.player.phys,
-    W = 1080,
-    H = 1920,
+    // as large as the game draws: 2160 x 3840. cut.mjs decides how large the film gets
+    { width: W, height: H } = G.renderer.domElement,
     sum = new OffscreenCanvas(W, H),
     add = sum.getContext('2d', { alpha: false, colorType: 'float16' }), // many pictures laid over each other need more than 256 steps
     out = new OffscreenCanvas(W, H),
@@ -38,7 +38,8 @@ export async function rig(G) {
         c.port1.onmessage = r;
         c.port2.postMessage(0);
       }), // setTimeout would wait for 4 ms each time
-    R = { G, P, S, THREE, camera, areas };
+    // lens: all shots are planned upright. In landscape a longer one, or the car would be a toy in the middle of the street
+    R = { G, P, S, THREE, camera, areas, lens: 1 };
   R.y = (x, z, from = G.sim.player.y) => G.ground.height(x, z, from);
   // from the frame of the car (x ahead, y up from the road, z to its right) into the city
   R.at = ([x, y, z], h = P.h, o = P) => {
@@ -47,6 +48,7 @@ export async function rig(G) {
     return [o.x + c * x - s * z, (o === P ? G.sim.player.y : (o.y ?? R.y(o.x, o.z))) + y, o.z + s * x + c * z];
   };
   R.cam = (p, t, fov = 50, roll = 0) => {
+    fov = (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * R.lens) * 180) / Math.PI;
     G.freeCam = 1;
     camera.position.set(...p);
     camera.up.set(0, 1, 0);
@@ -80,19 +82,26 @@ export async function rig(G) {
       return { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, h: a + (Math.sign(to - from) * Math.PI) / 2 };
     });
   };
-  // The street that the car stands on, and straight on from there for some metres
-  R.ahead = (far = 400) => {
-    const l = [];
+  // The driving direction nearest to a point, where along it, and how far to the right of its middle
+  const lane = (x, z, h) => {
     let d = null,
       best = 1e9,
-      from = 0;
+      i = 0;
     for (const q of G.sim.net.dirs)
       if (q.live)
-        for (let i = 0; i < q.n; i++) {
-          const r = Math.hypot(q.x[i] - P.x, q.z[i] - P.z) + 12 * (1 - Math.cos(P.h - Math.atan2(q.tz[i], q.tx[i])));
-          if (r < best) [best, d, from] = [r, q, i];
+        for (let k = 0; k < q.n; k++) {
+          const r = Math.hypot(q.x[k] - x, q.z[k] - z) + 12 * (1 - Math.cos(h - Math.atan2(q.tz[k], q.tx[k])));
+          if (r < best) [best, d, i] = [r, q, k];
         }
-    const own = (P.x - d.x[from]) * -d.tz[from] + (P.z - d.z[from]) * d.tx[from]; // how far to the right of its middle it keeps
+    const dx = x - d.x[i],
+      dz = z - d.z[i];
+    return { d, i, s: i * d.ds + dx * d.tx[i] + dz * d.tz[i], own: dx * -d.tz[i] + dz * d.tx[i] };
+  };
+  // The street that the car stands on, and straight on from there for some metres
+  R.ahead = (far = 400) => {
+    const l = [],
+      { own, ...start } = lane(P.x, P.z, P.h);
+    let { d, i: from } = start;
     while (d && l.length < far / 1.5) {
       for (let i = from; i < d.n; i++)
         l.push({ x: d.x[i] - d.tz[i] * own, z: d.z[i] + d.tx[i] * own, h: Math.atan2(d.tz[i], d.tx[i]) });
@@ -100,6 +109,32 @@ export async function rig(G) {
       from = 0;
     }
     return l;
+  };
+  // Vehicles where a shot wants them, measured from the car: [kind, metres ahead, to its right]. Whoever else is near is sent elsewhere. Gives back those that stand there, to be held
+  R.stage = (list, room) => {
+    const { sim } = G,
+      far = (v) => Math.hypot(v.x - P.x, v.z - P.z),
+      free = sim.traffic.filter((v) => v.d).sort((a, b) => far(b) - far(a)),
+      cast = list.map(([kind, ahead, side]) => {
+        const k = free.findIndex((v) => v.kind === kind);
+        if (k < 0) throw Error(`no ${kind} in the traffic`);
+        return [free.splice(k, 1)[0], R.at([ahead, 0, side])];
+      });
+    for (const v of free)
+      if (far(v) < room) {
+        v.d = null; // off the road at once, also when there is no room elsewhere just now
+        sim._spawn(v, false);
+      }
+    return cast.map(([v, [x, , z]]) => {
+      const { d, s, own } = lane(x, z, P.h);
+      Object.assign(v, { d, s, y: sim.player.y, seg: 0, u: 0, v: 0, go: false, lead: null, brake: 0 });
+      v.lat = v.want = v.home = own;
+      for (const q of ['latV', 'off', 'push', 'back', 'daze', 'wob', 'spin', 'spinV', 'stuck', 'wait', 'nudge', 'blocked', 'give', 'reply', 'heed']) v[q] = 0; // prettier-ignore
+      v.P.node = -1;
+      sim._route(v);
+      sim._pose(v, 1);
+      return v;
+    });
   };
   // Holds the car on a line of points. speed(i, n): metres a second. add: what is pressed besides
   R.follow = (line, speed, add = () => ({}), side = 0) => {
@@ -138,9 +173,27 @@ export async function rig(G) {
     }
     G.car.lamps.head(k < 0.02 ? 0 : 0.35 + 0.65 * Math.min(1, k), lamp);
   };
+  // Dipped again: a long press at the end of the last shot leaves the full beam on, and in the rain that makes a white road
+  const dipped = () => {
+    const { view } = S;
+    S.view = 'menu'; // there the game switches it off
+    G.car.full = 1;
+    for (let i = 0; i < 200 && G.car.full; i++) G.frame(1 / 60);
+    for (const l of G.car.beams) l.userData.full = l.intensity;
+    S.view = view;
+  };
   let shown = 0;
+  // each exposure is shifted by a part of a dot, never twice the same way: what stands still gets edges as smooth as if it had been drawn many times larger
+  const part = (i, b) => {
+    let f = 1,
+      r = 0;
+    for (; i > 0; i = Math.floor(i / b)) r += (f /= b) * (i % b);
+    return r - 0.5;
+  };
   const lay = () => {
+    camera.setViewOffset(W, H, part(shown + 1, 2), part(shown + 1, 3), W, H);
     pipe.rp.render();
+    camera.clearViewOffset();
     add.globalAlpha = 1 / ++shown; // each new one counts as much as all before it
     add.drawImage(G.renderer.domElement, 0, 0, W, H);
   };
@@ -210,8 +263,8 @@ export async function rig(G) {
       return was(...a);
     };
   }
-  // shot: { area, at: [x, z, h], car, paint, traffic, rain, before: seconds, set(R), drive(t, R), cam(t, k, R), light, rate: how fast time goes, secs, tick }. Gives a line of what the car did for every picture, for the sound
-  R.film = async (shot, { fps = 30, sub = 4, every = 1, send, secs = shot.secs }) => {
+  // shot: { area, at: [x, z, h], car, paint, traffic, rain, before: seconds, set(R), drive(t, R), cam(t, k, R), light, rate: how fast time goes, secs, tick, seed: which traffic, wide: the lens in landscape, 1 is as upright, sub: exposures for each picture, 14 where much of it moves fast: with 8 the blur falls apart into lines at 4K }. Gives a line of what the car did for every picture, for the sound
+  R.film = async (shot, { fps = 30, sub = 4, every = 1, send, seed, only, secs = shot.secs }) => {
     const area = areas.find((a) => a.id === shot.area);
     G.choices.drizzle = shot.rain ? 'on' : 'off';
     G.choices.set({ handling: 'arcade' });
@@ -220,15 +273,22 @@ export async function rig(G) {
       await G.useCar(shot.car);
     }
     G.car.setPaint(COLOURS[shot.paint ?? G.car.info.colours[0]][1]);
+    dipped();
     G.menus.start('drive');
     G.sim.setDensity(shot.traffic ?? 0.5);
     G.sim.time = shot.clock ?? 1000; // the signals go by it
     G.freeCam = 0;
     S.cam = shot.view ?? 0;
     await G.travel({ x: shot.at[0], z: shot.at[1], h: shot.at[2] }, 0, area);
+    // the same traffic in every take: another number, other vehicles
+    let luck = (seed ?? shot.seed ?? 1) * 48271 + 11;
+    G.sim.rnd = () => (luck = (luck * 48271) % 2147483647) / 2147483647;
+    for (const v of G.sim.traffic) v.d = null;
+    G.sim.place(shot.at[0], shot.at[1], shot.at[2]);
     P.reset(shot.at[0], shot.at[1], shot.at[2]);
     P.nitro = 1;
     R.lamps(shot.lamps ?? 1);
+    R.lens = W > H ? (shot.wide ?? 0.62) : 1;
     const state = (R.now = {});
     let input = {};
     G.autopilot = () => ({ ...REST, ...input });
@@ -247,6 +307,7 @@ export async function rig(G) {
     await settle();
     G.fx.update(0, [], camera);
     heard = { calls: [] };
+    if (only) only = new Set(only);
     const log = [],
       n = Math.round(secs * fps);
     let t = 0;
@@ -254,9 +315,10 @@ export async function rig(G) {
       now = f / fps;
       const k = f / Math.max(1, n - 1),
         long = (shot.rate?.(k, f / fps) ?? 1) / fps,
-        take = f % every === 0,
+        take = only ? only.has(f) : f % every === 0,
         open = shot.open ?? 0.42;
       shown = 0;
+      if (take && f && only && !only.has(f - 1)) await settle(); // the streets ahead may still be on their way
       // the shutter is open for a part of the time
       const m = take ? sub : 1;
       if (m > 1) await new Promise(requestAnimationFrame);

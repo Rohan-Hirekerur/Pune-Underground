@@ -1,5 +1,5 @@
 // Puts the teaser together: the shots in the order of edit.mjs, words, title, flashes on the beat, and the sound of mix.mjs.
-//   node tools/teaser/cut.mjs                 the whole film: data/teaser/teaser.mp4, or another name with NAME=... before it
+//   node tools/teaser/cut.mjs                 the whole film in three sizes: data/teaser/teaser-2160.mp4, -1440 and -1080, or another name with NAME=... before it
 //   node tools/teaser/cut.mjs sound           only puts the sound of now under the pictures of the last time
 //   node tools/teaser/cut.mjs look [from to]  one picture for each beat (or half) between two beats, on one sheet: data/teaser/look/cut.jpg
 import { spawn, execFileSync } from 'node:child_process';
@@ -8,7 +8,8 @@ import http from 'node:http';
 import path from 'node:path';
 import { BEAT, CUTS, END, FRAMES } from './edit.mjs';
 const ROOT = path.join(import.meta.dirname, '../..'),
-  OUT = path.join(ROOT, 'data/teaser'),
+  WIDE = !!process.env.WIDE,
+  OUT = path.join(ROOT, 'data/teaser', WIDE ? 'wide' : ''),
   CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   [mode, a = '0', z = String(END)] = process.argv.slice(2),
   look = mode === 'look',
@@ -20,9 +21,12 @@ const ROOT = path.join(import.meta.dirname, '../..'),
   WANT = look
     ? Array.from({ length: Math.round((+z - +a) / step) }, (_, i) => Math.round((+a + (i + 0.6) * step) * BEAT * 30))
     : null;
-// master.mp4 has every grain of the film and no sound; this is the one to send: about 60 MB
-const finish = () =>
-  execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', path.join(OUT, 'master.mp4'), '-i', path.join(OUT, 'teaser.wav'), '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'medium', '-threads', '6', '-b:v', '10M', '-maxrate', '16M', '-bufsize', '20M', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-movflags', '+faststart', '-shortest', path.join(OUT, `${NAME}.mp4`)]); // prettier-ignore
+// master.mp4 is as large as the game drew the shots, with every grain and no sound. From it come the ones to send: SIZES=2160,1440,1080 (the short side), all three if nothing is said
+const MBIT = { 2160: 55, 1440: 28, 1080: 16 },
+  SIZES = (process.env.SIZES ?? '2160,1440,1080').split(',').map(Number).filter(Boolean),
+  finish = () => {
+    for (const w of SIZES) execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', path.join(OUT, 'master.mp4'), '-i', path.join(OUT, 'teaser.wav'), '-map', '0:v', '-map', '1:a', '-vf', `scale=${WIDE ? `-2:${w}` : `${w}:-2`}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'medium', '-threads', '8', '-b:v', `${MBIT[w]}M`, '-maxrate', `${MBIT[w] * 1.6}M`, '-bufsize', `${MBIT[w] * 2}M`, '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-movflags', '+faststart', '-shortest', path.join(OUT, `${NAME}-${w}.mp4`)]); // prettier-ignore
+  };
 if (mode === 'sound') {
   finish();
   process.exit(0);
@@ -51,7 +55,7 @@ if (look)
     if (/^cut\d+\.jpg$/.test(f)) fs.unlinkSync(path.join(OUT, 'look', f));
 if (!look)
   for (const p of parts) {
-    p.ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', '30', '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-g', '30', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-threads', '3', p.file], { stdio: ['pipe', 'inherit', 'inherit'] }); // prettier-ignore
+    p.ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', '30', '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '13', '-g', '30', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-threads', '3', p.file], { stdio: ['pipe', 'inherit', 'inherit'] }); // prettier-ignore
     p.done = new Promise((r) => p.ff.once('close', r));
   }
 await new Promise((ready) => {
@@ -101,7 +105,7 @@ await new Promise((ready) => {
     parts.forEach((p, i) => {
       homes.push(fs.mkdtempSync(path.join(OUT, 'cut-')));
       const want = look ? p.want : [p.want[0], p.want.at(-1)];
-      browsers.push(spawn(CHROME, ['--headless=new', '--no-first-run', '--mute-audio', `--user-data-dir=${homes[i]}`, `http://127.0.0.1:${server.address().port}/?part=${i}&want=${encodeURIComponent(JSON.stringify({ look, want }))}`], { stdio: 'ignore' })); // prettier-ignore
+      browsers.push(spawn(CHROME, ['--headless=new', '--no-first-run', '--mute-audio', `--user-data-dir=${homes[i]}`, `http://127.0.0.1:${server.address().port}/?part=${i}&want=${encodeURIComponent(JSON.stringify({ look, want, size: look || process.env.FAST ? 1 : 2, wide: WIDE }))}`], { stdio: 'ignore' })); // prettier-ignore
     }),
   );
 });

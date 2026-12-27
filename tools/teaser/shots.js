@@ -24,6 +24,7 @@ const putla = (R, s, v, from = 10, to = 80) => {
 };
 // One of the notices on the walls: [x, z, the way it faces]
 const notice = ([x, z, f]) => ({
+  wide: 0.46,
   secs: beats(4),
   area: 'deccan',
   at: [x + Math.cos(f) * 8, z + Math.sin(f) * 8, f + Math.PI],
@@ -43,6 +44,8 @@ const board = ([x, z, f], far = 9, side = 2, fov = 42) => ({
   at: [x + Math.cos(f) * 30, z + Math.sin(f) * 30 + 40, f],
   car: 'maval',
   traffic: 0.5,
+  sub: 4,
+  drive: (t, R, s) => void (s.clear ??= R.stage([], 110)), // nobody drives through between the lens and the shop
   cam: (t, k, R) => {
     const d = far - 0.8 * k,
       q = side * (1 - 0.5 * k),
@@ -54,6 +57,7 @@ const board = ([x, z, f], far = 9, side = 2, fov = 42) => ({
 });
 export const SHOTS = {
   patya: {
+    wide: 0.5,
     secs: beats(6),
     area: 'deccan',
     at: [451.25 + Math.cos(0.58) * 8, -684.09 + Math.sin(0.58) * 8, 0.58 + Math.PI],
@@ -77,6 +81,8 @@ export const SHOTS = {
   },
   // sideways past the statue, slower than life
   putla: {
+    sub: 14,
+    wide: 0.5,
     secs: beats(6),
     area: 'kothrud',
     at: [-3325, 2035.8, 0],
@@ -95,6 +101,7 @@ export const SHOTS = {
       ),
   },
   putlb: {
+    sub: 14,
     secs: beats(4),
     area: 'kothrud',
     at: [-3325, 2035.8, 0],
@@ -106,6 +113,7 @@ export const SHOTS = {
     cam: (t, k, R) => sees(R, [-5.6, 1.5, mix(-2.4, -3.4, k)], [1.2, 0.8, 0.2], 62, 0.05),
   },
   good1: {
+    sub: 14,
     secs: beats(6),
     area: 'deccan',
     at: [-484.3, 395, -1.75],
@@ -168,6 +176,8 @@ export const SHOTS = {
     cam: (t, k, R) => sees(R, [mix(-2.9, -1.2, k), 0.42, 1.75], [2.6, 0.62, 0.7], 66, -0.06),
   },
   charge: {
+    sub: 14,
+    wide: 0.55,
     secs: beats(4),
     area: 'deccan',
     at: [231.6, -306.2, 2.081],
@@ -253,6 +263,7 @@ export const SHOTS = {
   },
   // under the metro
   metro: {
+    sub: 14,
     secs: beats(4),
     area: 'karve-road',
     at: [-560.5, 797.9, 2.588],
@@ -289,6 +300,7 @@ export const SHOTS = {
     drive: (t, R, s) => s.go(t),
   },
   pul: {
+    sub: 14,
     secs: beats(4),
     area: 'shivajinagar',
     at: [-268.1, 875.7, -1.681],
@@ -324,14 +336,25 @@ export const SHOTS = {
     clock: 1023,
     lamps: 0.35,
     drive: (t, R, s) => {
-      // whoever is right in front of the lens is sent elsewhere, and all others near the car stand still: a jam in every take
+      // the same jam in every take: a rickshaw by the footpath, and everybody on two wheels creeping up between it and the Maval
       if (t > -0.5) {
-        const { traffic } = window.G.sim,
-          far = (v, p) => Math.hypot(v.x - p[0], v.z - p[2]);
-        if (!s.queue) {
-          for (const v of traffic) if (far(v, R.at([3.5, 0, 3.5])) < 5.5) window.G.sim._spawn(v, false);
-          s.queue = traffic.filter((v) => far(v, R.at([0, 0, 0])) < 60);
-        }
+        s.queue ??= R.stage(
+          [
+            ['auto', -6.6, 3.3],
+            ['classic_r', -3.9, 1.45],
+            ['scooter_r', -6.9, 1.75],
+            ['pulsar_r', -9.6, 1.85],
+            ['scooter_r', -12.4, 2.1],
+            ['auto', -11.6, -0.1],
+            ['nano', -16.4, 0.3],
+            ['sedan', -21.6, 0.5],
+            ['auto', -17.5, 3.5],
+            ['bus', -30, 3.4],
+            ['pulsar_r', -14.5, 1.9],
+            ['auto', -27, 0],
+          ],
+          45,
+        );
         for (const v of s.queue) v.v = 0;
       }
       return {
@@ -360,6 +383,7 @@ export const SHOTS = {
     }),
   },
   donut: {
+    sub: 14,
     secs: beats(5),
     area: 'kothrud',
     at: [-3268, 2042, 1.6],
@@ -376,12 +400,14 @@ export const SHOTS = {
   },
   foodluck: board([-502.3, 372.59, -0.22]),
   mcd: {
+    wide: 0.9,
     secs: beats(3),
     area: 'deccan',
     at: [-196, 262, -1.6],
     car: 'maval',
     traffic: 0.3,
-    cam: (t, k, R) => R.cam(R.on(mix(-196.5, -193, k), 1.4, mix(231, 233, k)), R.on(-181, 5, 246), 50),
+    cam: (t, k, R) =>
+      R.cam(R.on(mix(-196.5, -193, k), 1.4, mix(231, 233, k)), R.on(-181, R.lens < 1 ? 6.3 : 5, 246), 50),
   },
   starpaisa: board([-547.99, -214.96, -3.1], 9, 2),
   idlishwar: board([-497.47, 230.43, 2.99]),
@@ -458,15 +484,20 @@ export const SHOTS = {
     cam: (t, k, R) => sees(R, [mix(-6, -5.2, k), 0.36, mix(2.3, 1.6, k)], [-0.5, 0.75, 0.1], 46),
   },
   gate: {
+    wide: 0.55,
     secs: beats(4),
     area: 'deccan',
     at: [-560, -215, -1.7],
     car: 'maval',
     traffic: 0.4,
+    // the lens stands on the road: nobody may drive through it
+    sub: 4,
+    drive: (t, R, s) => void (s.clear ??= R.stage([], 80)),
     cam: (t, k, R) =>
       R.cam(R.on(mix(-549.5, -553.5, k), mix(0.7, 1.5, ease(k)), mix(-236.5, -238.2, k)), R.on(-578, 5.2, -242), 58),
   },
   balg: {
+    wide: 0.5,
     secs: beats(5),
     area: 'deccan',
     at: [231.6, -306.2, 2.081],
@@ -475,6 +506,7 @@ export const SHOTS = {
     cam: (t, k, R) => R.cam(R.on(mix(219, 226, ease(k)), 1.1, -240), R.on(mix(250, 253, k), 8, -165), 46),
   },
   tanpura: {
+    wide: 0.8,
     secs: beats(4),
     area: 'shivajinagar',
     at: [346, 103.9, -1.718],
@@ -495,6 +527,7 @@ export const SHOTS = {
     cam: (t, k, R) => sees(R, [mix(7.6, 6.4, ease(k)), 0.55, mix(-1.2, -0.5, k)], [0, 1.3, 0], 42),
   },
   hero: {
+    wide: 0.68,
     secs: beats(13),
     area: 'deccan',
     at: [230, -228, -1.25],
@@ -506,11 +539,12 @@ export const SHOTS = {
     cam: (t, k, R) =>
       R.cam(
         R.on(mix(225.8, 226.6, ease(k)), 1.1, mix(-240.4, -238.2, ease(k))),
-        R.on(mix(234, 234.5, k), 4.6, -218),
+        R.on(mix(234, 234.5, k), R.lens < 1 ? 5.8 : 4.6, -218), // in landscape the title needs more of the sky
         54,
       ),
   },
   rain: {
+    sub: 14,
     secs: beats(4),
     area: 'deccan',
     at: [-520, 163, -1.7],
