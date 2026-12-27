@@ -28,10 +28,6 @@ function theka(g, l, ctx) {
     v = l.v ?? 0,
     pick = (A) => A[Math.floor(r() * A.length)],
     S = ctx.fine ? new Fr(ctx.fine, ...F.o, F.h, r) : F; // S: small things, drawn only near the car
-  const both = (u0, u1, v0, v1, w, t, t2 = t) => {
-    F.f(u0, u1, v0, v1, w + 0.006, t, t2);
-    F.q([u1, v0, w - 0.006], [u0, v0, w - 0.006], [u0, v1, w - 0.006], [u1, v1, w - 0.006], t, t2);
-  };
   // bamboo, a sagging sheet of plastic, and bare bulbs on a wire
   const top = pick(TARP),
     hi = 2.42,
@@ -49,19 +45,28 @@ function theka(g, l, ctx) {
         4,
         [0.3, 0.2, 0.09],
       );
-  for (const [a, b] of [
-    [-1, 0],
-    [0, 1],
-  ]) {
-    const y0 = a ? 0 : -0.09,
-      y1 = b ? 0 : -0.09,
-      A = [a * 1.3, hi + y0, 0.85],
-      B = [b * 1.3, hi + y1, 0.85],
-      C = [b * 1.3, lo + y1, -0.72],
-      D = [a * 1.3, lo + y0, -0.72];
-    F.q(A, B, C, D, top, mul(top, 0.7));
-    F.q(B, A, D, C, mul(top, 0.5));
-    F.q([a * 1.3, hi + y0 - 0.2, 0.86], [b * 1.3, hi + y1 - 0.2, 0.86], B, A, mul(top, 1.3), top);
+  // The sheet is tied to the four poles: between them and towards its middle it hangs down, and its front edge ends in scallops
+  const edge = [-1.3, -1.06, -0.55, 0, 0.55, 1.06, 1.3],
+    hang = (u) => 0.09 * Math.cos((u / 1.12) * (PI / 2)) + (Math.abs(u) > 1.12 ? 0.05 : 0);
+  F.sheet(
+    [
+      [0.85, hi - 0.02, 1],
+      [0.05, (hi + lo) / 2 - 0.02, 1.9],
+      [-0.72, lo, 1],
+    ].map(([w, v, k]) => edge.map((u) => [u, v - hang(u) * k, w])),
+    (j) => mul(top, 0.95 - j * 0.12),
+  );
+  {
+    const n = 6,
+      at = (i) => lerp(-1.3, 1.3, i / n),
+      y = (u) => hi - 0.02 - hang(u);
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [at(i), at(i + 1)],
+        d = (b - a) * 0.22,
+        t = mul(top, i % 2 ? 1.3 : 1.05);
+      F.q([a, y(a) - 0.14, 0.87], [b, y(b) - 0.14, 0.87], [b, y(b), 0.85], [a, y(a), 0.85], t, top);
+      F.q([a + d, y(a) - 0.2, 0.875], [b - d, y(b) - 0.2, 0.875], [b, y(b) - 0.14, 0.87], [a, y(a) - 0.14, 0.87], t);
+    }
   }
   F.tube(
     [
@@ -73,7 +78,10 @@ function theka(g, l, ctx) {
     BLACK,
   );
   const cool = v === 5 || (v === 2 && r() < 0.5);
-  for (const u of [-0.62, 0.62]) F.ball(u, hi - 0.27, 0.5, 0.048, cool ? lit(7, 8.2, 9) : lit(12, 7.2, 2.6), 5, 1.2, 3);
+  for (const u of [-0.62, 0.62]) {
+    const v = hi - 0.27;
+    F.lathe(u, 0.5, [[0, v - 0.06], [0.042, v - 0.035], [0.05, v], [0.02, v + 0.055]], 6, cool ? lit(7, 8.2, 9) : lit(12, 7.2, 2.6)); // prettier-ignore
+  }
   const d = l.d ?? 0.7;
   if (d)
     glowAt(
@@ -87,30 +95,30 @@ function theka(g, l, ctx) {
     );
   postAt(F, ctx, 0, 0, 1);
   const table = (h, cloth, w0 = -0.42, w1 = 0.42) => {
-    F.bx(-W + 0.05, W - 0.05, 0, h, w0, w1, mul(cloth, 0.55), 'b', cloth);
+    // a cloth over it that falls to the ground in folds, open at the back
+    const a = W - 0.05,
+      line = [[-a, w0], [-a, (w0 + w1) / 2], ...range(8, (i) => [lerp(-a, a, i / 7), w1]), [a, (w0 + w1) / 2], [a, w0]], // prettier-ignore
+      out = ([u, w], i) => (i % 2 ? 0.045 : 0.005) * (w === w1 ? 1.1 : 0.8),
+      row = (y, k) => line.map((p, i) => [p[0] + (Math.abs(p[0]) === a ? Math.sign(p[0]) * out(p, i) * k : 0), y, p[1] + (p[1] === w1 ? out(p, i) * k : 0)]); // prettier-ignore
+    F.sheet([row(0, 1), row(h, 0)], (j, i) => mul(cloth, j ? 0.95 : i % 2 ? 0.7 : 0.4));
+    F.q([-a, h, w1], [a, h, w1], [a, h, w0], [-a, h, w0], cloth);
   };
   if (v === 0) {
     // kurtis: a front row laid flat to the street, more on hangers behind, folded ones on the table
+    // they hang from the shoulders: the front comes forward, and the hem falls in folds
     const kurti = (u, y, w, c, trim, len) => {
-      const p = [
-        [-0.13, 0],
-        [-0.3, -0.07],
-        [-0.42, -0.36],
-        [-0.32, -0.41],
-        [-0.22, -0.2],
-        [-0.24, -len],
-        [0.24, -len],
-        [0.22, -0.2],
-        [0.32, -0.41],
-        [0.42, -0.36],
-        [0.3, -0.07],
-        [0.13, 0],
-        [0, -0.17],
-      ].map(([a, b]) => [u + a, y + b]);
-      F.poly([...p].reverse(), w, c);
-      F.at(0, 0, w, PI).poly(p.map(([a, b]) => [-a, b]).slice(), 0.012, mul(c, 0.8));
-      S.f(u - 0.24, u + 0.24, y - len, y - len + 0.07, w + 0.006, trim);
-      S.f(u - 0.035, u + 0.035, y - 0.52, y - 0.17, w + 0.006, trim);
+      const row = (v, k, d) => [-1, -0.5, 0, 0.5, 1].map((q, i) => [u + q * k, y + v, w + d * (1 - q * q) + (v < -0.5 && i % 2 ? -0.03 : 0)]); // prettier-ignore
+      F.sheet([row(-len, 0.27, 0.075), row(-0.45, 0.2, 0.07), row(-0.17, 0.225, 0.075)], (j) => mul(c, j ? 1 : 0.7));
+      for (const s of [-1, 1]) {
+        const [a, b] = [[u + s * 0.23, y - 0.2, w], [u + s * 0.13, y, w]], // prettier-ignore
+          arm = [[u + s * 0.34, y - 0.42, w - 0.01], [u + s * 0.43, y - 0.36, w - 0.01], [u + s * 0.31, y - 0.06, w]], // prettier-ignore
+          neck = [u, y - 0.17, w + 0.075],
+          front = (...p) => F.q(...(s > 0 ? p : p.reverse()), c);
+        front(arm[0], arm[1], arm[2], a);
+        front(a, arm[2], b, neck);
+      }
+      S.sheet([row(-len, 0.272, 0.081), row(-len + 0.07, 0.26, 0.081)], trim);
+      S.f(u - 0.035, u + 0.035, y - 0.52, y - 0.17, w + 0.082, trim);
     };
     F.tube(
       [
@@ -135,13 +143,18 @@ function theka(g, l, ctx) {
     for (let i = 0; i < 15; i++) {
       const u = -1 + i * 0.143,
         c = pick(SILK);
-      F.bx(u - 0.03, u + 0.03, 0.8 + r() * 0.15, 1.8, -0.62, -0.2, mul(c, 0.7), 'tb', c);
+      // seen from the side, narrow at the hanger
+      const row = (v, k) => [[u - k, v, -0.6], [u - k, v, -0.24], [u, v, -0.2], [u + k, v, -0.24], [u + k, v, -0.6]]; // prettier-ignore
+      F.sheet([row(0.8 + r() * 0.15, 0.055), row(1.8, 0.022)], (j) => mul(c, j ? 1 : 0.7));
     }
     table(0.62, pick(SILK), -0.1, 0.42);
     for (let i = 0; i < 7; i++) {
       let y = 0.62;
       for (let k = 0, n = 2 + Math.floor(r() * 3); k < n; k++, y += 0.055)
-        S.bx(-0.98 + i * 0.29, -0.74 + i * 0.29, y, y + 0.05, 0.02, 0.36, pick(SILK));
+        S.sheet(
+          [[y, 0.34], [y + 0.012, 0.365], [y + 0.04, 0.365], [y + 0.054, 0.34], [y + 0.054, 0.02]].map(([v, w]) => [-0.98, -0.74].map((u) => [u + i * 0.29, v, w])), // prettier-ignore
+          pick(SILK),
+        );
     }
   } else if (v === 1) {
     // dupattas: a curtain of them, dyed darker towards the end, with a gold border
@@ -162,8 +175,11 @@ function theka(g, l, ctx) {
           c = pick(SILK),
           e = 0.55 + r() * 0.35,
           z = w + (i % 2) * 0.03;
-        both(u, u + 0.15, e, y, z, mul(c, 0.55), mul(c, 1.25));
-        both(u, u + 0.15, e - 0.07, e, z, GILT);
+        // folded once along its middle, which stands out or lies back
+        const bow = i % 2 ? 0.05 : -0.035,
+          row = (v, k) => [[u, v, z], [u + 0.075, v - k * 0.03, z + bow * k], [u + 0.15, v, z]]; // prettier-ignore
+        F.sheet([row(e, 1.3), row(y, 0.4)], (j, m) => mul(c, (j ? 1.25 : 0.55) * (m === 1 ? 1.1 : 0.85)));
+        F.sheet([row(e - 0.07, 1.3), row(e, 1.3)], GILT);
       }
     }
     table(0.5, pick(SILK), -0.3, 0.3);
@@ -196,12 +212,16 @@ function theka(g, l, ctx) {
         -0.92 + i * 0.262,
         0.32,
         range(5, (k) => [0.036, 0.75 + k * 0.039]),
-        5,
+        6,
         range(4, (k) => (k % 2 ? GILT : mul(c, 1.3))),
       );
     }
   } else if (v === 3) {
-    // bags: three rows on hooks, totes in front
+    // bags: three rows on hooks, totes in front. Soft ones: full below, drawn together at the top
+    const bag = (u, w, y, h, q, d, c) => {
+      const row = (v, k, f) => [[u - w * k, y + v, q - d], [u - w * k * 0.72, y + v, q + d * f], [u + w * k * 0.72, y + v, q + d * f], [u + w * k, y + v, q - d]]; // prettier-ignore
+      F.sheet([row(0, 0.86, 0.6), row(h * 0.35, 1.08, 1), row(h, 0.88, 0.1)], (j) => mul(c, 0.72 + j * 0.16));
+    };
     for (let k = 0; k < 2; k++)
       for (let i = 0; i < 6; i++) {
         const u = -0.92 + i * 0.368,
@@ -209,23 +229,18 @@ function theka(g, l, ctx) {
           c = pick(SILK),
           w = 0.13 + r() * 0.03,
           q = 0.42 - k * 0.05;
-        F.bx(u - w, u + w, y - 0.17, y + 0.12, q - 0.06, q + 0.06, mul(c, 0.8), 'b', c);
-        for (const s of [-1, 1])
-          S.q(
-            [u + s * w * 0.6 - 0.012, y + 0.12, q],
-            [u + s * w * 0.6 + 0.012, y + 0.12, q],
-            [u + 0.012, y + 0.34, q],
-            [u - 0.012, y + 0.34, q],
-            mul(c, 0.5),
-          );
-        S.f(u - 0.04, u + 0.04, y - 0.01, y + 0.03, q + 0.066, GILT);
+        bag(u, w, y - 0.17, 0.29, q, 0.07, c);
+        // its strap, over the hook
+        const strap = (k) => range(6, (m) => [u - Math.cos((m / 5) * PI) * (w * 0.62 + k), y + 0.1 + Math.sin((m / 5) * PI) * (0.22 + k), q]); // prettier-ignore
+        S.sheet([strap(0), strap(0.022)], mul(c, 0.5));
+        S.f(u - 0.04, u + 0.04, y - 0.01, y + 0.03, q + 0.078, GILT);
       }
     F.bx(-W, W, 0.66, 1.92, -0.5, -0.46, [0.05, 0.05, 0.06], 'b');
     table(0.55, [0.08, 0.08, 0.1], -0.3, 0.42);
     for (let i = 0; i < 5; i++) {
       const u = -0.84 + i * 0.42,
         c = pick(SILK);
-      F.bx(u - 0.16, u + 0.16, 0.55, 0.83 + r() * 0.06, 0.08, 0.3, mul(c, 0.8), 'b', c);
+      bag(u, 0.16, 0.55, 0.28 + r() * 0.06, 0.18, 0.11, c);
     }
   } else if (v === 4) {
     // footwear on a sloping board, a lone pair hung up as the sign
@@ -239,8 +254,15 @@ function theka(g, l, ctx) {
           w = 0.6 - k * 1.04,
           u = -0.96 + c * 0.32,
           t = r() < 0.45 ? [0.42, 0.19, 0.06] : pick(SILK);
-        for (const s of [-0.058, 0.058])
-          S.bx(u + s - 0.04, u + s + 0.04, y, y + 0.05, w - 0.2, w, mul(t, 0.7), 'bk', t);
+        // a chappal: a sole that is round at both ends, and a strap across
+        for (const s of [-0.058, 0.058]) {
+          const o = (a, b, v = 0.012) => [u + s + a, y + v + (0.2 * b * 0.77) / 1.04, w - 0.2 * b],
+            x = Math.sign(s) * 0.008;
+          S.q(o(-0.022, 0), o(0.022, 0), o(0.04 + x, 0.28), o(-0.04 + x, 0.28), mul(t, 0.55));
+          S.q(o(-0.04 + x, 0.28), o(0.04 + x, 0.28), o(0.03, 1), o(-0.03, 1), mul(t, 0.55), mul(t, 0.4));
+          S.q(o(-0.044, 0.5), o(-0.044, 0.22), o(0, 0.22, 0.06), o(0, 0.5, 0.07), t);
+          S.q(o(0, 0.5, 0.07), o(0, 0.22, 0.06), o(0.044, 0.22), o(0.044, 0.5), t);
+        }
       }
   } else {
     // phone covers and sunglasses on a lit white panel
@@ -292,9 +314,10 @@ function hklane(g, l, ctx) {
         [s * W, -0.3, 0, 0.06],
         [s * W, H + 1, 0, 0.05],
       ],
-      7,
+      10,
       STEEL,
     );
+    F.lathe(s * W, 0, [[0.14, -0.3], [0.14, 0.1], [0.06, 0.2]], 10, CONC); // prettier-ignore
     postAt(F, ctx, s * W, 0, 0.2);
   }
   for (const [w, t] of [
@@ -322,9 +345,9 @@ function hklane(g, l, ctx) {
       w,
       0.05,
       c,
-      4,
-      1,
-      2,
+      5,
+      1.2,
+      3,
     );
   }
 }
@@ -333,6 +356,7 @@ function garware(g, l, ctx) {
   const p = range(l.p.length / 2, (i) => [l.p[i * 2], l.p[i * 2 + 1]]),
     ST = [0.3, 0.27, 0.23];
   let run = 0;
+  const Q = stone(frame(g, l, ctx), ctx).g;
   for (let i = 0; i + 1 < p.length; i++) {
     const [a, b] = [p[i], p[i + 1]],
       L = Math.hypot(b[0] - a[0], b[1] - a[1]),
@@ -344,9 +368,9 @@ function garware(g, l, ctx) {
         z = a[1] + (b[1] - a[1]) * ((k + 0.5) / n),
         y = ctx.y(x, z) + 0.15,
         h = L / n / 2;
-      g.box([x, y - 0.6, z], [h + 0.02, 0.98, 0.14], t, { tone: ST });
-      g.box([x, y + 0.42, z], [h + 0.02, 0.055, 0.2], t, { tone: mul(ST, 1.6) });
-      g.box([x - t[0] * h, y + 0.1, z - t[1] * h], [0.17, 0.62, 0.21], t, { tone: mul(ST, 1.25) });
+      Q.box([x, y - 0.6, z], [h + 0.02, 0.98, 0.14], t, { tone: ST }, 'b');
+      Q.box([x, y + 0.42, z], [h + 0.02, 0.055, 0.2], t, { tone: mul(ST, 1.6) }, '', 0.03);
+      Q.box([x - t[0] * h, y + 0.1, z - t[1] * h], [0.17, 0.62, 0.21], t, { tone: mul(ST, 1.25) }, 'b', 0.04);
       for (const v of [0.66, 0.86]) g.box([x, y + v, z], [h, 0.022, 0.022], t, { tone: STEEL });
       for (const u of [-0.5, 0, 0.5])
         g.box([x + t[0] * h * 2 * u, y + 0.68, z + t[1] * h * 2 * u], [0.022, 0.22, 0.022], t, { tone: STEEL });
@@ -354,9 +378,9 @@ function garware(g, l, ctx) {
   }
   const F = frame(g, l, ctx),
     G = lit(0.95, 0.6, 0.18);
-  F.bx(-1.75, 1.75, -0.5, 0.75, -0.32, 0.32, ST);
-  F.bx(-1.6, 1.6, 0.75, 2.2, -0.2, 0.2, mul(ST, 1.2));
-  F.bx(-1.75, 1.75, 2.2, 2.34, -0.3, 0.3, mul(ST, 1.6), '');
+  plinth(F, ctx, 'basalt', -1.72, 1.72, -0.5, 0.75, -0.29, 0.29, ST, 0.03);
+  slab(F, ctx, 'slabs', -1.6, 1.6, 0.75, 2.2, -0.2, 0.2, mul(ST, 1.2), 0.03);
+  slab(F, ctx, 'slabs', -1.75, 1.75, 2.2, 2.34, -0.3, 0.3, mul(ST, 1.6), 0.04, '');
   for (const [w, t] of [
     [0.2, 0],
     [-0.2, PI],

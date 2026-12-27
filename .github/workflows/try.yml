@@ -1,0 +1,40 @@
+# Tests and the light of the city on GitHub's machines, for unfinished work on a branch try/... It publishes nothing.
+name: Try
+on:
+  push:
+    branches: ['try/**']
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 26, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+  light:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 26, cache: npm }
+      - run: npm ci
+      - run: npm run light -- --all --jobs=4
+      - name: Which files are different from those in the branch
+        run: git status --short && git diff --stat
+      - uses: actions/upload-artifact@v4
+        with:
+          name: light
+          retention-days: 3
+          path: |
+            areas/light.json
+            public/map/pune-light.bin
+            public/areas/*/map-light.bin

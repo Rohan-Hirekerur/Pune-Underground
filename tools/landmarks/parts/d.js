@@ -2,6 +2,7 @@
 const world = (g, ctx) => new Fr(g, 0, 0, 0, PI / 2, ctx.rnd),
   pairs = (p) => range(p.length / 2, (i) => [p[i * 2], p[i * 2 + 1]]),
   MET = [0.52, 0.42, 0.25],
+  CAST = [0.36, 0.33, 0.27], // concrete as it came out of the mould
   deckY = (ctx, x, z) => Math.max(5.2, ctx.y(x, z) + 11.5);
 const along = (P) => {
   const s = [0];
@@ -20,6 +21,59 @@ const along = (P) => {
     },
   };
 };
+// slanting stripes in black and yellow round a pillar of radius r that has n sides, an even number
+const striped = (F, r, v0, v1, n) => {
+  const g = F.g,
+    at = (i, v, t) => {
+      const [c, s] = [Math.cos((i * 2 * PI) / n), Math.sin((i * 2 * PI) / n)];
+      return g.v(F.P(c * r, v, s * r), [F.U[0] * c + F.N[0] * s, 0, F.U[1] * c + F.N[1] * s], U4[0], { tone: t });
+    };
+  for (let i = 0; i < n; i++) {
+    const [a, b] = i % 2 ? [BLACK, HAZARD] : [HAZARD, BLACK];
+    g.idx.push(at(i + 1, v0, a), at(i, v0, a), at(i + 1, v1, a), at(i, v0, b), at(i, v1, b), at(i + 1, v1, b));
+  }
+};
+const HAZARD = [0.62, 0.42, 0.03];
+// A pillar of the metro, as they stand in Pune: a round shaft that widens smoothly into its head. h: up to the girder, reach: half as long as the head is, m: where its middle lies
+function metroPier(f, ctx, h, reach, m) {
+  const P = stone(f, ctx),
+    top = h - 0.26,
+    low = h - 1,
+    [a, b, r] = [reach - 0.07, 0.96, 0.34], // where the shaft arrives under the head
+    grow = [0.42, 0.75, 1].map((k) => [
+      lerp(h - 2.5, low + 0.05, k),
+      lerp(1, a, k ** 1.9),
+      lerp(1, b, k),
+      lerp(1, r, k),
+      m * k ** 1.9,
+    ]);
+  P.loft([[-1.5, 1.05, 1.05, 1.05], [h - 2.5, 1, 1, 1], ...grow], CAST); // prettier-ignore
+  // the lower edge of the head hangs over, so that the rain drips off there
+  P.loft([[low + 0.05, a, b, r, m], [low, reach, b + 0.07, r + 0.07, m]], CAST); // prettier-ignore
+  P.loft([[low, reach, b + 0.07, r + 0.07, m], [top, reach, b + 0.07, r + 0.07, m]], CAST, 5, 't'); // prettier-ignore
+  // the girder rests on two blocks
+  for (const s of [-1, 1])
+    f.bx(m + s * 1.2 - 0.32, m + s * 1.2 + 0.32, top, h + 0.02, -0.4, 0.4, [0.1, 0.1, 0.1], 'tb');
+  striped(f, 1.065, 0.12, 1.3, 20);
+  // rain from the track runs down in a pipe
+  const s = m > 0 ? -1 : 1;
+  near(f, ctx).tube(
+    [
+      [m + s * (reach + 0.07), top - 0.1, 0, 0.07],
+      [m + s * (reach + 0.07), low - 0.1, 0, 0.07],
+      [s * 1.12, h - 2.4, 0, 0.07],
+      [s * 1.15, 0, 0, 0.07],
+    ],
+    5,
+    [0.3, 0.3, 0.29],
+  );
+}
+// A square pillar with rounded corners that widens a little under what it carries. f: a frame at its foot, a, b: half its size, h: how high, more: how much wider it gets, n: pieces round each corner
+const squarePier = (f, ctx, a, b, h, more = 0.14, r = 0.16, kind = 'concrete', t = CAST, n = 2) =>
+  stone(f, ctx, kind).loft([[-1.5, a, b, r], [h - more * 3, a, b, r], ...(n > 1 ? [[h - more, a + more * 0.45, b + more * 0.45, r]] : []), [h, a + more, b + more, r]], t, n); // prettier-ignore
+// painted rings round the foot of such a pillar. tones: from below, high: of each
+const rings = (f, a, b, v0, high, tones, r = 0.16, n = 2) =>
+  tones.forEach((t, k) => f.loft([[v0 + k * high, a + 0.02, b + 0.02, r + 0.02], [v0 + (k + 1) * high, a + 0.02, b + 0.02, r + 0.02]], t, n)); // prettier-ignore
 function metro(g, l, ctx) {
   // l.p polyline of the middle of the two tracks, l.pier [[x, z], ...] optional, l.top height of the track at each point of l.p (tools/area/auto.mjs), or it follows the ground
   const W = world(g, ctx),
@@ -100,44 +154,11 @@ function metro(g, l, ctx) {
       h = y1 - y0,
       // where the map leaves no room for a divider, the pillar stands on the footpath and an arm reaches under the track
       off = l.auto && q.e > 2.2 ? (q.x - x) * f.U[0] + (q.z - z) * f.U[1] : 0;
-    f.lathe(
-      0,
-      0,
-      [
-        [1.05, -1.5],
-        [1.05, 2.4],
-        [1.05, 2.4],
-        [1.0, h - 2.2],
-      ],
-      12,
-      [BLACK, C, C],
-    );
     if (off) {
       const s = Math.sign(off),
-        ends = [
-          [-s * 1.1, 2.3],
-          [off + s * 1.9, 1],
-        ].sort((a, b) => a[0] - b[0]),
-        [[u0, d0], [u1, d1]] = ends;
-      f.q([u0, h - d0, 0.95], [u1, h - d1, 0.95], [u1, h, 0.95], [u0, h, 0.95], C);
-      f.q([u1, h - d1, -0.95], [u0, h - d0, -0.95], [u0, h, -0.95], [u1, h, -0.95], C);
-      f.q([u0, h - d0, -0.95], [u0, h - d0, 0.95], [u0, h, 0.95], [u0, h, -0.95], C);
-      f.q([u1, h - d1, 0.95], [u1, h - d1, -0.95], [u1, h, -0.95], [u1, h, 0.95], C);
-      f.q([u0, h - d0, -0.95], [u1, h - d1, -0.95], [u1, h - d1, 0.95], [u0, h - d0, 0.95], mul(C, 0.7));
-      f.q([u0, h, 0.95], [u1, h, 0.95], [u1, h, -0.95], [u0, h, -0.95], C);
-    } else {
-      f.q([-1, h - 2.2, 0.95], [1, h - 2.2, 0.95], [2.1, h, 0.95], [-2.1, h, 0.95], C);
-      f.q([1, h - 2.2, -0.95], [-1, h - 2.2, -0.95], [-2.1, h, -0.95], [2.1, h, -0.95], C);
-    }
-    for (const s of off ? [] : [-1, 1]) {
-      const a = [
-        [s * 1, h - 2.2, 0.95],
-        [s * 1, h - 2.2, -0.95],
-        [s * 2.1, h, -0.95],
-        [s * 2.1, h, 0.95],
-      ];
-      f.q(...(s > 0 ? a : [a[1], a[0], a[3], a[2]]), C);
-    }
+        [u0, u1] = [-s * 1.1, off + s * 1.9];
+      metroPier(f, ctx, h, Math.abs(u1 - u0) / 2, (u0 + u1) / 2);
+    } else metroPier(f, ctx, h, 2.15, 0);
     f.tube(
       [
         [off - 4.2, h + 2.4, 0, 0.09],
@@ -310,16 +331,18 @@ function station(g, l, ctx) {
   }
   if (l.legs)
     for (const u of l.legs) {
-      F.bx(u - 1, u + 1, gy - 1.5, -8.6, -1, 1, MET, 'tb');
-      F.bx(u - 1.04, u + 1.04, gy - 1.5, gy + 2.4, -1.04, 1.04, BLACK, 'tb');
-      F.bx(u - 0.9, u + 0.9, -8.6, -7.4, -11, 11, MET, 't');
+      const f = F.at(u, gy, 0);
+      squarePier(f, ctx, 1, 1, -8.6 - gy, 0.2, 0.3);
+      rings(f, 1, 1, -0.1, 0.5, [BLACK, BLACK, HAZARD], 0.3);
+      stone(F, ctx, 'concrete', F.o[1] + gy).loft([[-8.6, 0.8, 9.4, 0.12], [-8, 0.9, 11, 0.12], [-7.4, 0.9, 11, 0.12]].map(([v, ...q]) => [v, ...q, u]), CAST, 2, 'b'); // prettier-ignore
       postAt(F, ctx, u, 0, 1.15, 'pier');
     }
   else
     for (let u = -60; u <= 60; u += 15)
       for (const w of [-9.5, 9.5]) {
-        F.bx(u - 0.8, u + 0.8, gy - 1.5, -7.4, w - 0.6, w + 0.6, MET, 'tb');
-        F.bx(u - 0.84, u + 0.84, gy - 1.5, gy + 2.4, w - 0.64, w + 0.64, BLACK, 'tb');
+        const f = F.at(u, gy, w);
+        squarePier(f, ctx, 0.8, 0.6, -7.4 - gy, 0.2, 0.2);
+        rings(f, 0.8, 0.6, -0.1, 0.5, [BLACK, BLACK, HAZARD], 0.2);
         postAt(F, ctx, u, w, 1.1, 'pier');
       }
 }
@@ -394,20 +417,14 @@ function skywalk(g, l, ctx) {
     const y0 = ctx.y(x, z),
       f = new Fr(g, x, y0, z, Math.atan2(q.tz, q.tx), ctx.rnd),
       h = Y - y0;
-    f.lathe(
-      0,
-      0,
-      [
-        [0.55, -0.6],
-        [0.5, h - 0.85],
-      ],
-      12,
-      CREAM,
-    );
-    {
-      const o = (q.x - x) * f.U[0] + (q.z - z) * f.U[1];
-      f.bx(Math.min(-0.7, o - 1.55), Math.max(0.7, o + 1.55), h - 0.88, h - 0.2, -0.75, 0.75, CREAM, '');
-    }
+    // a round pillar with a collar, and the beam that carries the way
+    const o = (q.x - x) * f.U[0] + (q.z - z) * f.U[1],
+      P = stone(f, ctx, 'painted'),
+      [u0, u1] = [Math.min(-0.7, o - 1.55), Math.max(0.7, o + 1.55)],
+      [m, a] = [(u0 + u1) / 2, (u1 - u0) / 2];
+    P.lathe(0, 0, [[0.55, -0.6], [0.5, h - 1.3], [0.72, h - 0.84]], 16, CREAM, false, PI / 2); // prettier-ignore
+    P.loft([[h - 0.88, a - 0.3, 0.68, 0.1, m], [h - 0.62, a, 0.75, 0.1, m], [h - 0.2, a, 0.75, 0.1, m]], CREAM, 1, 'b'); // prettier-ignore
+    striped(f, 0.565, 0.1, 0.75, 16);
     ctx.collide.post(x, z, 0.62, 'pier');
   }
   // covered stair flights with a landing half way
@@ -503,18 +520,10 @@ function busstand(g, l, ctx) {
   for (let i = 0; i <= n; i++) {
     const u = R[i];
     for (const w of [-0.7, -D * 0.5, -D + 0.7]) {
-      F.bx(u - 0.32, u + 0.32, -1.5, H, w - 0.32, w + 0.32, mul(C, 0.9), 'bt');
-      const gw = ground(F, ctx, u, w) - 0.15;
-      F.bx(
-        u - 0.34,
-        u + 0.34,
-        gw - 0.3,
-        gw + 1.1,
-        w - 0.34,
-        w + 0.34,
-        i % 2 ? [0.42, 0.05, 0.04] : [0.75, 0.55, 0.03],
-        'bt',
-      );
+      const gw = ground(F, ctx, u, w) - 0.15,
+        f = F.at(u, gw, w);
+      squarePier(f, ctx, 0.32, 0.32, H - gw, 0.12, 0.07, 'painted', C, 1);
+      rings(f, 0.32, 0.32, -0.3, 1.4, [i % 2 ? [0.42, 0.05, 0.04] : [0.75, 0.55, 0.03]], 0.07, 1);
       postAt(F, ctx, u, w, 0.45, 'pier');
     }
     const e = Math.max(...[-1.6, -D / 2, -D + 1.6].map((w) => ground(F, ctx, u, w))) - 0.13;
@@ -603,13 +612,10 @@ function chowk(g, l, ctx) {
   const F = frame(g, l, ctx, l.dy ?? 0.02),
     R = l.r ?? 3,
     S = [0.24, 0.22, 0.2];
-  for (let i = 0; i < 16; i++) {
-    const a0 = (i / 16) * 2 * PI,
-      a1 = ((i + 1) / 16) * 2 * PI,
-      p = (a, r, v) => [Math.sin(a) * r, v, Math.cos(a) * r],
-      c = i % 2 ? BLACK : [0.85, 0.6, 0.03];
-    F.q(p(a0, R, -0.3), p(a1, R, -0.3), p(a1, R, 0.3), p(a0, R, 0.3), c);
-    F.q(p(a0, R, 0.3), p(a1, R, 0.3), p(a1, R - 0.3, 0.3), p(a0, R - 0.3, 0.3), c);
+  // the kerb round it, painted in turn, its upper edge worn round
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * 2 * PI;
+    F.lathe(0, 0, [[R, -0.3], [R, 0.24], [R - 0.06, 0.3], [R - 0.3, 0.3]], 1, i % 2 ? BLACK : [0.85, 0.6, 0.03], false, 0, a, a + PI / 10); // prettier-ignore
   }
   F.lathe(
     0,
@@ -619,14 +625,14 @@ function chowk(g, l, ctx) {
       [R - 0.3, 0.26],
       [0, 0.26],
     ],
-    16,
+    20,
     [0.07, 0.1, 0.04],
   );
   const k = R / 3;
-  F.bx(-1.7 * k, 1.7 * k, 0.2, 0.62, -0.9 * k, 0.9 * k, S);
-  F.bx(-1.4 * k, 1.4 * k, 0.62, 1.0, -0.9 * k, 0.35 * k, mul(S, 1.2));
-  F.bx(-1.6 * k, 1.6 * k, 1.0, 1.95, -0.9 * k, -0.6 * k, [0.4, 0.07, 0.05]);
-  F.bx(-1.68 * k, 1.68 * k, 1.95, 2.05, -0.95 * k, -0.55 * k, mul(S, 1.6), '');
+  slab(F, ctx, 'slabs', -1.7 * k, 1.7 * k, 0.2, 0.62, -0.9 * k, 0.9 * k, S, 0.05);
+  slab(F, ctx, 'slabs', -1.4 * k, 1.4 * k, 0.62, 1.0, -0.9 * k, 0.35 * k, mul(S, 1.2), 0.05);
+  slab(F, ctx, 'painted', -1.6 * k, 1.6 * k, 1.0, 1.95, -0.9 * k, -0.6 * k, [0.4, 0.07, 0.05]);
+  slab(F, ctx, 'slabs', -1.68 * k, 1.68 * k, 1.95, 2.05, -0.95 * k, -0.55 * k, mul(S, 1.6), 0.03, '');
   F.txt('katta', 0, 1.34, -0.59 * k, 0.62, lit(1.9, 1.35, 0.55), { fit: 2.9 * k });
   F.at(0, 0, -0.91 * k, PI).txt('good', 0, 1.34, 0, 0.62, lit(1.9, 1.35, 0.55), { fit: 2.9 * k });
   for (let i = 0; i < 9; i++) {
@@ -655,7 +661,7 @@ function chowk(g, l, ctx) {
       [0.05, 3.7],
       [0.1, 3.75],
     ],
-    7,
+    9,
     BLACK,
   );
   F.tube(
@@ -676,7 +682,7 @@ function chowk(g, l, ctx) {
         [0.09, v],
         [0.18, v + 0.3],
       ],
-      6,
+      10,
       lit(6.5, 4.6, 2.4),
     );
     F.lathe(
@@ -687,7 +693,7 @@ function chowk(g, l, ctx) {
         [0.04, v + 0.45],
         [0, v + 0.55],
       ],
-      6,
+      10,
       BLACK,
     );
   }

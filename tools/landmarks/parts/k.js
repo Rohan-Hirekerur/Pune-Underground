@@ -85,7 +85,7 @@ function dashabhuja(g, l, ctx) {
     us = [-X, -2.35, 2.35, X],
     ws = [0, -3.2, -D];
   // plinth, marble floor, steps
-  F.bx(-X - 0.5, X + 0.5, -1.4, Y0, -12.2, 0.5, mul(MAROON, 1.2), 'b', MAROON);
+  plinth(F, ctx, 'painted', -X - 0.5, X + 0.5, -1.4, Y0, -12.2, 0.5, MAROON);
   F.q(
     [-X - 0.5, Y0 + 0.01, 0.5],
     [X + 0.5, Y0 + 0.01, 0.5],
@@ -332,7 +332,7 @@ function dashabhuja(g, l, ctx) {
   {
     const f = F.at(X + 1.7, gr(X + 1.7, 0.6), 0.6),
       W = [0.62, 0.58, 0.54];
-    f.bx(-0.85, 0.85, -0.3, 0.75, -0.8, 0.8, mul(MAROON, 1.3), 'b');
+    plinth(f, ctx, 'painted', -0.82, 0.82, -0.3, 0.75, -0.77, 0.77, mul(MAROON, 1.3), 0.03);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * PI,
         b = ((i + 1) / 6) * PI,
@@ -899,8 +899,8 @@ function prashala(g, l, ctx) {
   }
   for (const s of [-1, 1]) {
     const f = F.at(s * 2.75, gr(s * 2.75, G), G);
-    f.bx(-0.5, 0.5, -0.5, 2.25, -0.5, 0.5, RD, 'b');
-    f.bx(-0.6, 0.6, 2.25, 2.4, -0.6, 0.6, RD, '');
+    slab(f, ctx, 'painted', -0.5, 0.5, -0.5, 2.25, -0.5, 0.5, RD, 0.06);
+    slab(f, ctx, 'painted', -0.6, 0.6, 2.25, 2.4, -0.6, 0.6, RD, 0.05, '');
     f.lathe(
       0,
       0,

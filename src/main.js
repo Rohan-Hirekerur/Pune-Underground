@@ -371,7 +371,9 @@ async function boot() {
 
   // --- the city, nearest streets first
   const props = await startWatch.wait('/props/', loadProps()),
-    pool = props.pool({ scene, max: LIGHT ? 110 : 170, near: LIGHT ? 26 : 40, far: LIGHT ? 150 : 210 }),
+    // On a sharp screen people, stalls and vehicles keep their good shape for longer: until they are as small there as on the phone, where 40 m is right (#97)
+    fine = LIGHT ? 1 : clamp((Math.min(innerWidth, innerHeight) * pixelRatio(innerWidth, innerHeight)) / 774, 1, 2.2),
+    pool = props.pool({ scene, max: LIGHT ? 110 : 170, near: LIGHT ? 26 : 40 * fine, far: LIGHT ? 150 : 210 }),
     refl = makeReflection(scene, camera),
     // for the lights, which may shine across a flyover while the car is on it
     seen = (x, z) => ground.surface(x, z, G.sim?.player.y),

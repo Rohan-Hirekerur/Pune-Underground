@@ -408,46 +408,30 @@ function statue(g, l, ctx) {
     EDGE = [0.05, 0.052, 0.06],
     gold = [0.6, 0.4, 0.11],
     TP = 3.9;
-  const taper = (hu0, hw0, v0, hu1, hw1, v1, t, z = 0) => {
-    for (const [a, b] of [
-      [
-        [-1, 1],
-        [1, 1],
-      ],
-      [
-        [1, 1],
-        [1, -1],
-      ],
-      [
-        [1, -1],
-        [-1, -1],
-      ],
-      [
-        [-1, -1],
-        [-1, 1],
-      ],
-    ]) {
-      const n = 4;
-      for (let i = 0; i < n; i++) {
-        const k0 = i / n,
-          k1 = (i + 1) / n,
-          e = (c, k) => [c[0] * lerp(hu0, hu1, k), lerp(v0, v1, k), z + c[1] * lerp(hw0, hw1, k)];
-        F.q(e(a, k0), e(b, k0), e(b, k1), e(a, k1), mul(t, 1.9), mul(t, 1));
-      }
-    }
-    F.q([-hu1, v1, z + hw1], [hu1, v1, z + hw1], [hu1, v1, z - hw1], [-hu1, v1, z - hw1], mul(t, 1.6));
-  };
-  F.bx(-3.2, 3.2, -1, 0.2, -3.6, 3.6, [0.2, 0.19, 0.18]);
-  F.bx(-2.7, 2.7, 0.2, 0.42, -3.1, 3.1, [0.26, 0.24, 0.22]);
-  F.bx(-2.25, 2.25, 0.42, 0.64, -2.65, 2.65, EDGE);
-  taper(1.75, 2.1, 0.64, 1.3, 1.7, TP, GR);
-  F.bx(-1.36, 1.36, TP, TP + 0.12, -1.76, 1.76, EDGE);
-  F.bx(-1.55, 1.55, 2.55, 3.55, 1.2, 2.35, GR, '');
-  F.bx(-1.58, 1.58, 3.55, 3.6, 1.2, 2.38, EDGE);
+  // steps of pale slabs, then black granite: a moulded foot, a body that leans inwards, a cornice
+  slab(F, ctx, 'slabs', -3.2, 3.2, -1, 0.2, -3.6, 3.6, [0.2, 0.19, 0.18]);
+  slab(F, ctx, 'slabs', -2.7, 2.7, 0.2, 0.42, -3.1, 3.1, [0.26, 0.24, 0.22]);
+  slab(F, ctx, 'granite', -2.25, 2.25, 0.42, 0.64, -2.65, 2.65, EDGE);
+  const G = stone(F, ctx, 'granite'),
+    front = (v) => lerp(2.1, 1.7, (v - 0.64) / (TP - 0.64)), // how far the front stands out at this height
+    ledge = (rows, lid) =>
+      G.loft(
+        rows.map(([v, k, r]) => [v, front(v) - 0.38 + k, front(v) + k, r]),
+        EDGE,
+        2,
+        lid,
+      );
+  ledge([[0.64, 0.15, 0.1], [0.76, 0.15, 0.1], [0.84, 0.09, 0.08], [0.96, 0, 0.05]]); // prettier-ignore
+  G.loft([0.96, TP - 0.2].map((v) => [v, front(v) - 0.38, front(v), 0.05]), GR, 2); // prettier-ignore
+  ledge([[TP - 0.2, 0, 0.05], [TP - 0.1, 0.03, 0.06], [TP - 0.03, 0.1, 0.08], [TP + 0.08, 0.12, 0.09], [TP + 0.12, 0.09, 0.09]], 't'); // prettier-ignore
+  G.sb(-1.55, 1.55, 2.55, 3.55, 1.2, 2.35, GR, 0.05, '');
+  G.sb(-1.6, 1.6, 3.55, 3.62, 1.2, 2.4, EDGE, 0.025);
   F.txt('chh', 0, 3.1, 2.37, 0.5, gold);
   F.txt('samb', 0, 2.68, 2.37, 0.46, gold, { fit: 2.8 }); // name block
-  F.f(-0.75, 0.75, 0.95, 2.2, 1.99, mul(GR, 2.6));
-  for (let i = 0; i < 6; i++) F.f(-0.58, 0.58 - (i % 3) * 0.12, 1.98 - i * 0.16, 2.02 - i * 0.16, 2.02, mul(gold, 0.6)); // inscription
+  // inscription, on the slope of the plinth
+  const lean = (u0, u1, v0, v1, o, t) => F.q([u0, v0, front(v0) + o], [u1, v0, front(v0) + o], [u1, v1, front(v1) + o], [u0, v1, front(v1) + o], t); // prettier-ignore
+  lean(-0.75, 0.75, 1.02, 2.2, 0.015, mul(GR, 2.6));
+  for (let i = 0; i < 6; i++) lean(-0.58, 0.58 - (i % 3) * 0.12, 1.98 - i * 0.16, 2.02 - i * 0.16, 0.03, mul(gold, 0.6)); // prettier-ignore
   for (const s of [-1, 1]) {
     const f = F.at(s * 1.53, 2.15, -0.2, s > 0 ? -PI / 2 : PI / 2),
       c = (r) => range(16, (i) => [Math.cos((i / 16) * 2 * PI) * r, Math.sin((i / 16) * 2 * PI) * r * 1.1]);
@@ -558,7 +542,7 @@ function statue(g, l, ctx) {
         q.n,
       );
   for (const s of [-1, 1]) {
-    F.bx(s * 1.75 - 0.22, s * 1.75 + 0.22, 3.62, 3.95, 1.75, 1.95, BLACK, '');
+    F.sb(s * 1.75 - 0.22, s * 1.75 + 0.22, 3.62, 3.95, 1.75, 1.95, BLACK, 0.05, '');
     F.q(
       [s * 1.75 + 0.18, 3.92, 1.74],
       [s * 1.75 - 0.18, 3.92, 1.74],
@@ -586,12 +570,14 @@ function statue(g, l, ctx) {
           s * 3.7,
           lerp(a, b, i / 6),
           [
-            [0.05, -0.6],
-            [0.05, 0.85],
-            [0.08, 0.88],
-            [0, 0.96],
+            [0.075, -0.6],
+            [0.075, 0.12],
+            [0.045, 0.2],
+            [0.045, 0.82],
+            [0.085, 0.9],
+            [0, 1],
           ],
-          5,
+          8,
           i % 2 ? BLACK : [0.42, 0.28, 0.02],
         );
       for (const v of [0.45, 0.8])
@@ -600,7 +586,7 @@ function statue(g, l, ctx) {
             [s * 3.7, v, a, 0.035],
             [s * 3.7, v, b, 0.035],
           ],
-          4,
+          7,
           [0.42, 0.28, 0.02],
         );
     }
@@ -612,7 +598,7 @@ function statue(g, l, ctx) {
           [-3.7, v, w, 0.035],
           [3.7, v, w, 0.035],
         ],
-        4,
+        7,
         [0.42, 0.28, 0.02],
       );
   F.at(-4.6, ground(F, ctx, -4.6, 4.4) - 0.1, 4.4).bx(-0.05, 0.05, 0, 0.9, -0.05, 0.05, BLACK);
@@ -629,19 +615,9 @@ function statue(g, l, ctx) {
 function deccansign(g, l, ctx) {
   const F = frame(g, l, ctx),
     C = [0.62, 0.52, 0.34];
-  F.lathe(
-    0,
-    0,
-    [
-      [1.15, -1],
-      [1.15, 0.25],
-      [0.62, 0.3],
-      [0.55, 4],
-      [0.8, 4.7],
-    ],
-    14,
-    [mul(C, 0.6), mul(C, 0.6), C, C],
-  );
+  const P = stone(F, ctx, 'painted');
+  P.lathe(0, 0, [[1.15, -1], [1.15, 0.17], [1.08, 0.26], [0.72, 0.3], [0.62, 0.42]], 20, mul(C, 0.6)); // prettier-ignore
+  P.lathe(0, 0, [[0.62, 0.42], [0.55, 4], [0.62, 4.4], [0.8, 4.7]], 20, C); // prettier-ignore
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * 2 * PI;
     F.at(0, 0, 0, a).tri([0, 4.0, 0.5], [0, 4.75, 2.7], [0, 4.75, 0.5], mul(C, 0.8));
@@ -657,7 +633,7 @@ function deccansign(g, l, ctx) {
       [2.8, 6.08],
       [0, 6.1],
     ],
-    28,
+    36,
     [mul(C, 0.6), C, mul(C, 1.15), C, mul(C, 0.6)],
   );
   for (const t of [0, (2 * PI) / 3, (-2 * PI) / 3])
@@ -707,7 +683,7 @@ function temple(g, l, ctx) {
           mul(t, i % 2 ? 0.62 : 0.9),
         );
     };
-  F.bx(-X, X, -1.6, 0.16, -Z, Z, [0.3, 0.24, 0.2]);
+  plinth(F, ctx, 'slabs', -X, X, -1.6, 0.16, -Z, Z, [0.3, 0.24, 0.2], 0.03);
   F.bx(-x, x, 0.16, PL, -z, z, B2, 'b');
   F.bx(-x - 0.05, x + 0.05, PL - 0.08, PL, -z - 0.05, z + 0.05, [0.2, 0.42, 0.36], 'b');
   F.q([-x, PL + 0.01, z], [x, PL + 0.01, z], [x, PL + 0.01, -z], [-x, PL + 0.01, -z], [0.42, 0.4, 0.36]);
@@ -1051,7 +1027,7 @@ function shrine(g, l, ctx) {
     D = 7.6,
     H = 3.9,
     inner = lit(2.2, 1.3, 0.5);
-  F.bx(-X - 0.5, X + 0.5, -1.2, 0.43, -D - 0.5, 0.9, [0.4, 0.13, 0.1]);
+  plinth(F, ctx, 'painted', -X - 0.5, X + 0.5, -1.2, 0.43, -D - 0.5, 0.9, [0.4, 0.13, 0.1]);
   F.steps(-1.1, 1.1, -0.4, 0.45, 0.9, 1.7, 3, [0.3, 0.26, 0.24]);
   const bay = (f, u, hw, open) => {
     const q = { u, s: 0.45, sp: 2.35, hw, k: 'p', pt: 0.85 };
@@ -1488,8 +1464,8 @@ function cave(g, l, ctx) {
   {
     const N = F.at(0, 0.45, 0, PI),
       B = [0.085, 0.075, 0.068];
-    N.bx(-0.75, 0.75, 0, 0.3, -1.2, 1.2, mul(K, 0.8));
-    N.bx(-0.6, 0.6, 0.3, 0.75, -1.05, 1.05, K);
+    slab(N, ctx, 'painted', -0.75, 0.75, 0, 0.3, -1.2, 1.2, mul(K, 0.8));
+    plinth(N, ctx, 'painted', -0.57, 0.57, 0.3, 0.75, -1.02, 1.02, K, 0.04);
     N.ball(0, 1.25, -0.25, 0.55, B, 8, 0.85, 5);
     N.ball(0, 1.3, -0.75, 0.48, B, 7, 0.8);
     N.ball(0, 1.55, 0.35, 0.42, B, 8, 1.05, 5);

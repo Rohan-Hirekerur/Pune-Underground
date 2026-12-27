@@ -264,8 +264,8 @@ function gate(g, l, ctx) {
     armLamps(F, [-P * 0.6, 0, P * 0.6], v + H * 1.55, 0);
     if (l.shut) {
       for (const s of [-1, 1]) {
-        F.bx(s * W - 0.35, s * W + 0.35, -0.5, 2.1, -0.35, 0.35, mul(BASALT, 1.2), 'b', mul(BASALT, 1.7));
-        F.bx(s * W - 0.42, s * W + 0.42, 2.1, 2.25, -0.42, 0.42, TRIM, 'b');
+        slab(F, ctx, 'basalt', s * W - 0.35, s * W + 0.35, -0.5, 2.1, -0.35, 0.35, mul(BASALT, 1.4), 0.05);
+        slab(F, ctx, 'slabs', s * W - 0.42, s * W + 0.42, 2.1, 2.25, -0.42, 0.42, TRIM, 0.04, '');
         F.ball(s * W, 2.42, 0, 0.2, lit(2.6, 2.3, 1.7), 8);
       }
       leaves(F, ctx, W - 0.35, 1.75, [0.03, 0.035, 0.04]);
@@ -289,10 +289,10 @@ function gate(g, l, ctx) {
       top = v + rise(q);
     for (const s of [-1, 1]) {
       const a = s > 0 ? W : -W - 0.75;
-      F.bx(a, a + 0.75, -0.6, 0.7, -0.45, 0.42, mul(R, 1.1), 'b');
-      F.bx(a + 0.05, a + 0.7, 0.7, v + 0.35, -0.4, 0.37, mul(K, 0.75), 'b', K);
+      slab(F, ctx, 'painted', a, a + 0.75, -0.6, 0.7, -0.45, 0.42, mul(R, 1.1));
+      slab(F, ctx, 'painted', a + 0.05, a + 0.7, 0.7, v + 0.35, -0.4, 0.37, K);
       F.f(a + 0.22, a + 0.53, 1.0, v - 0.15, 0.38, R);
-      F.bx(a - 0.06, a + 0.81, v + 0.35, v + 0.52, -0.5, 0.48, R, '');
+      slab(F, ctx, 'painted', a - 0.06, a + 0.81, v + 0.35, v + 0.52, -0.5, 0.48, R, 0.05, '');
       F.lathe(
         a + 0.375,
         0,
@@ -440,8 +440,8 @@ function gate(g, l, ctx) {
     // an open ground of a society: stone pillars, a flat board from post to post, pipes that keep the scooters out
     const v = l.v ?? 2.9;
     for (const s of [-1, 1]) {
-      F.bx(s * W - 0.3, s * W + 0.3, -0.5, 1.9, -0.3, 0.3, mul(K, 0.8), 'b', K);
-      F.bx(s * W - 0.36, s * W + 0.36, 1.9, 2.02, -0.36, 0.36, R, '');
+      slab(F, ctx, 'painted', s * W - 0.3, s * W + 0.3, -0.5, 1.9, -0.3, 0.3, K, 0.05);
+      slab(F, ctx, 'painted', s * W - 0.36, s * W + 0.36, 1.9, 2.02, -0.36, 0.36, R, 0.04, '');
       F.bx(s * W - 0.05, s * W + 0.05, 2.02, v + 1.05, -0.05, 0.05, STEEL, 'b');
       postAt(F, ctx, s * W, 0, 0.4);
     }
@@ -476,8 +476,8 @@ function gate(g, l, ctx) {
   // clinic of the corporation: white wall with a blue band, a flat slab over the way in, the plus lit up
   const v = l.v ?? 2.9;
   for (const s of [-1, 1]) {
-    F.bx(s * W - 0.28, s * W + 0.28, -0.5, v, -0.35, 0.35, mul(K, 0.8), 'b', K);
-    F.bx(s * W - 0.3, s * W + 0.3, 0.7, 1.15, -0.37, 0.37, R, 'tb');
+    slab(F, ctx, 'painted', s * W - 0.28, s * W + 0.28, -0.5, v, -0.35, 0.35, K, 0.05);
+    F.sb(s * W - 0.3, s * W + 0.3, 0.7, 1.15, -0.37, 0.37, R, 0.05);
     postAt(F, ctx, s * W, 0, 0.42);
   }
   F.bx(-W - 0.7, W + 0.7, v, v + 0.16, -0.7, 0.9, mul(K, 1.1), '');
@@ -538,9 +538,9 @@ function savarkar(g, l, ctx) {
   const Y = 0.62;
   // two black pillars with their caps, the wall behind them
   for (const s of [-1, 1]) {
-    F.bx(s * 2.7 - 0.24, s * 2.7 + 0.24, Y, T - 0.35, 3.1, 3.58, GRAN, 'bt', mul(GRAN, 1.6));
-    F.bx(s * 2.7 - 0.32, s * 2.7 + 0.32, Y, Y + 0.25, 3.02, 3.66, mul(GRAN, 2), 'b');
-    F.bx(s * 2.7 - 0.42, s * 2.7 + 0.42, T - 0.35, T - 0.2, 2.9, 3.76, mul(GRAN, 2.4), '');
+    slab(F, ctx, 'granite', s * 2.7 - 0.24, s * 2.7 + 0.24, Y, T - 0.35, 3.1, 3.58, GRAN, 0.03);
+    plinth(F, ctx, 'granite', s * 2.7 - 0.3, s * 2.7 + 0.3, Y, Y + 0.25, 3.04, 3.64, mul(GRAN, 2), 0.02);
+    slab(F, ctx, 'granite', s * 2.7 - 0.42, s * 2.7 + 0.42, T - 0.35, T - 0.2, 2.9, 3.76, mul(GRAN, 2.4), 0.05, '');
     F.bx(s * 2.7 - 0.3, s * 2.7 + 0.3, T - 0.2, T, 3.02, 3.66, GRAN, 'bt');
     postAt(F, ctx, s * 2.7, 3.34, 0.35);
     // the slabs beside the relief, his words in gold
@@ -1247,7 +1247,7 @@ function mandir(g, l, ctx) {
     R = l.trim ?? (jain ? [0.62, 0.55, 0.42] : [0.55, 0.08, 0.03]),
     inner = lit(2.1, 1.35, 0.6),
     n = jain ? 3 : 1;
-  F.bx(-X - 0.4, X + 0.4, -1.2, Y, -D - 0.3, 0.7, mul(K, 0.55), 'b', mul(K, 0.8));
+  plinth(F, ctx, 'painted', -X - 0.4, X + 0.4, -1.2, Y, -D - 0.3, 0.7, mul(K, 0.8));
   F.steps(-(jain ? 1.7 : 1), jain ? 1.7 : 1, -0.5, Y, 0.7, jain ? 2.1 : 1.3, jain ? 5 : 3, mul(K, 0.75));
   const f0 = Y,
     m = (X * 2) / n,

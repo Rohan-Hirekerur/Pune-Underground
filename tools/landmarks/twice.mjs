@@ -28,7 +28,8 @@ const weigh = (q) => q.area * q.diff,
 function faces(meshes, at) {
   const out = [];
   for (const m of meshes) {
-    if (!/^tone/.test(m.mat)) continue;
+    if (!/^tone|^wall$/.test(m.mat)) continue;
+    const sided = m.mat === 'wall'; // of stone or concrete: seen from the front only
     for (let k = 0; k < m.i.length; k += 3) {
       const ix = [m.i[k], m.i[k + 1], m.i[k + 2]],
         v = ix.map((q) => [0, 1, 2].map((d) => m.p[q * 3 + d] - at[d])),
@@ -36,7 +37,8 @@ function faces(meshes, at) {
         L = Math.hypot(...n);
       if (L < 1e-7) continue;
       const big = n.reduce((a, x) => (Math.abs(x) > Math.abs(a) ? x : a)),
-        up = n.map((x) => (x / L) * Math.sign(big)); // one direction for both sides of a plane
+        way = Math.sign(big),
+        up = n.map((x) => (x / L) * way); // one direction for both sides of a plane
       const lo = [0, 1, 2].map((d) => Math.min(v[0][d], v[1][d], v[2][d])),
         hi = [0, 1, 2].map((d) => Math.max(v[0][d], v[1][d], v[2][d]));
       out.push({
@@ -46,6 +48,8 @@ function faces(meshes, at) {
         hi,
         v,
         n: up,
+        sided,
+        way,
         o: dot(up, v[0]),
         c: ix.map((q) => [...m.c.slice(q * 4, q * 4 + 4)]),
       });
@@ -174,7 +178,7 @@ export function twice(meshes, { x, z }, ground, enough = 0) {
           b = l[j];
         if (a.lo[0] > b.hi[0] + NEAR || b.lo[0] > a.hi[0] + NEAR || a.lo[1] > b.hi[1] + NEAR || b.lo[1] > a.hi[1] + NEAR || a.lo[2] > b.hi[2] + NEAR || b.lo[2] > a.hi[2] + NEAR) continue; // prettier-ignore
         const key = Math.min(a.id, b.id) * 1e6 + Math.max(a.id, b.id);
-        if (dot(a.n, b.n) < 0.9999 || seen.has(key)) continue;
+        if (dot(a.n, b.n) < 0.9999 || (a.sided && b.sided && a.way !== b.way) || seen.has(key)) continue;
         seen.add(key);
         const size = a.n.map(Math.abs),
           D = size.indexOf(Math.max(...size)),
@@ -195,7 +199,8 @@ export function twice(meshes, { x, z }, ground, enough = 0) {
           [p, q] = [on(a), on(b)];
         if (Math.abs(dot(sub(p, q), a.n)) > NEAR) continue;
         const other = shown(b, q),
-          diff = Math.max(...shown(a, p).map((k, d) => Math.abs(k - other[d])));
+          // stone beside paint is always seen, whatever colours they were given
+          diff = Math.max(a.sided !== b.sided ? 0.1 : 0, ...shown(a, p).map((k, d) => Math.abs(k - other[d])));
         if (diff < 0.03) continue; // nobody sees that
         out.push({ area, diff, x: p[0] + x, y: p[1], z: p[2] + z, p, n: a.n });
       }

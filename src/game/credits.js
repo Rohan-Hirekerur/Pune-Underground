@@ -31,7 +31,7 @@ export const CREDITS = [
   'air conditioner — altncaglar — CC BY 4.0 — https://sketchfab.com/3d-models/54c589e52a8e4809866c8c97b7584e4d — only its front and side pictures, on a new simple model',
   'Rusty House Satellite Dish — TomasKiniulis — CC BY 4.0 — https://sketchfab.com/3d-models/929f056abe02416da19d7b1aa805d235 — rust turned grey, simplified',
   'Barrier & Traffic Cone Pack — Sabri Ayeş — CC BY 4.0 — https://sketchfab.com/3d-models/23c4dfca76a24bf0b21894847867af2a — two pieces taken out, simplified',
-  'Low Poly People Free Sample Pack — Denys Almaral — CC BY 4.0 — https://sketchfab.com/3d-models/f2616c6a06c44841bf1ddf5e9486571e — six figures taken out, one posed walking, recoloured, saree and kurta modelled, smoothed, simplified',
+  'Microsoft Rocketbox Avatar Library — Microsoft, made by the Rocketbox team — MIT, © 2020 — https://github.com/microsoft/Microsoft-Rocketbox — the seven people on the footpaths: posed, repainted, saree, dupatta, Gandhi topi, glasses and telephone modelled, simplified. The licence is in licences.txt',
   'Mannequin Female — sketchpunk — CC BY 4.0 — https://sketchfab.com/3d-models/5e9898a1ac2048d89fbcdfdb55f8c6b0 — recoloured plain, dressed, rendered to an image',
   'Blue Sneaker — meerschaumdigital — CC BY 4.0 — https://sketchfab.com/3d-models/75c97069e89c4d84ab36922b77a97678 — tinted, rendered to an image',
   'Sneaker — meerschaumdigital — CC BY 4.0 — https://sketchfab.com/3d-models/647fc7d0e3ea47d0a9c325060831ab0c — tinted, rendered to an image',

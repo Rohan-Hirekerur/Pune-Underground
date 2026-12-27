@@ -118,3 +118,25 @@ test('all cars exist on disk', () => {
   for (const c of CARS)
     for (const f of ['.glb', '_cabin.bin']) assert.ok(fs.existsSync(`public/car/${c.id}${f}`), c.id + f);
 });
+test('houses have windows: hardly any wall is marked as having none, and no landmark is by mistake', () => {
+  let all = 0,
+    without = 0;
+  for (const [, { meshes }] of built)
+    for (const m of meshes.filter((q) => q.mat === 'wall'))
+      for (let k = 0; k < m.i.length; k += 3) {
+        const [a, b, c] = [0, 1, 2].map((q) => m.i[k + q] * 3),
+          floors = m.a[(a / 3) * 4 + 1]; // storeys / 32, and half more for a piece without windows: walls.js reads the same
+        if (!floors) continue; // no house, or the edge of a roof
+        const u = [0, 1, 2].map((q) => m.p[b + q] - m.p[a + q]),
+          v = [0, 1, 2].map((q) => m.p[c + q] - m.p[a + q]),
+          size = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
+        all += size;
+        if (floors >= 127) without += size;
+        assert.ok(floors < 127 || floors - 127 <= (15 / 32) * 255, 'more storeys than can be written down');
+      }
+  assert.ok(all > 1000 && without > 0, 'there are houses, and corners');
+  assert.ok(without < all * 0.12, `${Math.round((without / all) * 100)} % of the walls have no windows`);
+  // The shader has to read the mark from a value of its own: three.js takes two attributes of one name for the same, whatever their type (27 Dec 2026)
+  const shader = fs.readFileSync(new URL('../src/world/city/walls.js', import.meta.url), 'utf8');
+  assert.ok(!/attribute\('normal'/.test(shader), 'the normal has three values in this shader');
+});

@@ -108,28 +108,23 @@ function karve(g, l, ctx) {
   for (let i = 0; i < 6; i++)
     F.bx(-PW, PW, TP - 0.72 + i * 0.12, TP - 0.615 + i * 0.12, -2.6, PF, mul(OCHRE, 0.8 + ctx.rnd() * 0.3), 'bkt');
   F.f(-PW, PW, TP - 0.72, TP, PF - 0.02, [0.6, 0.42, 0.12]);
-  F.bx(-PW - 0.04, PW + 0.04, TP - 0.01, TP + 0.04, -2.6, PF + 0.05, CAP, 'k');
+  F.sb(-PW - 0.04, PW + 0.04, TP - 0.03, TP + 0.04, -2.6, PF + 0.05, CAP, 0.03, '');
   for (let i = 0; i < 16; i++) {
     const u = lerp(-PW, PW, (i + 0.5) / 16);
     F.f(u - 0.03, u + 0.03, -0.3, TP - 0.74, PF - 0.05, OCHRE);
   }
   // plinth of polished black stone, in two tiers
-  const tier = (a, b, v0, v1) => {
-    for (let k = 0; k < 4; k++) {
-      const f = F.at(0, 0, 0, (k * PI) / 2);
-      f.q([-a, v0, a], [a, v0, a], [b, v1, b], [-b, v1, b], mul(GR, 1.8), mul(GR, 1.1));
-    }
-    F.q([-b, v1, b], [b, v1, b], [b, v1, -b], [-b, v1, -b], mul(GR, 2.2));
-  };
-  tier(1.02, 0.84, TP + 0.04, TP + 0.68);
-  tier(0.87, 0.8, TP + 0.68, TP + 0.99);
+  const G = stone(F, ctx, 'granite');
+  G.loft([[TP + 0.04, 1.02, 1.02, 0.05], [TP + 0.68, 0.84, 0.84, 0.04]], mul(GR, 1.5), 2); // prettier-ignore
+  G.loft([[TP + 0.66, 0.84, 0.84, 0.04], [TP + 0.68, 0.87, 0.87, 0.05], [TP + 0.72, 0.866, 0.866, 0.05]], mul(GR, 2.2), 2); // prettier-ignore
+  G.loft([[TP + 0.72, 0.866, 0.866, 0.05], [TP + 0.93, 0.812, 0.812, 0.05], [TP + 0.99, 0.77, 0.77, 0.05]], mul(GR, 1.5), 2, 't'); // prettier-ignore
   F.txt('kar1', 0, TP + 0.83, 0.862, 0.145, gold, { fit: 1.36 });
   F.txt('kar2', -0.42, TP + 0.725, 0.872, 0.08, gold, { fit: 0.62 });
   F.txt('kar3', 0.42, TP + 0.725, 0.872, 0.08, gold, { fit: 0.62 });
   // the figure on its slab, 2.8 m tall; glasses, buttons and stick
   const S = 1.55,
     B = F.at(0, TP + 0.99, 0);
-  B.bx(-0.45, 0.45, 0, 0.12, -0.38, 0.42, mul(COPPER, 0.75), 'b', COPPER);
+  B.sb(-0.45, 0.45, 0, 0.12, -0.38, 0.42, COPPER, 0.03);
   const f = B.at(0, 0.12, 0),
     M = (karveCache ??= unpackFigure(KARVE, S)),
     k = (p) => p.map((v) => v * S);
@@ -187,7 +182,7 @@ function karve(g, l, ctx) {
           ],
           0.032,
           BLACK,
-          4,
+          7,
         );
       for (const q of [0, 0.5, 1])
         pipe(
@@ -198,7 +193,7 @@ function karve(g, l, ctx) {
           ],
           0.032,
           BLACK,
-          4,
+          7,
         );
     }
     F.rail(u0 + 0.05, u1 - 0.05, 0.02, 0.92, z1 + 0.14, BLACK, 0.24, 0.03, 0.05);
@@ -469,11 +464,20 @@ function stationPlain(g, l, ctx) {
   // floor of the concourse, seen from the road below: cream beams, tubes between them
   F.bx(-X + 1, X - 1, -6.75, -6.1, -10.6, 10.6, CRM, 'bt');
   F.q([-X + 1, -6.75, -10.6], [X - 1, -6.75, -10.6], [X - 1, -6.75, 10.6], [-X + 1, -6.75, 10.6], [0.2, 0.18, 0.15]);
-  const beam = (u) => F.bx(u - 0.8, u + 0.8, -7.5, -6.7, -10.2, 10.2, CRM, 't'),
+  const low = F.o[1] + ground(F, ctx, 0, 0),
+    beam = (u) => stone(F, ctx, 'concrete', low).loft([[-7.5, 0.72, 9.7, 0.1, u], [-7.15, 0.8, 10.2, 0.1, u], [-6.7, 0.8, 10.2, 0.1, u]], CAST, 2, 'b'), // prettier-ignore
     leg = (u, w, a, b) => {
-      const gy = ground(F, ctx, u, w); // the building is level, the street is not
-      F.bx(u - a, u + a, gy - 1.5, -7.4, w - b, w + b, CRM, 'tb');
-      F.bx(u - a - 0.04, u + a + 0.04, gy - 1.5, gy + 1.5, w - b - 0.04, w + b + 0.04, BLACK, 'tb');
+      const gy = ground(F, ctx, u, w), // the building is level, the street is not
+        f = F.at(u, gy, w);
+      if (w) {
+        squarePier(f, ctx, a, b, -7.4 - gy, 0.2, 0.2);
+        rings(f, a, b, -0.3, 0.6, [BLACK, BLACK, HAZARD], 0.2);
+      } else {
+        // in the middle of the street like the pillars of the track, some of which come down right beside them
+        const h = -7.4 - gy;
+        stone(f, ctx).loft([[-1.5, a, b, a], [h - 0.8, a, b, a], [h - 0.3, a * 1.1, b * 1.1, a * 1.1], [h, a * 1.3, b * 1.3, a * 1.3]], CAST, 4); // prettier-ignore
+        striped(f, a + 0.02, 0.12, 1.3, 16);
+      }
       postAt(F, ctx, u, w, 1.15, 'pier');
     };
   for (let u = -52.5; u <= 53; u += 15)
@@ -498,25 +502,20 @@ function metrogate(g, l, ctx) {
     W = [0.62, 0.62, 0.6],
     MAG = lit(0.62, 0.02, 0.34);
   // two steps, floor, stone posts in courses
-  F.bx(-X, X, -1, 0.16, -1.5, 0.75, mul(G, 1.5), 'kb');
-  F.bx(-X, X, 0.16, 0.32, -1.5, 0.35, mul(G, 1.5), 'kb');
+  slab(F, ctx, 'slabs', -X, X, -1, 0.16, -1.5, 0.75, mul(G, 1.5), 0.025);
+  slab(F, ctx, 'slabs', -X, X, 0.16, 0.32, -1.5, 0.35, mul(G, 1.5), 0.025);
   F.f(-X, X, 0.03, 0.13, 0.76, BLACK);
   F.f(-X, X, 0.19, 0.29, 0.36, BLACK);
   F.q([-I, 0.33, 0], [I, 0.33, 0], [I, 0.33, -3], [-I, 0.33, -3], mul(G, 1.7));
   for (const s of [-1, 1])
-    for (let i = 0; i < 6; i++) {
-      const a = s > 0 ? I : -X;
-      F.bx(
-        a,
-        a + P,
-        0.3 + (i * (H - 0.3)) / 6,
-        0.3 + ((i + 1) * (H - 0.3)) / 6,
-        -1.5,
-        0,
-        mul(G, 0.82 + ctx.rnd() * 0.4),
-        'kbt',
-      );
-    }
+    stone(F.at(s * (X - P / 2), 0, -0.75), ctx, 'slabs').loft(
+      [
+        [0.3, P / 2, 0.75, 0.06],
+        [H, P / 2, 0.75, 0.06],
+      ],
+      G,
+      2,
+    );
   // brackets: three hollow scallops from the post out to the lintel
   for (const s of [-1, 1]) {
     const e = [

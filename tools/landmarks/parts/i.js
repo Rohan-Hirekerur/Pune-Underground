@@ -182,16 +182,17 @@ function flyover(g, l, ctx) {
         m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
         x = P[i][0] - ((b[1] - a[1]) / m) * H * s,
         z = P[i][1] + ((b[0] - a[0]) / m) * H * s;
-      return { x, z, y: ctx.y(x, z) - 0.1, top: l.top[i] + tilt[i] * H * s - 0.3 };
+      return { x, z, y: ctx.y(x, z) - 0.1, top: l.top[i] + tilt[i] * H * s - 0.35 };
     },
     // a piece of wall between two points of the line, seen from outside
+    raw = stone(W, ctx, 'concrete', Math.min(ctx.y(P[0][0], P[0][1]), ctx.y(P[N][0], P[N][1]))),
     piece = (i, s, lo, hi, t, t2, out = 0) => {
       const [a, b] = s > 0 ? [edge(i, s), edge(i + 1, s)] : [edge(i + 1, s), edge(i, s)],
         m = Math.hypot(b.x - a.x, b.z - a.z) || 1,
         ox = (-(b.z - a.z) / m) * out,
         oz = ((b.x - a.x) / m) * out,
         q = (e, v) => [e.x + ox, v(e), e.z + oz];
-      W.q(q(a, lo), q(b, lo), q(b, hi), q(a, hi), t, t2);
+      (out > 0 ? W : raw).q(q(a, lo), q(b, lo), q(b, hi), q(a, hi), t, t2);
     };
   for (const [a, b] of [
     [0, n0],
@@ -201,7 +202,7 @@ function flyover(g, l, ctx) {
       for (const s of [-1, 1]) {
         const k = i % 2 ? 0.9 : 1,
           up = (e) => Math.max(e.y, e.top);
-        piece(i, s, (e) => e.y, up, mul(C, 0.6 * k), mul(C, 0.95 * k));
+        piece(i, s, (e) => e.y, up, mul(CAST, 0.8 * k), mul(CAST, k), -0.01);
         piece(
           i,
           s,
@@ -238,18 +239,18 @@ function flyover(g, l, ctx) {
       f = new Fr(g, q.x, 0, q.z, Math.atan2(q.tz * s, q.tx * s), ctx.rnd);
     f.f(-H + 0.1, H - 0.1, ctx.y(q.x, q.z) - 0.2, topAt(q) - 0.4, 0, mul(C, 0.4), mul(C, 0.7));
   }
-  // its own pillars: two square ones with a beam across, on a striped foot
+  // its own pillars: two square ones with a beam across, and a striped foot
   for (const d of l.piers) {
     const q = A.at(d),
       y0 = ctx.y(q.x, q.z),
       f = new Fr(g, q.x, y0, q.z, Math.atan2(q.tz, q.tx), ctx.rnd),
       h = topAt(q) - y0 - D;
-    f.bx(-H + 0.25, H - 0.25, h - 1.15, h, -0.7, 0.7, mul(CONC, 0.9), '');
+    stone(f, ctx).loft([[h - 1.15, H - 0.75, 0.62, 0.1], [h - 0.75, H - 0.25, 0.7, 0.1], [h, H - 0.25, 0.7, 0.1]], CAST, 2, 'b'); // prettier-ignore
     for (const s of [-1, 1]) {
-      const u = s * (H - 1.5);
-      f.bx(u - 0.55, u + 0.55, -0.6, h - 1.15, -0.55, 0.55, mul(CONC, 0.62), 'tb', CONC);
-      for (let k = 0; k < 4; k++)
-        f.bx(u - 0.6, u + 0.6, k * 0.32 - 0.05, k * 0.32 + 0.27, -0.6, 0.6, k % 2 ? [0.62, 0.42, 0.03] : BLACK, 'b');
+      const u = s * (H - 1.5),
+        p = f.at(u, 0, 0);
+      squarePier(p, ctx, 0.55, 0.55, h - 1.14, 0.1);
+      rings(p, 0.55, 0.55, 0, 0.3, [BLACK, HAZARD, BLACK, HAZARD]);
       const c = f.P(u, 0, 0);
       ctx.collide.post(c[0], c[2], 0.75, 'pier');
     }
@@ -267,28 +268,9 @@ function flyover(g, l, ctx) {
       R = H - 1.2,
       // a slim beam, so that 5 m stay free over the street on either side, and a deep head only on the pillar itself
       a = Math.max(0.05, Math.min(0.7, f.o[1] - ctx.y(x, z) - 5.3)),
-      out = [
-        [-R, -a],
-        [R, -a],
-        [R, 0],
-        [-R, 0],
-      ].map(([u, v]) => [off + u, v]),
-      head = [
-        [-1.1, -2.1],
-        [1.1, -2.1],
-        [1.5, -a],
-        [-1.5, -a],
-      ];
-    for (const w of [1.05, -1.05]) {
-      const b = f.at(0, 0, 0, w > 0 ? 0 : PI);
-      for (const p of [out, head]) b.poly(w > 0 ? p : p.map(([u, v]) => [-u, v]).reverse(), 1.05, C);
-    }
-    const under = (u0, v0, u1, v1) =>
-      f.q([u0, v0, 1.05], [u0, v0, -1.05], [u1, v1, -1.05], [u1, v1, 1.05], mul(C, 0.6));
-    under(off - R, -a, off + R, -a);
-    under(-1.1, -2.1, 1.1, -2.1);
-    under(1.1, -2.1, 1.5, -a);
-    under(-1.5, -a, -1.1, -2.1);
+      B = stone(f, ctx, 'concrete', ctx.y(x, z));
+    B.sb(off - R, off + R, -a, 0.02, -1.05, 1.05, CAST, 0.1, '');
+    B.loft([[-2.1, 1.045, 1.045, 1.045], [-(2.1 + a) / 2 - 0.1, 1.16, 1.045, 0.75], [-a, 1.5, 1.045, 0.3]], CAST); // prettier-ignore
     for (const s of [-1, 1]) f.bx(off + s * 3.2 - 0.75, off + s * 3.2 + 0.75, -0.08, 0.02, 1.5, 1.72, COOL, 't');
   }
   // lamps on the wall, left and right in turn: like those of the street, only shorter, because the metro hangs over the middle

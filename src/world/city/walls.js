@@ -66,13 +66,19 @@ const MIX = [
   { fresh: 9, faded: 15, mould: 8 },
   // the wall of a college or a park
   { basalt: 32 },
+  // --- the same with a 1 in the last number of `info`: what landmarks build with (`stone` in tools/landmarks/parts/a.js). Pillars and beams as they came out of the boards
+  { concrete: 22, cement: 10 },
+  // the base of a statue: pale or black slabs, chosen by the seed
+  { slabs: 16, granite: 16 },
+  // plaster with a coat of paint
+  { fresh: 16, faded: 16 },
 ].map((m) =>
   Object.entries(m).flatMap(([k, n]) => {
     const [up, low = up, high = 0] = k.split('/');
     return Array(n).fill({ up, low, high: Number(high) });
   }),
 );
-// The walls of a house. seed: from 0 to 1, style: 0 plain, 1 much glass, 2 wada, and three more without storeys. The shader does the same
+// The walls of a house. seed: from 0 to 1, style: 0 plain, 1 much glass, 2 wada, three more without storeys, and three for landmarks. The shader does the same
 export const wallsOf = (seed, style) => MIX[style][Math.floor(seed * 31.99 + 0.002)];
 // Both pictures, unpacked beside the game. Until they are there everything is smooth plaster
 function pictures() {
@@ -176,7 +182,10 @@ export function wallMaterial() {
     y1 = pick(2.5, 2.95, 2.45),
     size = vec2(wB.sub(x0.mul(2)), y1.sub(y0)),
     w = vec2(fu.sub(x0), fv.sub(y0)).div(size),
-    storey = step(-0.5, fl).mul(step(fl, levels.sub(0.5))),
+    blank = step(0.499, a.y), // a piece of wall without windows: at a corner, or beside the last bay (facade.js)
+    storey = step(-0.5, fl)
+      .mul(step(fl, levels.sub(0.5)))
+      .mul(blank.oneMinus()),
     has = mix(float(1), step(0.45, h), step(fl, 0.5)).mul(storey);
   // how many metres a place lies inside the opening: from its sides, and from its top and bottom, which is an arch in a wada
   const inside = (p) => {
@@ -241,7 +250,9 @@ export function wallMaterial() {
     shift = vec2(seed.mul(37.7), seed.mul(17.3)),
     low = step(levels, 0.5), // no house: a wall round something
     edging = low.mul(glassy),
-    style = glassy.add(wada.mul(2)).add(low.mul(3)),
+    built = low.mul(step(0.5, a.w)), // by a landmark
+    bare = built.mul(plain), // and of concrete
+    style = glassy.add(wada.mul(2)).add(low.mul(3)).add(built.mul(3)),
     walls = varying(houses.element(floor(seed.mul(31.99).add(0.002)).add(style.mul(32)).add(0.5).toInt())), // wallsOf
     flat = step(0.5, N.y),
     made = mix(mix(walls.x, walls.y, step(y, walls.z)), float(roof), flat)
@@ -272,7 +283,7 @@ export function wallMaterial() {
       .mul(float(1).sub(hole)),
     slab = float(FL - 0.13)
       .sub(fv)
-      .add(step(fl, -0.5).mul(9)), // metres under the ledge of the next floor
+      .add(max(step(fl, -0.5), built).mul(9)), // metres under the ledge of the next floor
     house = hash(seed.mul(977).add(50)),
     joint = floor(u.div(wB).add(0.5)),
     pipe = smoothstep(0.22, 0.02, abs(u.sub(joint.mul(wB)))).mul(
@@ -304,7 +315,14 @@ export function wallMaterial() {
           .mul(0.5),
       )
       .mul(float(1).sub(smoothstep(0.5, 0, slab).mul(0.45)))
-      .mul(float(1).sub(smoothstep(0.35, 0.3, fv).mul(step(0.5, fl)).mul(0.25))),
+      .mul(float(1).sub(smoothstep(0.35, 0.3, fv).mul(step(0.5, fl)).mul(built.oneMinus()).mul(0.25)))
+      .mul(
+        float(1).sub(
+          line(abs(fv.sub(0.03)), 0.02, px.y)
+            .mul(bare)
+            .mul(0.35),
+        ),
+      ), // where one casting ended and the next began
     paint = mix(vec3(1.1, 1, 0.86), vec3(0.92, 1, 1.04), house).mul(fract(house.mul(7.7)).mul(0.3).add(0.85));
   // Paint comes off where water gets behind it: from the ground up, under sills and ledges, beside a pipe, and in a few places of its own. There the patches of the picture grow
   // together. Elsewhere it stays whole. So no two patches of a picture that repeats are the same
@@ -327,7 +345,7 @@ export function wallMaterial() {
     // a patch of the picture that still has its paint here must not be seen through it
     whole = holds.mul(smoothstep(0.58, 0.52, shape.b)).toVar(),
     base = mix(own.rgb, tone.mul(paint).mul(vec3(0.33, 0.305, 0.25)), holds)
-      .mul(low.mul(flat.oneMinus()).mul(0.6).add(1))
+      .mul(low.mul(flat.oneMinus()).mul(bare.mul(0.9).add(0.6)).add(1))
       .toVar(),
     grain = mix(mix(seen, vec3(seen.dot(vec3(0.2126, 0.7152, 0.0722))), holds.mul(0.8)), vec3(1), whole); // paint covers the colours of what is under it
   const wall = base

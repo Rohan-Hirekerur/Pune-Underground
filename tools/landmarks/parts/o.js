@@ -484,12 +484,12 @@ function beams({ g, l, L, ctx, A, H, run, side, spotAt, stop, topAt, LEN }) {
       // a round pillar, at night in coloured light from its foot
       round = (u, r, top) => {
         const v = rows.map((k) => (k > 0.6 ? 0.6 + ((k - 0.6) * (top - 0.6)) / (h - 0.6) : k));
-        f.lathe(
+        (glow ? f : stone(f, ctx)).lathe(
           u,
           0,
           v.map((k) => [r, k]),
-          12,
-          glow ? [0.9, 0.62, 0.36, 0.2].map((k) => wash(glow, k)) : [0.5, 0.62, 0.8, 0.95].map((k) => mul(C, k)),
+          16,
+          glow ? [0.9, 0.62, 0.36, 0.2].map((k) => wash(glow, k)) : CAST,
         );
         const p = f.P(u, 0, 0);
         ctx.collide.post(p[0], p[2], r + 0.15, 'pier');
@@ -498,35 +498,29 @@ function beams({ g, l, L, ctx, A, H, run, side, spotAt, stop, topAt, LEN }) {
       const r = 0.72 + H * 0.045,
         e = H - 0.95,
         foot = h - 1.75,
-        head = [
-          [-r, foot],
-          [r, foot],
-          [e, h - 0.5],
-          [e, h],
-          [-e, h],
-          [-e, h - 0.5],
-        ],
-        t = mul(C, 0.85);
+        widen = [0, 0.4, 0.72, 1].map((k) => [lerp(foot, h - 0.5, k), lerp(r, e, k ** 1.5), lerp(r, 0.8, k), lerp(r, 0.25, k)]); // prettier-ignore
       round(0, r, foot);
-      for (const w of [0.85, -0.85]) f.at(0, 0, 0, w > 0 ? 0 : PI).poly(head, 0.85, t);
-      for (const [a, b, k] of [
-        [head[5], head[0], 0.55],
-        [head[0], head[1], 0.4],
-        [head[1], head[2], 0.55],
-        [head[2], head[3], 0.9],
-        [head[4], head[5], 0.9],
-      ])
-        f.q([...a, 0.85], [...a, -0.85], [...b, -0.85], [...b, 0.85], glow ? wash(glow, k * 0.3) : mul(C, k));
+      if (glow)
+        f.loft(widen, [0.2, 0.17, 0.13, 0.08].map((k) => wash(glow, k)), 4); // prettier-ignore
+      else stone(f, ctx).loft(widen, CAST, 4);
+      stone(f, ctx).loft([[h - 0.5, e, 0.85, 0.3], [h, e, 0.85, 0.3]], CAST, 4, 'b'); // prettier-ignore
     } else if (L.stand === 'pair')
       for (const u of [-H * 0.45, H * 0.45]) {
         round(u, 0.95, h - 0.9);
-        f.bx(u - 1.9, u + 1.9, h - 0.9, h, -0.95, 0.95, mul(C, 0.85), '');
+        stone(f, ctx).loft([[h - 0.9, 1.3, 0.95, 0.12, u], [h - 0.55, 1.9, 0.95, 0.12, u], [h, 1.9, 0.95, 0.12, u]], CAST, 2, 'b'); // prettier-ignore
       }
     else if (L.stand === 'row') {
       for (const u of [-H * 0.62, 0, H * 0.62]) round(u, 0.62, h - 0.85);
-      f.bx(-H + 0.8, H - 0.8, h - 0.85, h, -0.65, 0.65, mul(C, 0.85), '');
+      stone(f, ctx).loft([[h - 0.85, H - 1.3, 0.6, 0.1], [h - 0.55, H - 0.8, 0.65, 0.1], [h, H - 0.8, 0.65, 0.1]], CAST, 2, 'b'); // prettier-ignore
     } else {
-      f.bx(-H + 0.35, H - 0.35, -1.6, h, -0.3, 0.3, mul(C, 0.55), 'tb', mul(C, 0.85));
+      stone(f, ctx).loft(
+        [
+          [-1.6, H - 0.35, 0.3, 0.29],
+          [h, H - 0.35, 0.3, 0.29],
+        ],
+        CAST,
+        3,
+      );
       for (const s of [-1, 1]) stop([d + s * 0.35, -H + 0.35], [d + s * 0.35, H - 0.35]);
     }
   });
@@ -1037,8 +1031,8 @@ function tanpura(g, l, ctx) {
       f = new Fr(g, e.x, y, e.z, Math.atan2(e.tz, e.tx), ctx.rnd),
       h = topAt(e) - y - 0.95;
     if (h < 0.8) continue;
-    f.bx(-1.9, 1.9, h - 0.55, h, -0.55, 0.55, mul(CON, 0.8), '');
-    new Fr(E, e.x, y, e.z, Math.atan2(e.tz, e.tx), ctx.rnd).lathe(0, 0, [[0.7, -1.6], [0.7, 0.8], [0.66, h - 0.55]], 12, [play(1.15, 0, from(d)), play(0.55, 0, from(d))]); // prettier-ignore
+    stone(f, ctx).loft([[h - 0.55, 1.3, 0.55, 0.1], [h - 0.3, 1.9, 0.55, 0.1], [h, 1.9, 0.55, 0.1]], CAST, 2, 'b'); // prettier-ignore
+    new Fr(E, e.x, y, e.z, Math.atan2(e.tz, e.tx), ctx.rnd).lathe(0, 0, [[0.7, -1.6], [0.7, 0.8], [0.66, h - 0.55]], 16, [play(1.15, 0, from(d)), play(0.55, 0, from(d))]); // prettier-ignore
     ctx.collide.post(e.x, e.z, 0.9, 'pier');
   }
   for (let i = 0; i < n; i++)

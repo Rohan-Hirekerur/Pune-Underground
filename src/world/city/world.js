@@ -28,9 +28,10 @@ const MIRRORED = new Set(['tone0', 'show', 'wall', 'shop', 'sign', 'board', 'sig
   MIRROR = 150;
 // In metres from the car: every square within BUILD is there, and none within KEEP is taken away. In bytes: more than ROOM never stands for long, and up to
 // SPARE is filled with squares farther away, so that a jump across a small area finds its streets standing.
+// ROOM must be more than all squares within KEEP of any place take, or the city never comes to rest: up to 122 MB on Paud Road under the metro (27 Dec 2026).
 export const BUILD = 560,
   KEEP = 700,
-  ROOM = 110e6,
+  ROOM = 135e6,
   SPARE = 80e6,
   TOGETHER = 3; // parts of the city that can be open at the same time
 const FEED = 6e5, // bytes that go to the graphics chip in one picture, so that a large square does not hold it up

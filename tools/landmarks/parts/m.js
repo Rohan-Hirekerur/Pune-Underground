@@ -23,62 +23,55 @@ function shivaji(g, l, ctx) {
     };
   for (let i = 0; i < N; i++) {
     const [a, b, c, d] = [oval(i + 1), oval(i), oval(i + 1, HL - 0.26, HW - 0.26), oval(i, HL - 0.26, HW - 0.26)],
-      at = (p, v) => [p[0], v, p[1]],
-      k = 0.8 + ctx.rnd() * 0.3;
-    F.q(at(b, -0.4), at(a, -0.4), at(a, WH - 0.08), at(b, WH - 0.08), mul(STONE, 0.6 * k), mul(STONE, k));
-    F.q(at(b, WH - 0.08), at(a, WH - 0.08), at(a, WH), at(b, WH), CAPST);
-    F.q(at(b, WH), at(a, WH), at(c, WH), at(d, WH), CAPST);
-    F.q(at(c, WH - 0.12), at(d, WH - 0.12), at(d, WH), at(c, WH), CAPST);
+      at = (p, v) => [p[0], v, p[1]];
     F.tri(at(d, WH - 0.12), at(c, WH - 0.12), [0, WH - 0.12, 0], SOIL);
     wallOf(F, ctx, ...a, ...b);
     const e = oval(i, HL - 0.13, HW - 0.13),
       f = oval(i + 1, HL - 0.13, HW - 0.13);
-    for (const v of [WH + 0.25, WH + 0.47]) pipe(F, [at(e, v), at(f, v)], 0.017, BLACK, 3);
-    pipe(F, [at(e, WH), at(e, WH + 0.55)], 0.024, BLACK, 4);
-    F.spark(e[0], WH + 0.6, e[1], 0.035, gold);
+    for (const v of [WH + 0.25, WH + 0.47]) pipe(F, [at(e, v), at(f, v)], 0.017, BLACK, 4);
+    pipe(F, [at(e, WH), at(e, WH + 0.55)], 0.024, BLACK, 6);
+    F.ball(e[0], WH + 0.6, e[1], 0.042, gold, 6, 1.2);
+  }
+  // its wall: rough black stone under a pale coping with round edges
+  {
+    const line = [];
+    for (let i = N, s = 0; i >= 0; i--) {
+      const [a, b, c] = [oval(i), oval(i - 1), oval(i + 1)],
+        [x, , z] = F.P(a[0], 0, a[1]),
+        L = Math.hypot(b[0] - c[0], b[1] - c[1]),
+        [u, w] = [(b[1] - c[1]) / L, (c[0] - b[0]) / L], // outwards
+        way = Math.sign(u * a[0] + w * a[1]) || 1,
+        [nx, nz] = [way * (F.U[0] * u + F.N[0] * w), way * (F.U[1] * u + F.N[1] * w)];
+      line.push({ x, z, nx, nz, mx: nx, mz: nz, s });
+      s += Math.hypot(b[0] - a[0], b[1] - a[1]);
+    }
+    const y = F.o[1];
+    stone(F, ctx, 'basalt').g.drawn(line, y, [[[-0.03, -0.4], [-0.03, WH - 0.09]]], { tone: STONE, laid: true }); // prettier-ignore
+    F.g.drawn(line, y, [[[-0.03, WH - 0.09], [0.02, WH - 0.09]], [[0.03, WH - 0.075], [0.03, WH - 0.03]], [[0, WH], [-0.26, WH]], [[-0.29, WH - 0.03], [-0.29, WH - 0.12]]], { tone: CAPST }); // prettier-ignore
   }
   // the plinth: steps, a body of stone courses that leans inwards, a cornice
-  const ring = (hu0, hw0, v0, hu1, hw1, v1, t, t2 = t) => {
-      const c = [
-        [-1, 1],
-        [1, 1],
-        [1, -1],
-        [-1, -1],
-      ];
-      for (let i = 0; i < 4; i++) {
-        const [a, b] = [c[i], c[(i + 1) % 4]];
-        F.q(
-          [a[0] * hu0, v0, a[1] * hw0],
-          [b[0] * hu0, v0, b[1] * hw0],
-          [b[0] * hu1, v1, b[1] * hw1],
-          [a[0] * hu1, v1, a[1] * hw1],
-          t,
-          t2,
-        );
-      }
-    },
-    flat = (hu, hw, v, t) => F.q([-hu, v, hw], [hu, v, hw], [hu, v, -hw], [-hu, v, -hw], t),
-    B0 = 1.18, // foot of the body
+  const B0 = 1.18, // foot of the body
     B1 = 3.55,
     hu = (v) => lerp(0.98, 0.86, (v - B0) / (B1 - B0)),
     hw = (v) => hu(v) + 1.02;
-  for (const [a, b, v0, v1] of [
-    [1.42, 2.46, 0.2, 0.62],
-    [1.26, 2.3, 0.62, 0.86],
-  ]) {
-    ring(a, b, v0, a, b, v1, mul(STONE, 0.6), STONE);
-    flat(a, b, v1, CAPST);
-  }
-  ring(1.14, 2.18, 0.86, hu(B0), hw(B0), B0, CAPST, mul(STONE, 0.9));
-  for (let i = 0; i < 6; i++) {
-    const [v0, v1] = [lerp(B0, B1, i / 6), lerp(B0, B1, (i + 1) / 6)];
-    ring(hu(v0), hw(v0), v0, hu(v1), hw(v1), v1, mul(STONE, 0.72 + (i % 2) * 0.08), mul(STONE, 1.02 + (i % 2) * 0.1));
-  }
-  ring(hu(B1), hw(B1), B1, 1.08, 2.1, B1 + 0.2, mul(CAPST, 0.7), CAPST);
-  ring(1.08, 2.1, B1 + 0.2, 1.08, 2.1, B1 + 0.33, CAPST);
-  ring(1.08, 2.1, B1 + 0.33, 0.8, 1.86, B1 + 0.45, mul(CAPST, 1.15));
-  ring(0.8, 1.86, B1 + 0.45, 0.76, 1.82, TP, STONE, CAPST);
-  flat(0.76, 1.82, TP, STONE);
+  slab(F, ctx, 'slabs', -1.42, 1.42, 0.2, 0.62, -2.46, 2.46, CAPST);
+  slab(F, ctx, 'slabs', -1.26, 1.26, 0.62, 0.86, -2.3, 2.3, CAPST);
+  const Q = stone(F, ctx, 'basalt'),
+    C = stone(F, ctx, 'slabs'),
+    row = (v, k, r = 0.07) => [v, hu(v) + k, hw(v) + k, r];
+  C.loft([row(0.86, 0.13, 0.1), row(0.95, 0.13, 0.1), row(1.03, 0.08, 0.08), row(B0, 0)], CAPST, 3);
+  Q.loft([row(B0, 0), row(B1, 0)], STONE, 3);
+  C.loft([row(B1, 0), row(B1 + 0.07, 0.04), row(B1 + 0.15, 0.14, 0.1), row(B1 + 0.2, 0.22, 0.12)], CAPST, 3);
+  C.loft([row(B1 + 0.2, 0.22, 0.12), row(B1 + 0.32, 0.23, 0.12), row(B1 + 0.36, 0.21, 0.12), row(B1 + 0.45, -0.03)], CAPST, 3); // prettier-ignore
+  Q.loft(
+    [
+      [B1 + 0.45, 0.8, 1.86, 0.07],
+      [TP, 0.76, 1.82, 0.07],
+    ],
+    CAPST,
+    3,
+    't',
+  );
   // his name on both long sides and behind, in gold on black stone, framed in bronze
   const lean = 0.12 / (B1 - B0),
     plate = (turn, off, half, name) => {
@@ -289,7 +282,7 @@ function shivaji(g, l, ctx) {
     [1.2, -5.6],
   ]) {
     const f = F.at(u, WH, w, w > 0 ? PI + u * 0.15 : -u * 0.15);
-    f.bx(-0.2, 0.2, 0.12, 0.4, -0.12, 0.08, BLACK, '');
+    f.sb(-0.2, 0.2, 0.12, 0.4, -0.12, 0.08, BLACK, 0.05, '');
     f.q([-0.17, 0.14, 0.1], [0.17, 0.14, 0.1], [0.17, 0.4, 0.02], [-0.17, 0.4, 0.02], lit(13, 9.5, 5.6));
     pipe(
       f,

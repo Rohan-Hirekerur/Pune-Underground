@@ -155,6 +155,18 @@ export class Fr {
     this.part = null;
     return this;
   }
+  // the same with edges that are rounded off by `soft` metres, for whatever one comes close to: soft() in geo-core.js. One colour, no thin rods
+  sb(u0, u1, v0, v1, w0, w1, t, soft = 0.03, skip = 'b') {
+    this.g.box(
+      this.P((u0 + u1) / 2, (v0 + v1) / 2, (w0 + w1) / 2),
+      [(u1 - u0) / 2, (v1 - v0) / 2, (w1 - w0) / 2],
+      this.U,
+      { tone: t },
+      skip,
+      soft,
+    );
+    return this;
+  }
   // sloping bar in the plane of the wall, thickness th above the line a-b
   bar(a, b, th, w0, w1, t, ends = true) {
     const [au, av] = a,
@@ -177,11 +189,13 @@ export class Fr {
   lathe(u, w, prof, n, t, flat = false, spin = 0, a0 = 0, a1 = 2 * PI) {
     const g = this.g,
       O = this.P(u, 0, w),
-      full = a1 - a0 > 6.28;
+      full = a1 - a0 > 6.28,
+      wide = Math.max(...prof.map((p) => p[0])); // metres round it, for the picture on it
     for (let k = 0; k + 1 < prof.length; k++) {
       const [r0, v0] = prof[k],
         [r1, v1] = prof[k + 1],
-        tone = { tone: Array.isArray(t[0]) ? t[k % t.length] : t },
+        tone = Array.isArray(t[0]) ? t[k % t.length] : t,
+        on = (a) => ({ tone, round: -a * wide }),
         L = Math.hypot(r1 - r0, v1 - v0) || 1,
         ny = (r0 - r1) / L,
         nr = (v1 - v0) / L,
@@ -201,23 +215,92 @@ export class Fr {
           if (i === n) break;
           const b = this.h + spin + a0 + ((a1 - a0) * (i + 1)) / n,
             m = mk((a + b) / 2),
-            j = g.v(p(b, r0, v0), m, U4[0], tone);
-          g.v(p(a, r0, v0), m, U4[1], tone);
-          g.v(p(a, r1, v1), m, U4[2], tone);
-          g.v(p(b, r1, v1), m, U4[3], tone);
+            j = g.v(p(b, r0, v0), m, U4[0], on(b));
+          g.v(p(a, r0, v0), m, U4[1], on(a));
+          g.v(p(a, r1, v1), m, U4[2], on(a));
+          g.v(p(b, r1, v1), m, U4[3], on(b));
           if (r0 > 1e-4) g.idx.push(j, j + 1, j + 2);
           if (r1 > 1e-4) g.idx.push(j, j + 2, j + 3);
           continue;
         }
         const m = mk(a),
-          j = g.v(p(a, r0, v0), m, U4[0], tone);
-        g.v(p(a, r1, v1), m, U4[3], tone);
+          j = g.v(p(a, r0, v0), m, U4[0], on(a));
+        g.v(p(a, r1, v1), m, U4[3], on(a));
         if (prev !== null) {
           if (r0 > 1e-4) g.idx.push(prev, prev + 1, j);
           if (r1 > 1e-4) g.idx.push(j, prev + 1, j + 1);
         }
         prev = j;
       }
+    }
+    return this;
+  }
+  // A body with a rounded outline that changes on its way up, such as a pillar that widens into its head. rows: [height, half along u, half along w, radius of its corners, middle along u].
+  // Smooth from the first row to the last: for an edge make two of them. t: one colour, or one for each row. n: pieces round each corner, lid: t closed at the top, b below
+  loft(rows, t, n = 5, lid = '') {
+    const g = this.g,
+      half = 2 * n + 2, // corners of the front, and as many of the back
+      far = PI * (rows[0][1] + rows[0][2]), // once round, for the picture on it
+      rings = rows.map(([v, a, b, r, m = 0]) =>
+        range(half * 2, (i) => {
+          const k = Math.floor(i / (n + 1)),
+            e = ((k + (i % (n + 1)) / n) * PI) / 2, // from your right over the front to the left
+            [c, s] = [Math.cos(e), Math.sin(e)],
+            way = k % 2 ? -1 : 1;
+          return {
+            p: [m + (k % 3 ? -1 : 1) * (a - r) + c * r, v, (k < 2 ? 1 : -1) * (b - r) + s * r],
+            c,
+            s,
+            round: way * (a - r) + r * ((k < 2 ? PI / 2 : 1.5 * PI) - e) - (k < 2 ? 0 : far / 2),
+          };
+        }),
+      ),
+      nor = rings.map((ring, j) =>
+        ring.map(({ c, s }, i) => {
+          const a = rings[Math.max(0, j - 1)][i].p,
+            b = rings[Math.min(rows.length - 1, j + 1)][i].p,
+            [x, y, z] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+            m = [y * c, -(x * c + z * s), y * s],
+            L = Math.hypot(...m) || 1;
+          return [(this.U[0] * m[0] + this.N[0] * m[2]) / L, m[1] / L, (this.U[1] * m[0] + this.N[1] * m[2]) / L];
+        }),
+      ),
+      tone = (j) => (Array.isArray(t[0]) ? t[j] : t),
+      put = (j, i, round) => g.v(this.P(...rings[j][i].p), nor[j][i], U4[0], { tone: tone(j), round }),
+      flat = (j, k) => rows[j][k] - rows[j][3] > 1e-3;
+    for (const from of [0, half]) {
+      const id = rows.map((_, j) => range(half, (i) => put(j, from + i, rings[j][from + i].round)));
+      for (let j = 0; j + 1 < rows.length; j++)
+        for (let i = 0; i + 1 < half; i++) {
+          if (i === n && !flat(j, 1) && !flat(j + 1, 1)) continue;
+          const [a, b, c, d] = [id[j][i + 1], id[j][i], id[j + 1][i], id[j + 1][i + 1]];
+          g.idx.push(a, b, c, a, c, d);
+        }
+    }
+    // the sides, where it is not round there
+    for (const [a, b] of [
+      [half, half - 1],
+      [0, half * 2 - 1],
+    ])
+      // prettier-ignore
+      for (let j = 0; j + 1 < rows.length; j++) {
+        if (!flat(j, 2) && !flat(j + 1, 2)) continue;
+        const i = put(j, a);
+        put(j, b);
+        put(j + 1, b);
+        put(j + 1, a);
+        g.idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
+      }
+    for (const [on, j, up] of [
+      ['t', rows.length - 1, 1],
+      ['b', 0, -1],
+    ]) {
+      // prettier-ignore
+      if (!lid.includes(on)) continue;
+      const i = g.n;
+      for (const q of rings[j]) g.v(this.P(...q.p), [0, up, 0], U4[0], { tone: tone(j) });
+      for (let k = 1; k + 1 < half * 2; k++)
+        if ((k + 1) % (n + 1) || flat(j, k + 1 === half ? 2 : 1)) g.idx.push(i, i + k + (up > 0), i + k + (up < 0));
     }
     return this;
   }
@@ -517,6 +600,29 @@ export class Fr {
     this.tri(T[3][1], mid, T[3][0], t);
     return this;
   }
+  // Cloth and other soft sheets, seen from both sides. rows: of points, each from left to right, the first row at the bottom. t: a colour, or (row, place) => colour
+  sheet(rows, t) {
+    const g = this.g,
+      from = g.n,
+      m = rows[0].length,
+      at = (j, i) => rows[Math.max(0, Math.min(rows.length - 1, j))][Math.max(0, Math.min(m - 1, i))];
+    rows.forEach((row, j) =>
+      row.forEach((p, i) => {
+        const [a, b, c, d] = [at(j, i - 1), at(j, i + 1), at(j - 1, i), at(j + 1, i)],
+          [x, y, z] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+          [q, r, s] = [d[0] - c[0], d[1] - c[1], d[2] - c[2]],
+          n = [y * s - z * r, z * q - x * s, x * r - y * q],
+          L = Math.hypot(...n) || 1;
+        g.v(this.P(...p), [(this.U[0] * n[0] + this.N[0] * n[2]) / L, n[1] / L, (this.U[1] * n[0] + this.N[1] * n[2]) / L], U4[0], { tone: typeof t === 'function' ? t(j, i) : t }); // prettier-ignore
+      }),
+    );
+    for (let j = 0; j + 1 < rows.length; j++)
+      for (let i = 0; i + 1 < m; i++) {
+        const k = from + j * m + i;
+        g.idx.push(k, k + 1, k + m + 1, k, k + m + 1, k + m);
+      }
+    return this;
+  }
   steps(u0, u1, v0, v1, w0, w1, n, t) {
     for (let i = 0; i < n; i++)
       this.bx(u0, u1, v0, lerp(v0, v1, (i + 1) / n), w0, lerp(w1, w0, i / n), mul(t, 1 - 0.06 * i), 'kb');
@@ -554,6 +660,46 @@ export class Fr {
     return this;
   }
 }
+// What landmarks are built of: rows 5 to 8 of the walls without windows (MIX in src/world/city/walls.js), as [third number of info, fourth, from which seed]
+const STONE = {
+  basalt: [1, 0, 0],
+  concrete: [0, 1, 0],
+  slabs: [0.5, 1, 0],
+  granite: [0.5, 1, 0.5],
+  painted: [1, 1, 0],
+};
+// The same place as F, but what is drawn there gets the relief, the stains and the wet foot of a real wall. Only `painted` shows the colours it is given; for the others they say how
+// much light comes back. foot: where the ground is, for the height. No rods, no light, and one side only: these triangles are not seen from behind
+const stone = (F, ctx, kind = 'concrete', foot = F.o[1]) => {
+  const g = ctx.stone;
+  if (!g) return F;
+  const core = Object.create(g),
+    [x, y, z] = F.o,
+    [third, last, from] = STONE[kind],
+    few = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, // from the place, so that no other number changes
+    info = [from + few * (from || kind === 'slabs' ? 0.49 : 1), 0, third, last];
+  core.v = (p, n, uv, { tone, round, laid }) => {
+    const [a, b] = [p[0] - x, p[2] - z],
+      l = Math.hypot(n[0], n[2]),
+      lies = !laid && round === undefined && Math.abs(n[1]) > 0.7,
+      along = laid ? uv[0] : (round ?? (lies ? a * F.U[0] + b * F.U[1] : (a * n[2] - b * n[0]) / l));
+    return g.v(p, n, [along, p[1] - foot + (lies ? a * F.N[0] + b * F.N[1] : 0)], { tone, info });
+  };
+  return new Fr(core, x, y, z, F.h, F.rnd);
+};
+// a block of it with soft edges, between the same limits as Fr.bx
+const slab = (F, ctx, kind, u0, u1, v0, v1, w0, w1, t, soft = 0.04, skip = 'b') =>
+  stone(F, ctx, kind).sb(u0, u1, v0, v1, w0, w1, t, soft, skip);
+// what something stands on: its upper edge comes forward and is rounded, and it is a little wider at the ground
+const plinth = (F, ctx, kind, u0, u1, v0, v1, w0, w1, t, out = 0.05) => {
+  const [a, b, m] = [(u1 - u0) / 2, (w1 - w0) / 2, (u0 + u1) / 2],
+    row = (v, k) => [v, a + k, b + k, 0.05 + k, m],
+    f = stone(F.at(0, 0, (w0 + w1) / 2), ctx, kind);
+  f.loft([row(v0, 0), row(v1 - 0.14 - out, 0)], t, 2);
+  f.loft([row(v1 - 0.14 - out, 0), row(v1 - 0.13, out * 0.8), row(v1 - 0.05, out), row(v1, out * 0.7)], t, 2, 't');
+};
+// small things that are drawn only near the car
+const near = (F, ctx) => (ctx.fine ? new Fr(ctx.fine, ...F.o, F.h, F.rnd) : F);
 // outline and holes -> points and triangles, counter-clockwise
 const tess = (c) => {
   const p = c.flat(),

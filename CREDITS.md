@@ -102,7 +102,7 @@ From [Freesound](https://freesound.org). The recordings are in `tools/sound/raw/
 | [air conditioner](https://sketchfab.com/3d-models/54c589e52a8e4809866c8c97b7584e4d) | altncaglar | CC BY 4.0 | only its front and side pictures, on a new simple model |
 | [Rusty House Satellite Dish](https://sketchfab.com/3d-models/929f056abe02416da19d7b1aa805d235) | TomasKiniulis | CC BY 4.0 | rust turned grey, simplified |
 | [Barrier & Traffic Cone Pack](https://sketchfab.com/3d-models/23c4dfca76a24bf0b21894847867af2a) | Sabri Ayeş | CC BY 4.0 | two pieces taken out, simplified |
-| [Low Poly People Free Sample Pack](https://sketchfab.com/3d-models/f2616c6a06c44841bf1ddf5e9486571e) | Denys Almaral | CC BY 4.0 | six figures taken out, one posed walking, recoloured, saree and kurta modelled, smoothed, simplified |
+| [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox): Male_Adult_03, 05, 08, 14 and 15, Female_Adult_03, 06, 09 and 17 | Microsoft, made by the Rocketbox team | MIT, text in `public/licences.txt` | the seven people on the footpaths: posed, skin, hair and clothes repainted, some put together from two or three, saree, dupatta, Gandhi topi, glasses and telephone modelled, hair cards left out, simplified |
 | [Utility Box 02](https://polyhaven.com/a/utility_box_02) | Poly Haven | CC0 | simplified |
 | [Plastic Monobloc Chair 01](https://polyhaven.com/a/plastic_monobloc_chair_01) | Poly Haven | CC0 | simplified, table added |
 

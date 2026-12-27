@@ -31,6 +31,12 @@ import { slim } from './slim.js';
 import { EVEN, even, lift, shine } from './even.js';
 // For how much of the time between two pictures the shutter is open in the middle of the picture. 0: it stays sharp there at any speed. ?mid=0 to compare
 const MID = LIGHT || new URLSearchParams(globalThis.location?.search).get('mid') === '0' ? 0 : 1;
+// The glow round lamps and neon: how strong, how wide, and from which brightness on. Weaker and tighter since 27 Dec 2026, picked by the user from three (#97): before, 0.55 and 0.62, the haze of a headlamp lay
+// over the whole front of a black car. ?bloom=0.55,0.62 to compare
+const GLOW = (new URLSearchParams(globalThis.location?.search).get('bloom') ?? '').split(',').map(Number),
+  [STRONG, FAR] = GLOW.length === 2 && GLOW.every((v) => v > 0) ? GLOW : [0.38, 0.4];
+// How far red and blue part in the speed blur while the nitrous burns, as in a cheap lens. Nowhere else: it would put coloured edges on every shop board. ?fringe=0 to compare
+const FRINGE = Number(new URLSearchParams(globalThis.location?.search).get('fringe') ?? 0.7);
 // scale: how large the city is drawn compared with the screen. Above 1 it is scaled down again, which smooths what multisampling does not.
 // How light becomes the colours of the screen (look.js), worked out once, beside the page
 export function screenColours() {
@@ -95,8 +101,16 @@ export function makePipeline(renderer, scene, camera, colours, scale = 1) {
       })
         .ElseIf(long.greaterThanEqual(FEW), () => {
           const n = interleavedGradientNoise(screenCoordinate.xy);
-          for (let i = 0; i < TAPS; i++)
-            sum.addAssign(lift(seen.sample(p.sub(d.mul(k).mul(float(i).add(n).div(TAPS)))).level(0).rgb).min(vec3(6)));
+          // the same samples, only that those nearer to the middle count more for red and the outer ones more for blue: it costs no look into the picture
+          const part = U.boost.mul(FRINGE).toVar();
+          for (let i = 0; i < TAPS; i++) {
+            const f = ((i + 0.5) / TAPS) * 2 - 1;
+            sum.addAssign(
+              lift(seen.sample(p.sub(d.mul(k).mul(float(i).add(n).div(TAPS)))).level(0).rgb)
+                .min(vec3(6))
+                .mul(vec3(part.mul(f).add(1), 1, part.mul(-f).add(1))),
+            );
+          }
           sum.divAssign(TAPS);
         })
         .Else(() => {
@@ -123,7 +137,7 @@ export function makePipeline(renderer, scene, camera, colours, scale = 1) {
       [a, b, c, d] = shine([at(0, 0), at(1, 0), at(0, 1), at(1, 1)]);
     return vec4(mix(mix(a, b, f.x), mix(c, d, f.x), f.y), 1);
   })();
-  const glow = bloom(shining, 0.55, 0.62, 1.0);
+  const glow = bloom(shining, STRONG, FAR, 1.0);
   if (LIGHT) glow.setResolutionScale(0.3);
   // The colours of the screen are only looked up here
   const table = new THREE.Data3DTexture(colours, SIZE, SIZE, SIZE);

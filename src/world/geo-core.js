@@ -24,6 +24,33 @@ export const rod = (a, b, c, mid) => {
   const least = Math.min(a, b, c);
   if (least < THIN.most && a + b + c - least - Math.max(a, b, c) <= 0.2) return [least, mid];
 };
+// The triangles of a box with soft edges: 6 sides, 12 strips along the edges, 8 corners, each as [side, corner] three times, turned so that they are seen from outside
+const SOFT = (() => {
+  const out = [],
+    P = ([f, c]) => [0, 1, 2].map((k) => (c >> k & 1 ? 1 : -1) * (k === f >> 1 ? 1 : 0.8)), // prettier-ignore
+    add = (a, b, c) => {
+      const [p, q, r] = [a, b, c].map(P),
+        n = cross(q.map((v, i) => v - p[i]), r.map((v, i) => v - p[i])), // prettier-ignore
+        o = n[0] * (p[0] + q[0] + r[0]) + n[1] * (p[1] + q[1] + r[1]) + n[2] * (p[2] + q[2] + r[2]);
+      out.push(o > 0 ? [a, b, c] : [a, c, b]);
+    },
+    four = (a, b, c, d) => (add(a, b, c), add(a, c, d));
+  for (let f = 0; f < 6; f++) {
+    const [u, v] = [0, 1, 2].filter((a) => a !== f >> 1),
+      base = (f & 1) << (f >> 1);
+    four(...[0, 1 << u, (1 << u) | (1 << v), 1 << v].map((c) => [f, base | c]));
+  }
+  for (let a = 0; a < 3; a++)
+    for (let b = a + 1; b < 3; b++)
+      for (const i of [0, 1])
+        for (const j of [0, 1]) {
+          const base = (i << a) | (j << b),
+            on = 1 << (3 - a - b);
+          four([a * 2 + i, base], [a * 2 + i, base | on], [b * 2 + j, base | on], [b * 2 + j, base]);
+        }
+  for (let c = 0; c < 8; c++) add(...[0, 1, 2].map((k) => [k * 2 + ((c >> k) & 1), c]));
+  return out;
+})();
 // Collects quads and triangles with any set of attributes. No three.js here, so workers can use it.
 export class GeoCore {
   constructor(extra = {}) {
@@ -65,8 +92,10 @@ export class GeoCore {
     this.idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
     return this;
   }
-  // box at centre c, half sizes h, with ground-plane axis t = [tx, tz]
-  box(c, h, t = [1, 0], ex, skip = '') {
+  // box at centre c, half sizes h, with ground-plane axis t = [tx, tz]. soft: how many metres its edges are rounded off. The strips between the sides use the corners of the sides,
+  // so the light runs smoothly round the edge and a soft box needs no more corners than a hard one
+  box(c, h, t = [1, 0], ex, skip = '', soft = 0) {
+    if (soft > 0) return this.soft(c, h, t, ex, skip, soft);
     const r = [-t[1], t[0]],
       P = (a, b, d) => [
         c[0] + t[0] * h[0] * a + r[0] * h[2] * d,
@@ -90,6 +119,90 @@ export class GeoCore {
     this.quad(P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1), P(-1, 1, -1), U(L, W), ex, undefined, part);
     if (!skip.includes('b'))
       this.quad(P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1), U(L, W), ex, undefined, part);
+    return this;
+  }
+  soft(c, h, t, ex, skip, soft) {
+    const r = [-t[1], t[0]],
+      e = Math.min(soft, ...h.map((v) => v * 0.8)),
+      open = skip.includes('b'), // it stands on something: straight down to the foot
+      axes = [
+        [t[0], 0, t[1]],
+        [0, 1, 0],
+        [r[0], 0, r[1]],
+      ],
+      id = []; // [side][corner]: side 0 to 5 = -x +x -y +y -z +z, corner = a bit for each axis
+    for (let f = 0; f < 6; f++) {
+      const k = f >> 1,
+        s = f & 1 ? 1 : -1;
+      id.push([]);
+      if (open && f === 2) continue;
+      const n = axes[k].map((v) => v * s),
+        [u, v] = [0, 1, 2].filter((a) => a !== k);
+      for (const [a, b] of [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+      ]) {
+        // prettier-ignore
+        const q = [0, 0, 0];
+        q[k] = h[k] * s;
+        for (const [ax, on] of [[u, a], [v, b]]) q[ax] = (on ? 1 : -1) * (h[ax] - (open && ax === 1 && !on ? 0 : e)); // prettier-ignore
+        const p = [0, 1, 2].map((d) => c[d] + axes[0][d] * q[0] + axes[1][d] * q[1] + axes[2][d] * q[2]),
+          flat = k === 1 ? [q[0] + h[0], q[2] + h[2]] : [k === 0 ? q[2] + h[2] : q[0] + h[0], q[1] + h[1]];
+        id[f][((k === 0 ? f & 1 : u === 0 ? a : 0) << 0) | ((k === 1 ? f & 1 : u === 1 ? a : v === 1 ? b : 0) << 1) | ((k === 2 ? f & 1 : v === 2 ? b : 0) << 2)] = this.v(p, n, flat, ex); // prettier-ignore
+      }
+    }
+    for (const [f, ...q] of SOFT) {
+      if (open && [f, ...q].some((x) => x[0] === 2)) continue;
+      this.idx.push(...[f, ...q].map(([side, corner]) => id[side][corner]));
+    }
+    return this;
+  }
+  // A profile drawn along a line on the ground, such as a ledge or a parapet round a house. line: from edge() in src/world/city/facade.js, prof: its sides from the bottom outside over the top,
+  // each [[out, up], [out, up]]; where one ends beside the beginning of the next, a strip joins them softly. shown(k): is the piece after point k drawn?
+  drawn(line, y, prof, ex, shown = () => true, closed = false) {
+    const n = line.length,
+      row = prof.length * 2,
+      on = line.map((q, k) => k + (closed ? 0 : 1) < n && !q.hard && shown(k)),
+      first = [], // of each point of the line, the number of its first corner. Points beside nothing get none
+      up = prof.map(([a, b]) => {
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        return [(b[1] - a[1]) / L, (a[0] - b[0]) / L]; // out, up
+      });
+    line.forEach((q, i) => {
+      if (!on[i] && !on[(i + n - 1) % n]) return;
+      first[i] = this.n;
+      prof.forEach((side, k) => {
+        for (const [o, v] of side)
+          this.v(
+            [q.x + q.mx * o, y + v, q.z + q.mz * o],
+            [q.nx * up[k][0], up[k][1], q.nz * up[k][0]],
+            [q.s, y + v],
+            ex,
+          );
+      });
+    });
+    for (let k = 0; k < n; k++) {
+      if (!on[k]) continue;
+      const m = (k + 1) % n;
+      for (let a = 0; a + 1 < row; a++) {
+        const [p, q, u, w] = [first[k] + a, first[m] + a, first[k] + a + 1, first[m] + a + 1];
+        const from = prof[a >> 1][a & 1],
+          to = prof[(a + 1) >> 1][(a + 1) & 1];
+        if (a & 1 && Math.hypot(to[0] - from[0], to[1] - from[1]) < 1e-4) continue; // a hard edge
+        this.idx.push(p, w, q, p, u, w);
+      }
+    }
+    return this;
+  }
+  // the end of such a profile, flat. at: a point of the line, way: 1 looks on along the line, -1 back
+  capped(q, y, prof, ex, way) {
+    const pts = prof.flat(),
+      n = [-q.nz * way, 0, q.nx * way],
+      i = this.n;
+    for (const [o, v] of pts) this.v([q.x + q.mx * o, y + v, q.z + q.mz * o], n, [o, y + v], ex);
+    for (let k = 1; k + 1 < pts.length; k++) this.idx.push(i, way > 0 ? i + k : i + k + 1, way > 0 ? i + k + 1 : i + k);
     return this;
   }
   // tube through points [x,y,z,r]

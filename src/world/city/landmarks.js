@@ -155,6 +155,18 @@ export class Fr {
     this.part = null;
     return this;
   }
+  // the same with edges that are rounded off by `soft` metres, for whatever one comes close to: soft() in geo-core.js. One colour, no thin rods
+  sb(u0, u1, v0, v1, w0, w1, t, soft = 0.03, skip = 'b') {
+    this.g.box(
+      this.P((u0 + u1) / 2, (v0 + v1) / 2, (w0 + w1) / 2),
+      [(u1 - u0) / 2, (v1 - v0) / 2, (w1 - w0) / 2],
+      this.U,
+      { tone: t },
+      skip,
+      soft,
+    );
+    return this;
+  }
   // sloping bar in the plane of the wall, thickness th above the line a-b
   bar(a, b, th, w0, w1, t, ends = true) {
     const [au, av] = a,
@@ -177,11 +189,13 @@ export class Fr {
   lathe(u, w, prof, n, t, flat = false, spin = 0, a0 = 0, a1 = 2 * PI) {
     const g = this.g,
       O = this.P(u, 0, w),
-      full = a1 - a0 > 6.28;
+      full = a1 - a0 > 6.28,
+      wide = Math.max(...prof.map((p) => p[0])); // metres round it, for the picture on it
     for (let k = 0; k + 1 < prof.length; k++) {
       const [r0, v0] = prof[k],
         [r1, v1] = prof[k + 1],
-        tone = { tone: Array.isArray(t[0]) ? t[k % t.length] : t },
+        tone = Array.isArray(t[0]) ? t[k % t.length] : t,
+        on = (a) => ({ tone, round: -a * wide }),
         L = Math.hypot(r1 - r0, v1 - v0) || 1,
         ny = (r0 - r1) / L,
         nr = (v1 - v0) / L,
@@ -201,23 +215,92 @@ export class Fr {
           if (i === n) break;
           const b = this.h + spin + a0 + ((a1 - a0) * (i + 1)) / n,
             m = mk((a + b) / 2),
-            j = g.v(p(b, r0, v0), m, U4[0], tone);
-          g.v(p(a, r0, v0), m, U4[1], tone);
-          g.v(p(a, r1, v1), m, U4[2], tone);
-          g.v(p(b, r1, v1), m, U4[3], tone);
+            j = g.v(p(b, r0, v0), m, U4[0], on(b));
+          g.v(p(a, r0, v0), m, U4[1], on(a));
+          g.v(p(a, r1, v1), m, U4[2], on(a));
+          g.v(p(b, r1, v1), m, U4[3], on(b));
           if (r0 > 1e-4) g.idx.push(j, j + 1, j + 2);
           if (r1 > 1e-4) g.idx.push(j, j + 2, j + 3);
           continue;
         }
         const m = mk(a),
-          j = g.v(p(a, r0, v0), m, U4[0], tone);
-        g.v(p(a, r1, v1), m, U4[3], tone);
+          j = g.v(p(a, r0, v0), m, U4[0], on(a));
+        g.v(p(a, r1, v1), m, U4[3], on(a));
         if (prev !== null) {
           if (r0 > 1e-4) g.idx.push(prev, prev + 1, j);
           if (r1 > 1e-4) g.idx.push(j, prev + 1, j + 1);
         }
         prev = j;
       }
+    }
+    return this;
+  }
+  // A body with a rounded outline that changes on its way up, such as a pillar that widens into its head. rows: [height, half along u, half along w, radius of its corners, middle along u].
+  // Smooth from the first row to the last: for an edge make two of them. t: one colour, or one for each row. n: pieces round each corner, lid: t closed at the top, b below
+  loft(rows, t, n = 5, lid = '') {
+    const g = this.g,
+      half = 2 * n + 2, // corners of the front, and as many of the back
+      far = PI * (rows[0][1] + rows[0][2]), // once round, for the picture on it
+      rings = rows.map(([v, a, b, r, m = 0]) =>
+        range(half * 2, (i) => {
+          const k = Math.floor(i / (n + 1)),
+            e = ((k + (i % (n + 1)) / n) * PI) / 2, // from your right over the front to the left
+            [c, s] = [Math.cos(e), Math.sin(e)],
+            way = k % 2 ? -1 : 1;
+          return {
+            p: [m + (k % 3 ? -1 : 1) * (a - r) + c * r, v, (k < 2 ? 1 : -1) * (b - r) + s * r],
+            c,
+            s,
+            round: way * (a - r) + r * ((k < 2 ? PI / 2 : 1.5 * PI) - e) - (k < 2 ? 0 : far / 2),
+          };
+        }),
+      ),
+      nor = rings.map((ring, j) =>
+        ring.map(({ c, s }, i) => {
+          const a = rings[Math.max(0, j - 1)][i].p,
+            b = rings[Math.min(rows.length - 1, j + 1)][i].p,
+            [x, y, z] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+            m = [y * c, -(x * c + z * s), y * s],
+            L = Math.hypot(...m) || 1;
+          return [(this.U[0] * m[0] + this.N[0] * m[2]) / L, m[1] / L, (this.U[1] * m[0] + this.N[1] * m[2]) / L];
+        }),
+      ),
+      tone = (j) => (Array.isArray(t[0]) ? t[j] : t),
+      put = (j, i, round) => g.v(this.P(...rings[j][i].p), nor[j][i], U4[0], { tone: tone(j), round }),
+      flat = (j, k) => rows[j][k] - rows[j][3] > 1e-3;
+    for (const from of [0, half]) {
+      const id = rows.map((_, j) => range(half, (i) => put(j, from + i, rings[j][from + i].round)));
+      for (let j = 0; j + 1 < rows.length; j++)
+        for (let i = 0; i + 1 < half; i++) {
+          if (i === n && !flat(j, 1) && !flat(j + 1, 1)) continue;
+          const [a, b, c, d] = [id[j][i + 1], id[j][i], id[j + 1][i], id[j + 1][i + 1]];
+          g.idx.push(a, b, c, a, c, d);
+        }
+    }
+    // the sides, where it is not round there
+    for (const [a, b] of [
+      [half, half - 1],
+      [0, half * 2 - 1],
+    ])
+      // prettier-ignore
+      for (let j = 0; j + 1 < rows.length; j++) {
+        if (!flat(j, 2) && !flat(j + 1, 2)) continue;
+        const i = put(j, a);
+        put(j, b);
+        put(j + 1, b);
+        put(j + 1, a);
+        g.idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
+      }
+    for (const [on, j, up] of [
+      ['t', rows.length - 1, 1],
+      ['b', 0, -1],
+    ]) {
+      // prettier-ignore
+      if (!lid.includes(on)) continue;
+      const i = g.n;
+      for (const q of rings[j]) g.v(this.P(...q.p), [0, up, 0], U4[0], { tone: tone(j) });
+      for (let k = 1; k + 1 < half * 2; k++)
+        if ((k + 1) % (n + 1) || flat(j, k + 1 === half ? 2 : 1)) g.idx.push(i, i + k + (up > 0), i + k + (up < 0));
     }
     return this;
   }
@@ -517,6 +600,29 @@ export class Fr {
     this.tri(T[3][1], mid, T[3][0], t);
     return this;
   }
+  // Cloth and other soft sheets, seen from both sides. rows: of points, each from left to right, the first row at the bottom. t: a colour, or (row, place) => colour
+  sheet(rows, t) {
+    const g = this.g,
+      from = g.n,
+      m = rows[0].length,
+      at = (j, i) => rows[Math.max(0, Math.min(rows.length - 1, j))][Math.max(0, Math.min(m - 1, i))];
+    rows.forEach((row, j) =>
+      row.forEach((p, i) => {
+        const [a, b, c, d] = [at(j, i - 1), at(j, i + 1), at(j - 1, i), at(j + 1, i)],
+          [x, y, z] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+          [q, r, s] = [d[0] - c[0], d[1] - c[1], d[2] - c[2]],
+          n = [y * s - z * r, z * q - x * s, x * r - y * q],
+          L = Math.hypot(...n) || 1;
+        g.v(this.P(...p), [(this.U[0] * n[0] + this.N[0] * n[2]) / L, n[1] / L, (this.U[1] * n[0] + this.N[1] * n[2]) / L], U4[0], { tone: typeof t === 'function' ? t(j, i) : t }); // prettier-ignore
+      }),
+    );
+    for (let j = 0; j + 1 < rows.length; j++)
+      for (let i = 0; i + 1 < m; i++) {
+        const k = from + j * m + i;
+        g.idx.push(k, k + 1, k + m + 1, k, k + m + 1, k + m);
+      }
+    return this;
+  }
   steps(u0, u1, v0, v1, w0, w1, n, t) {
     for (let i = 0; i < n; i++)
       this.bx(u0, u1, v0, lerp(v0, v1, (i + 1) / n), w0, lerp(w1, w0, i / n), mul(t, 1 - 0.06 * i), 'kb');
@@ -554,6 +660,46 @@ export class Fr {
     return this;
   }
 }
+// What landmarks are built of: rows 5 to 8 of the walls without windows (MIX in src/world/city/walls.js), as [third number of info, fourth, from which seed]
+const STONE = {
+  basalt: [1, 0, 0],
+  concrete: [0, 1, 0],
+  slabs: [0.5, 1, 0],
+  granite: [0.5, 1, 0.5],
+  painted: [1, 1, 0],
+};
+// The same place as F, but what is drawn there gets the relief, the stains and the wet foot of a real wall. Only `painted` shows the colours it is given; for the others they say how
+// much light comes back. foot: where the ground is, for the height. No rods, no light, and one side only: these triangles are not seen from behind
+const stone = (F, ctx, kind = 'concrete', foot = F.o[1]) => {
+  const g = ctx.stone;
+  if (!g) return F;
+  const core = Object.create(g),
+    [x, y, z] = F.o,
+    [third, last, from] = STONE[kind],
+    few = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, // from the place, so that no other number changes
+    info = [from + few * (from || kind === 'slabs' ? 0.49 : 1), 0, third, last];
+  core.v = (p, n, uv, { tone, round, laid }) => {
+    const [a, b] = [p[0] - x, p[2] - z],
+      l = Math.hypot(n[0], n[2]),
+      lies = !laid && round === undefined && Math.abs(n[1]) > 0.7,
+      along = laid ? uv[0] : (round ?? (lies ? a * F.U[0] + b * F.U[1] : (a * n[2] - b * n[0]) / l));
+    return g.v(p, n, [along, p[1] - foot + (lies ? a * F.N[0] + b * F.N[1] : 0)], { tone, info });
+  };
+  return new Fr(core, x, y, z, F.h, F.rnd);
+};
+// a block of it with soft edges, between the same limits as Fr.bx
+const slab = (F, ctx, kind, u0, u1, v0, v1, w0, w1, t, soft = 0.04, skip = 'b') =>
+  stone(F, ctx, kind).sb(u0, u1, v0, v1, w0, w1, t, soft, skip);
+// what something stands on: its upper edge comes forward and is rounded, and it is a little wider at the ground
+const plinth = (F, ctx, kind, u0, u1, v0, v1, w0, w1, t, out = 0.05) => {
+  const [a, b, m] = [(u1 - u0) / 2, (w1 - w0) / 2, (u0 + u1) / 2],
+    row = (v, k) => [v, a + k, b + k, 0.05 + k, m],
+    f = stone(F.at(0, 0, (w0 + w1) / 2), ctx, kind);
+  f.loft([row(v0, 0), row(v1 - 0.14 - out, 0)], t, 2);
+  f.loft([row(v1 - 0.14 - out, 0), row(v1 - 0.13, out * 0.8), row(v1 - 0.05, out), row(v1, out * 0.7)], t, 2, 't');
+};
+// small things that are drawn only near the car
+const near = (F, ctx) => (ctx.fine ? new Fr(ctx.fine, ...F.o, F.h, F.rnd) : F);
 // outline and holes -> points and triangles, counter-clockwise
 const tess = (c) => {
   const p = c.flat(),
@@ -1675,46 +1821,30 @@ function statue(g, l, ctx) {
     EDGE = [0.05, 0.052, 0.06],
     gold = [0.6, 0.4, 0.11],
     TP = 3.9;
-  const taper = (hu0, hw0, v0, hu1, hw1, v1, t, z = 0) => {
-    for (const [a, b] of [
-      [
-        [-1, 1],
-        [1, 1],
-      ],
-      [
-        [1, 1],
-        [1, -1],
-      ],
-      [
-        [1, -1],
-        [-1, -1],
-      ],
-      [
-        [-1, -1],
-        [-1, 1],
-      ],
-    ]) {
-      const n = 4;
-      for (let i = 0; i < n; i++) {
-        const k0 = i / n,
-          k1 = (i + 1) / n,
-          e = (c, k) => [c[0] * lerp(hu0, hu1, k), lerp(v0, v1, k), z + c[1] * lerp(hw0, hw1, k)];
-        F.q(e(a, k0), e(b, k0), e(b, k1), e(a, k1), mul(t, 1.9), mul(t, 1));
-      }
-    }
-    F.q([-hu1, v1, z + hw1], [hu1, v1, z + hw1], [hu1, v1, z - hw1], [-hu1, v1, z - hw1], mul(t, 1.6));
-  };
-  F.bx(-3.2, 3.2, -1, 0.2, -3.6, 3.6, [0.2, 0.19, 0.18]);
-  F.bx(-2.7, 2.7, 0.2, 0.42, -3.1, 3.1, [0.26, 0.24, 0.22]);
-  F.bx(-2.25, 2.25, 0.42, 0.64, -2.65, 2.65, EDGE);
-  taper(1.75, 2.1, 0.64, 1.3, 1.7, TP, GR);
-  F.bx(-1.36, 1.36, TP, TP + 0.12, -1.76, 1.76, EDGE);
-  F.bx(-1.55, 1.55, 2.55, 3.55, 1.2, 2.35, GR, '');
-  F.bx(-1.58, 1.58, 3.55, 3.6, 1.2, 2.38, EDGE);
+  // steps of pale slabs, then black granite: a moulded foot, a body that leans inwards, a cornice
+  slab(F, ctx, 'slabs', -3.2, 3.2, -1, 0.2, -3.6, 3.6, [0.2, 0.19, 0.18]);
+  slab(F, ctx, 'slabs', -2.7, 2.7, 0.2, 0.42, -3.1, 3.1, [0.26, 0.24, 0.22]);
+  slab(F, ctx, 'granite', -2.25, 2.25, 0.42, 0.64, -2.65, 2.65, EDGE);
+  const G = stone(F, ctx, 'granite'),
+    front = (v) => lerp(2.1, 1.7, (v - 0.64) / (TP - 0.64)), // how far the front stands out at this height
+    ledge = (rows, lid) =>
+      G.loft(
+        rows.map(([v, k, r]) => [v, front(v) - 0.38 + k, front(v) + k, r]),
+        EDGE,
+        2,
+        lid,
+      );
+  ledge([[0.64, 0.15, 0.1], [0.76, 0.15, 0.1], [0.84, 0.09, 0.08], [0.96, 0, 0.05]]); // prettier-ignore
+  G.loft([0.96, TP - 0.2].map((v) => [v, front(v) - 0.38, front(v), 0.05]), GR, 2); // prettier-ignore
+  ledge([[TP - 0.2, 0, 0.05], [TP - 0.1, 0.03, 0.06], [TP - 0.03, 0.1, 0.08], [TP + 0.08, 0.12, 0.09], [TP + 0.12, 0.09, 0.09]], 't'); // prettier-ignore
+  G.sb(-1.55, 1.55, 2.55, 3.55, 1.2, 2.35, GR, 0.05, '');
+  G.sb(-1.6, 1.6, 3.55, 3.62, 1.2, 2.4, EDGE, 0.025);
   F.txt('chh', 0, 3.1, 2.37, 0.5, gold);
   F.txt('samb', 0, 2.68, 2.37, 0.46, gold, { fit: 2.8 }); // name block
-  F.f(-0.75, 0.75, 0.95, 2.2, 1.99, mul(GR, 2.6));
-  for (let i = 0; i < 6; i++) F.f(-0.58, 0.58 - (i % 3) * 0.12, 1.98 - i * 0.16, 2.02 - i * 0.16, 2.02, mul(gold, 0.6)); // inscription
+  // inscription, on the slope of the plinth
+  const lean = (u0, u1, v0, v1, o, t) => F.q([u0, v0, front(v0) + o], [u1, v0, front(v0) + o], [u1, v1, front(v1) + o], [u0, v1, front(v1) + o], t); // prettier-ignore
+  lean(-0.75, 0.75, 1.02, 2.2, 0.015, mul(GR, 2.6));
+  for (let i = 0; i < 6; i++) lean(-0.58, 0.58 - (i % 3) * 0.12, 1.98 - i * 0.16, 2.02 - i * 0.16, 0.03, mul(gold, 0.6)); // prettier-ignore
   for (const s of [-1, 1]) {
     const f = F.at(s * 1.53, 2.15, -0.2, s > 0 ? -PI / 2 : PI / 2),
       c = (r) => range(16, (i) => [Math.cos((i / 16) * 2 * PI) * r, Math.sin((i / 16) * 2 * PI) * r * 1.1]);
@@ -1825,7 +1955,7 @@ function statue(g, l, ctx) {
         q.n,
       );
   for (const s of [-1, 1]) {
-    F.bx(s * 1.75 - 0.22, s * 1.75 + 0.22, 3.62, 3.95, 1.75, 1.95, BLACK, '');
+    F.sb(s * 1.75 - 0.22, s * 1.75 + 0.22, 3.62, 3.95, 1.75, 1.95, BLACK, 0.05, '');
     F.q(
       [s * 1.75 + 0.18, 3.92, 1.74],
       [s * 1.75 - 0.18, 3.92, 1.74],
@@ -1853,12 +1983,14 @@ function statue(g, l, ctx) {
           s * 3.7,
           lerp(a, b, i / 6),
           [
-            [0.05, -0.6],
-            [0.05, 0.85],
-            [0.08, 0.88],
-            [0, 0.96],
+            [0.075, -0.6],
+            [0.075, 0.12],
+            [0.045, 0.2],
+            [0.045, 0.82],
+            [0.085, 0.9],
+            [0, 1],
           ],
-          5,
+          8,
           i % 2 ? BLACK : [0.42, 0.28, 0.02],
         );
       for (const v of [0.45, 0.8])
@@ -1867,7 +1999,7 @@ function statue(g, l, ctx) {
             [s * 3.7, v, a, 0.035],
             [s * 3.7, v, b, 0.035],
           ],
-          4,
+          7,
           [0.42, 0.28, 0.02],
         );
     }
@@ -1879,7 +2011,7 @@ function statue(g, l, ctx) {
           [-3.7, v, w, 0.035],
           [3.7, v, w, 0.035],
         ],
-        4,
+        7,
         [0.42, 0.28, 0.02],
       );
   F.at(-4.6, ground(F, ctx, -4.6, 4.4) - 0.1, 4.4).bx(-0.05, 0.05, 0, 0.9, -0.05, 0.05, BLACK);
@@ -1896,19 +2028,9 @@ function statue(g, l, ctx) {
 function deccansign(g, l, ctx) {
   const F = frame(g, l, ctx),
     C = [0.62, 0.52, 0.34];
-  F.lathe(
-    0,
-    0,
-    [
-      [1.15, -1],
-      [1.15, 0.25],
-      [0.62, 0.3],
-      [0.55, 4],
-      [0.8, 4.7],
-    ],
-    14,
-    [mul(C, 0.6), mul(C, 0.6), C, C],
-  );
+  const P = stone(F, ctx, 'painted');
+  P.lathe(0, 0, [[1.15, -1], [1.15, 0.17], [1.08, 0.26], [0.72, 0.3], [0.62, 0.42]], 20, mul(C, 0.6)); // prettier-ignore
+  P.lathe(0, 0, [[0.62, 0.42], [0.55, 4], [0.62, 4.4], [0.8, 4.7]], 20, C); // prettier-ignore
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * 2 * PI;
     F.at(0, 0, 0, a).tri([0, 4.0, 0.5], [0, 4.75, 2.7], [0, 4.75, 0.5], mul(C, 0.8));
@@ -1924,7 +2046,7 @@ function deccansign(g, l, ctx) {
       [2.8, 6.08],
       [0, 6.1],
     ],
-    28,
+    36,
     [mul(C, 0.6), C, mul(C, 1.15), C, mul(C, 0.6)],
   );
   for (const t of [0, (2 * PI) / 3, (-2 * PI) / 3])
@@ -1974,7 +2096,7 @@ function temple(g, l, ctx) {
           mul(t, i % 2 ? 0.62 : 0.9),
         );
     };
-  F.bx(-X, X, -1.6, 0.16, -Z, Z, [0.3, 0.24, 0.2]);
+  plinth(F, ctx, 'slabs', -X, X, -1.6, 0.16, -Z, Z, [0.3, 0.24, 0.2], 0.03);
   F.bx(-x, x, 0.16, PL, -z, z, B2, 'b');
   F.bx(-x - 0.05, x + 0.05, PL - 0.08, PL, -z - 0.05, z + 0.05, [0.2, 0.42, 0.36], 'b');
   F.q([-x, PL + 0.01, z], [x, PL + 0.01, z], [x, PL + 0.01, -z], [-x, PL + 0.01, -z], [0.42, 0.4, 0.36]);
@@ -2318,7 +2440,7 @@ function shrine(g, l, ctx) {
     D = 7.6,
     H = 3.9,
     inner = lit(2.2, 1.3, 0.5);
-  F.bx(-X - 0.5, X + 0.5, -1.2, 0.43, -D - 0.5, 0.9, [0.4, 0.13, 0.1]);
+  plinth(F, ctx, 'painted', -X - 0.5, X + 0.5, -1.2, 0.43, -D - 0.5, 0.9, [0.4, 0.13, 0.1]);
   F.steps(-1.1, 1.1, -0.4, 0.45, 0.9, 1.7, 3, [0.3, 0.26, 0.24]);
   const bay = (f, u, hw, open) => {
     const q = { u, s: 0.45, sp: 2.35, hw, k: 'p', pt: 0.85 };
@@ -2755,8 +2877,8 @@ function cave(g, l, ctx) {
   {
     const N = F.at(0, 0.45, 0, PI),
       B = [0.085, 0.075, 0.068];
-    N.bx(-0.75, 0.75, 0, 0.3, -1.2, 1.2, mul(K, 0.8));
-    N.bx(-0.6, 0.6, 0.3, 0.75, -1.05, 1.05, K);
+    slab(N, ctx, 'painted', -0.75, 0.75, 0, 0.3, -1.2, 1.2, mul(K, 0.8));
+    plinth(N, ctx, 'painted', -0.57, 0.57, 0.3, 0.75, -1.02, 1.02, K, 0.04);
     N.ball(0, 1.25, -0.25, 0.55, B, 8, 0.85, 5);
     N.ball(0, 1.3, -0.75, 0.48, B, 7, 0.8);
     N.ball(0, 1.55, 0.35, 0.42, B, 8, 1.05, 5);
@@ -3175,6 +3297,7 @@ function pump(g, l, ctx) {
 const world = (g, ctx) => new Fr(g, 0, 0, 0, PI / 2, ctx.rnd),
   pairs = (p) => range(p.length / 2, (i) => [p[i * 2], p[i * 2 + 1]]),
   MET = [0.52, 0.42, 0.25],
+  CAST = [0.36, 0.33, 0.27], // concrete as it came out of the mould
   deckY = (ctx, x, z) => Math.max(5.2, ctx.y(x, z) + 11.5);
 const along = (P) => {
   const s = [0];
@@ -3193,6 +3316,59 @@ const along = (P) => {
     },
   };
 };
+// slanting stripes in black and yellow round a pillar of radius r that has n sides, an even number
+const striped = (F, r, v0, v1, n) => {
+  const g = F.g,
+    at = (i, v, t) => {
+      const [c, s] = [Math.cos((i * 2 * PI) / n), Math.sin((i * 2 * PI) / n)];
+      return g.v(F.P(c * r, v, s * r), [F.U[0] * c + F.N[0] * s, 0, F.U[1] * c + F.N[1] * s], U4[0], { tone: t });
+    };
+  for (let i = 0; i < n; i++) {
+    const [a, b] = i % 2 ? [BLACK, HAZARD] : [HAZARD, BLACK];
+    g.idx.push(at(i + 1, v0, a), at(i, v0, a), at(i + 1, v1, a), at(i, v0, b), at(i, v1, b), at(i + 1, v1, b));
+  }
+};
+const HAZARD = [0.62, 0.42, 0.03];
+// A pillar of the metro, as they stand in Pune: a round shaft that widens smoothly into its head. h: up to the girder, reach: half as long as the head is, m: where its middle lies
+function metroPier(f, ctx, h, reach, m) {
+  const P = stone(f, ctx),
+    top = h - 0.26,
+    low = h - 1,
+    [a, b, r] = [reach - 0.07, 0.96, 0.34], // where the shaft arrives under the head
+    grow = [0.42, 0.75, 1].map((k) => [
+      lerp(h - 2.5, low + 0.05, k),
+      lerp(1, a, k ** 1.9),
+      lerp(1, b, k),
+      lerp(1, r, k),
+      m * k ** 1.9,
+    ]);
+  P.loft([[-1.5, 1.05, 1.05, 1.05], [h - 2.5, 1, 1, 1], ...grow], CAST); // prettier-ignore
+  // the lower edge of the head hangs over, so that the rain drips off there
+  P.loft([[low + 0.05, a, b, r, m], [low, reach, b + 0.07, r + 0.07, m]], CAST); // prettier-ignore
+  P.loft([[low, reach, b + 0.07, r + 0.07, m], [top, reach, b + 0.07, r + 0.07, m]], CAST, 5, 't'); // prettier-ignore
+  // the girder rests on two blocks
+  for (const s of [-1, 1])
+    f.bx(m + s * 1.2 - 0.32, m + s * 1.2 + 0.32, top, h + 0.02, -0.4, 0.4, [0.1, 0.1, 0.1], 'tb');
+  striped(f, 1.065, 0.12, 1.3, 20);
+  // rain from the track runs down in a pipe
+  const s = m > 0 ? -1 : 1;
+  near(f, ctx).tube(
+    [
+      [m + s * (reach + 0.07), top - 0.1, 0, 0.07],
+      [m + s * (reach + 0.07), low - 0.1, 0, 0.07],
+      [s * 1.12, h - 2.4, 0, 0.07],
+      [s * 1.15, 0, 0, 0.07],
+    ],
+    5,
+    [0.3, 0.3, 0.29],
+  );
+}
+// A square pillar with rounded corners that widens a little under what it carries. f: a frame at its foot, a, b: half its size, h: how high, more: how much wider it gets, n: pieces round each corner
+const squarePier = (f, ctx, a, b, h, more = 0.14, r = 0.16, kind = 'concrete', t = CAST, n = 2) =>
+  stone(f, ctx, kind).loft([[-1.5, a, b, r], [h - more * 3, a, b, r], ...(n > 1 ? [[h - more, a + more * 0.45, b + more * 0.45, r]] : []), [h, a + more, b + more, r]], t, n); // prettier-ignore
+// painted rings round the foot of such a pillar. tones: from below, high: of each
+const rings = (f, a, b, v0, high, tones, r = 0.16, n = 2) =>
+  tones.forEach((t, k) => f.loft([[v0 + k * high, a + 0.02, b + 0.02, r + 0.02], [v0 + (k + 1) * high, a + 0.02, b + 0.02, r + 0.02]], t, n)); // prettier-ignore
 function metro(g, l, ctx) {
   // l.p polyline of the middle of the two tracks, l.pier [[x, z], ...] optional, l.top height of the track at each point of l.p (tools/area/auto.mjs), or it follows the ground
   const W = world(g, ctx),
@@ -3273,44 +3449,11 @@ function metro(g, l, ctx) {
       h = y1 - y0,
       // where the map leaves no room for a divider, the pillar stands on the footpath and an arm reaches under the track
       off = l.auto && q.e > 2.2 ? (q.x - x) * f.U[0] + (q.z - z) * f.U[1] : 0;
-    f.lathe(
-      0,
-      0,
-      [
-        [1.05, -1.5],
-        [1.05, 2.4],
-        [1.05, 2.4],
-        [1.0, h - 2.2],
-      ],
-      12,
-      [BLACK, C, C],
-    );
     if (off) {
       const s = Math.sign(off),
-        ends = [
-          [-s * 1.1, 2.3],
-          [off + s * 1.9, 1],
-        ].sort((a, b) => a[0] - b[0]),
-        [[u0, d0], [u1, d1]] = ends;
-      f.q([u0, h - d0, 0.95], [u1, h - d1, 0.95], [u1, h, 0.95], [u0, h, 0.95], C);
-      f.q([u1, h - d1, -0.95], [u0, h - d0, -0.95], [u0, h, -0.95], [u1, h, -0.95], C);
-      f.q([u0, h - d0, -0.95], [u0, h - d0, 0.95], [u0, h, 0.95], [u0, h, -0.95], C);
-      f.q([u1, h - d1, 0.95], [u1, h - d1, -0.95], [u1, h, -0.95], [u1, h, 0.95], C);
-      f.q([u0, h - d0, -0.95], [u1, h - d1, -0.95], [u1, h - d1, 0.95], [u0, h - d0, 0.95], mul(C, 0.7));
-      f.q([u0, h, 0.95], [u1, h, 0.95], [u1, h, -0.95], [u0, h, -0.95], C);
-    } else {
-      f.q([-1, h - 2.2, 0.95], [1, h - 2.2, 0.95], [2.1, h, 0.95], [-2.1, h, 0.95], C);
-      f.q([1, h - 2.2, -0.95], [-1, h - 2.2, -0.95], [-2.1, h, -0.95], [2.1, h, -0.95], C);
-    }
-    for (const s of off ? [] : [-1, 1]) {
-      const a = [
-        [s * 1, h - 2.2, 0.95],
-        [s * 1, h - 2.2, -0.95],
-        [s * 2.1, h, -0.95],
-        [s * 2.1, h, 0.95],
-      ];
-      f.q(...(s > 0 ? a : [a[1], a[0], a[3], a[2]]), C);
-    }
+        [u0, u1] = [-s * 1.1, off + s * 1.9];
+      metroPier(f, ctx, h, Math.abs(u1 - u0) / 2, (u0 + u1) / 2);
+    } else metroPier(f, ctx, h, 2.15, 0);
     f.tube(
       [
         [off - 4.2, h + 2.4, 0, 0.09],
@@ -3483,16 +3626,18 @@ function station(g, l, ctx) {
   }
   if (l.legs)
     for (const u of l.legs) {
-      F.bx(u - 1, u + 1, gy - 1.5, -8.6, -1, 1, MET, 'tb');
-      F.bx(u - 1.04, u + 1.04, gy - 1.5, gy + 2.4, -1.04, 1.04, BLACK, 'tb');
-      F.bx(u - 0.9, u + 0.9, -8.6, -7.4, -11, 11, MET, 't');
+      const f = F.at(u, gy, 0);
+      squarePier(f, ctx, 1, 1, -8.6 - gy, 0.2, 0.3);
+      rings(f, 1, 1, -0.1, 0.5, [BLACK, BLACK, HAZARD], 0.3);
+      stone(F, ctx, 'concrete', F.o[1] + gy).loft([[-8.6, 0.8, 9.4, 0.12], [-8, 0.9, 11, 0.12], [-7.4, 0.9, 11, 0.12]].map(([v, ...q]) => [v, ...q, u]), CAST, 2, 'b'); // prettier-ignore
       postAt(F, ctx, u, 0, 1.15, 'pier');
     }
   else
     for (let u = -60; u <= 60; u += 15)
       for (const w of [-9.5, 9.5]) {
-        F.bx(u - 0.8, u + 0.8, gy - 1.5, -7.4, w - 0.6, w + 0.6, MET, 'tb');
-        F.bx(u - 0.84, u + 0.84, gy - 1.5, gy + 2.4, w - 0.64, w + 0.64, BLACK, 'tb');
+        const f = F.at(u, gy, w);
+        squarePier(f, ctx, 0.8, 0.6, -7.4 - gy, 0.2, 0.2);
+        rings(f, 0.8, 0.6, -0.1, 0.5, [BLACK, BLACK, HAZARD], 0.2);
         postAt(F, ctx, u, w, 1.1, 'pier');
       }
 }
@@ -3567,20 +3712,14 @@ function skywalk(g, l, ctx) {
     const y0 = ctx.y(x, z),
       f = new Fr(g, x, y0, z, Math.atan2(q.tz, q.tx), ctx.rnd),
       h = Y - y0;
-    f.lathe(
-      0,
-      0,
-      [
-        [0.55, -0.6],
-        [0.5, h - 0.85],
-      ],
-      12,
-      CREAM,
-    );
-    {
-      const o = (q.x - x) * f.U[0] + (q.z - z) * f.U[1];
-      f.bx(Math.min(-0.7, o - 1.55), Math.max(0.7, o + 1.55), h - 0.88, h - 0.2, -0.75, 0.75, CREAM, '');
-    }
+    // a round pillar with a collar, and the beam that carries the way
+    const o = (q.x - x) * f.U[0] + (q.z - z) * f.U[1],
+      P = stone(f, ctx, 'painted'),
+      [u0, u1] = [Math.min(-0.7, o - 1.55), Math.max(0.7, o + 1.55)],
+      [m, a] = [(u0 + u1) / 2, (u1 - u0) / 2];
+    P.lathe(0, 0, [[0.55, -0.6], [0.5, h - 1.3], [0.72, h - 0.84]], 16, CREAM, false, PI / 2); // prettier-ignore
+    P.loft([[h - 0.88, a - 0.3, 0.68, 0.1, m], [h - 0.62, a, 0.75, 0.1, m], [h - 0.2, a, 0.75, 0.1, m]], CREAM, 1, 'b'); // prettier-ignore
+    striped(f, 0.565, 0.1, 0.75, 16);
     ctx.collide.post(x, z, 0.62, 'pier');
   }
   // covered stair flights with a landing half way
@@ -3676,18 +3815,10 @@ function busstand(g, l, ctx) {
   for (let i = 0; i <= n; i++) {
     const u = R[i];
     for (const w of [-0.7, -D * 0.5, -D + 0.7]) {
-      F.bx(u - 0.32, u + 0.32, -1.5, H, w - 0.32, w + 0.32, mul(C, 0.9), 'bt');
-      const gw = ground(F, ctx, u, w) - 0.15;
-      F.bx(
-        u - 0.34,
-        u + 0.34,
-        gw - 0.3,
-        gw + 1.1,
-        w - 0.34,
-        w + 0.34,
-        i % 2 ? [0.42, 0.05, 0.04] : [0.75, 0.55, 0.03],
-        'bt',
-      );
+      const gw = ground(F, ctx, u, w) - 0.15,
+        f = F.at(u, gw, w);
+      squarePier(f, ctx, 0.32, 0.32, H - gw, 0.12, 0.07, 'painted', C, 1);
+      rings(f, 0.32, 0.32, -0.3, 1.4, [i % 2 ? [0.42, 0.05, 0.04] : [0.75, 0.55, 0.03]], 0.07, 1);
       postAt(F, ctx, u, w, 0.45, 'pier');
     }
     const e = Math.max(...[-1.6, -D / 2, -D + 1.6].map((w) => ground(F, ctx, u, w))) - 0.13;
@@ -3776,13 +3907,10 @@ function chowk(g, l, ctx) {
   const F = frame(g, l, ctx, l.dy ?? 0.02),
     R = l.r ?? 3,
     S = [0.24, 0.22, 0.2];
-  for (let i = 0; i < 16; i++) {
-    const a0 = (i / 16) * 2 * PI,
-      a1 = ((i + 1) / 16) * 2 * PI,
-      p = (a, r, v) => [Math.sin(a) * r, v, Math.cos(a) * r],
-      c = i % 2 ? BLACK : [0.85, 0.6, 0.03];
-    F.q(p(a0, R, -0.3), p(a1, R, -0.3), p(a1, R, 0.3), p(a0, R, 0.3), c);
-    F.q(p(a0, R, 0.3), p(a1, R, 0.3), p(a1, R - 0.3, 0.3), p(a0, R - 0.3, 0.3), c);
+  // the kerb round it, painted in turn, its upper edge worn round
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * 2 * PI;
+    F.lathe(0, 0, [[R, -0.3], [R, 0.24], [R - 0.06, 0.3], [R - 0.3, 0.3]], 1, i % 2 ? BLACK : [0.85, 0.6, 0.03], false, 0, a, a + PI / 10); // prettier-ignore
   }
   F.lathe(
     0,
@@ -3792,14 +3920,14 @@ function chowk(g, l, ctx) {
       [R - 0.3, 0.26],
       [0, 0.26],
     ],
-    16,
+    20,
     [0.07, 0.1, 0.04],
   );
   const k = R / 3;
-  F.bx(-1.7 * k, 1.7 * k, 0.2, 0.62, -0.9 * k, 0.9 * k, S);
-  F.bx(-1.4 * k, 1.4 * k, 0.62, 1.0, -0.9 * k, 0.35 * k, mul(S, 1.2));
-  F.bx(-1.6 * k, 1.6 * k, 1.0, 1.95, -0.9 * k, -0.6 * k, [0.4, 0.07, 0.05]);
-  F.bx(-1.68 * k, 1.68 * k, 1.95, 2.05, -0.95 * k, -0.55 * k, mul(S, 1.6), '');
+  slab(F, ctx, 'slabs', -1.7 * k, 1.7 * k, 0.2, 0.62, -0.9 * k, 0.9 * k, S, 0.05);
+  slab(F, ctx, 'slabs', -1.4 * k, 1.4 * k, 0.62, 1.0, -0.9 * k, 0.35 * k, mul(S, 1.2), 0.05);
+  slab(F, ctx, 'painted', -1.6 * k, 1.6 * k, 1.0, 1.95, -0.9 * k, -0.6 * k, [0.4, 0.07, 0.05]);
+  slab(F, ctx, 'slabs', -1.68 * k, 1.68 * k, 1.95, 2.05, -0.95 * k, -0.55 * k, mul(S, 1.6), 0.03, '');
   F.txt('katta', 0, 1.34, -0.59 * k, 0.62, lit(1.9, 1.35, 0.55), { fit: 2.9 * k });
   F.at(0, 0, -0.91 * k, PI).txt('good', 0, 1.34, 0, 0.62, lit(1.9, 1.35, 0.55), { fit: 2.9 * k });
   for (let i = 0; i < 9; i++) {
@@ -3828,7 +3956,7 @@ function chowk(g, l, ctx) {
       [0.05, 3.7],
       [0.1, 3.75],
     ],
-    7,
+    9,
     BLACK,
   );
   F.tube(
@@ -3849,7 +3977,7 @@ function chowk(g, l, ctx) {
         [0.09, v],
         [0.18, v + 0.3],
       ],
-      6,
+      10,
       lit(6.5, 4.6, 2.4),
     );
     F.lathe(
@@ -3860,7 +3988,7 @@ function chowk(g, l, ctx) {
         [0.04, v + 0.45],
         [0, v + 0.55],
       ],
-      6,
+      10,
       BLACK,
     );
   }
@@ -4212,10 +4340,6 @@ function theka(g, l, ctx) {
     v = l.v ?? 0,
     pick = (A) => A[Math.floor(r() * A.length)],
     S = ctx.fine ? new Fr(ctx.fine, ...F.o, F.h, r) : F; // S: small things, drawn only near the car
-  const both = (u0, u1, v0, v1, w, t, t2 = t) => {
-    F.f(u0, u1, v0, v1, w + 0.006, t, t2);
-    F.q([u1, v0, w - 0.006], [u0, v0, w - 0.006], [u0, v1, w - 0.006], [u1, v1, w - 0.006], t, t2);
-  };
   // bamboo, a sagging sheet of plastic, and bare bulbs on a wire
   const top = pick(TARP),
     hi = 2.42,
@@ -4233,19 +4357,28 @@ function theka(g, l, ctx) {
         4,
         [0.3, 0.2, 0.09],
       );
-  for (const [a, b] of [
-    [-1, 0],
-    [0, 1],
-  ]) {
-    const y0 = a ? 0 : -0.09,
-      y1 = b ? 0 : -0.09,
-      A = [a * 1.3, hi + y0, 0.85],
-      B = [b * 1.3, hi + y1, 0.85],
-      C = [b * 1.3, lo + y1, -0.72],
-      D = [a * 1.3, lo + y0, -0.72];
-    F.q(A, B, C, D, top, mul(top, 0.7));
-    F.q(B, A, D, C, mul(top, 0.5));
-    F.q([a * 1.3, hi + y0 - 0.2, 0.86], [b * 1.3, hi + y1 - 0.2, 0.86], B, A, mul(top, 1.3), top);
+  // The sheet is tied to the four poles: between them and towards its middle it hangs down, and its front edge ends in scallops
+  const edge = [-1.3, -1.06, -0.55, 0, 0.55, 1.06, 1.3],
+    hang = (u) => 0.09 * Math.cos((u / 1.12) * (PI / 2)) + (Math.abs(u) > 1.12 ? 0.05 : 0);
+  F.sheet(
+    [
+      [0.85, hi - 0.02, 1],
+      [0.05, (hi + lo) / 2 - 0.02, 1.9],
+      [-0.72, lo, 1],
+    ].map(([w, v, k]) => edge.map((u) => [u, v - hang(u) * k, w])),
+    (j) => mul(top, 0.95 - j * 0.12),
+  );
+  {
+    const n = 6,
+      at = (i) => lerp(-1.3, 1.3, i / n),
+      y = (u) => hi - 0.02 - hang(u);
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [at(i), at(i + 1)],
+        d = (b - a) * 0.22,
+        t = mul(top, i % 2 ? 1.3 : 1.05);
+      F.q([a, y(a) - 0.14, 0.87], [b, y(b) - 0.14, 0.87], [b, y(b), 0.85], [a, y(a), 0.85], t, top);
+      F.q([a + d, y(a) - 0.2, 0.875], [b - d, y(b) - 0.2, 0.875], [b, y(b) - 0.14, 0.87], [a, y(a) - 0.14, 0.87], t);
+    }
   }
   F.tube(
     [
@@ -4257,7 +4390,10 @@ function theka(g, l, ctx) {
     BLACK,
   );
   const cool = v === 5 || (v === 2 && r() < 0.5);
-  for (const u of [-0.62, 0.62]) F.ball(u, hi - 0.27, 0.5, 0.048, cool ? lit(7, 8.2, 9) : lit(12, 7.2, 2.6), 5, 1.2, 3);
+  for (const u of [-0.62, 0.62]) {
+    const v = hi - 0.27;
+    F.lathe(u, 0.5, [[0, v - 0.06], [0.042, v - 0.035], [0.05, v], [0.02, v + 0.055]], 6, cool ? lit(7, 8.2, 9) : lit(12, 7.2, 2.6)); // prettier-ignore
+  }
   const d = l.d ?? 0.7;
   if (d)
     glowAt(
@@ -4271,30 +4407,30 @@ function theka(g, l, ctx) {
     );
   postAt(F, ctx, 0, 0, 1);
   const table = (h, cloth, w0 = -0.42, w1 = 0.42) => {
-    F.bx(-W + 0.05, W - 0.05, 0, h, w0, w1, mul(cloth, 0.55), 'b', cloth);
+    // a cloth over it that falls to the ground in folds, open at the back
+    const a = W - 0.05,
+      line = [[-a, w0], [-a, (w0 + w1) / 2], ...range(8, (i) => [lerp(-a, a, i / 7), w1]), [a, (w0 + w1) / 2], [a, w0]], // prettier-ignore
+      out = ([u, w], i) => (i % 2 ? 0.045 : 0.005) * (w === w1 ? 1.1 : 0.8),
+      row = (y, k) => line.map((p, i) => [p[0] + (Math.abs(p[0]) === a ? Math.sign(p[0]) * out(p, i) * k : 0), y, p[1] + (p[1] === w1 ? out(p, i) * k : 0)]); // prettier-ignore
+    F.sheet([row(0, 1), row(h, 0)], (j, i) => mul(cloth, j ? 0.95 : i % 2 ? 0.7 : 0.4));
+    F.q([-a, h, w1], [a, h, w1], [a, h, w0], [-a, h, w0], cloth);
   };
   if (v === 0) {
     // kurtis: a front row laid flat to the street, more on hangers behind, folded ones on the table
+    // they hang from the shoulders: the front comes forward, and the hem falls in folds
     const kurti = (u, y, w, c, trim, len) => {
-      const p = [
-        [-0.13, 0],
-        [-0.3, -0.07],
-        [-0.42, -0.36],
-        [-0.32, -0.41],
-        [-0.22, -0.2],
-        [-0.24, -len],
-        [0.24, -len],
-        [0.22, -0.2],
-        [0.32, -0.41],
-        [0.42, -0.36],
-        [0.3, -0.07],
-        [0.13, 0],
-        [0, -0.17],
-      ].map(([a, b]) => [u + a, y + b]);
-      F.poly([...p].reverse(), w, c);
-      F.at(0, 0, w, PI).poly(p.map(([a, b]) => [-a, b]).slice(), 0.012, mul(c, 0.8));
-      S.f(u - 0.24, u + 0.24, y - len, y - len + 0.07, w + 0.006, trim);
-      S.f(u - 0.035, u + 0.035, y - 0.52, y - 0.17, w + 0.006, trim);
+      const row = (v, k, d) => [-1, -0.5, 0, 0.5, 1].map((q, i) => [u + q * k, y + v, w + d * (1 - q * q) + (v < -0.5 && i % 2 ? -0.03 : 0)]); // prettier-ignore
+      F.sheet([row(-len, 0.27, 0.075), row(-0.45, 0.2, 0.07), row(-0.17, 0.225, 0.075)], (j) => mul(c, j ? 1 : 0.7));
+      for (const s of [-1, 1]) {
+        const [a, b] = [[u + s * 0.23, y - 0.2, w], [u + s * 0.13, y, w]], // prettier-ignore
+          arm = [[u + s * 0.34, y - 0.42, w - 0.01], [u + s * 0.43, y - 0.36, w - 0.01], [u + s * 0.31, y - 0.06, w]], // prettier-ignore
+          neck = [u, y - 0.17, w + 0.075],
+          front = (...p) => F.q(...(s > 0 ? p : p.reverse()), c);
+        front(arm[0], arm[1], arm[2], a);
+        front(a, arm[2], b, neck);
+      }
+      S.sheet([row(-len, 0.272, 0.081), row(-len + 0.07, 0.26, 0.081)], trim);
+      S.f(u - 0.035, u + 0.035, y - 0.52, y - 0.17, w + 0.082, trim);
     };
     F.tube(
       [
@@ -4319,13 +4455,18 @@ function theka(g, l, ctx) {
     for (let i = 0; i < 15; i++) {
       const u = -1 + i * 0.143,
         c = pick(SILK);
-      F.bx(u - 0.03, u + 0.03, 0.8 + r() * 0.15, 1.8, -0.62, -0.2, mul(c, 0.7), 'tb', c);
+      // seen from the side, narrow at the hanger
+      const row = (v, k) => [[u - k, v, -0.6], [u - k, v, -0.24], [u, v, -0.2], [u + k, v, -0.24], [u + k, v, -0.6]]; // prettier-ignore
+      F.sheet([row(0.8 + r() * 0.15, 0.055), row(1.8, 0.022)], (j) => mul(c, j ? 1 : 0.7));
     }
     table(0.62, pick(SILK), -0.1, 0.42);
     for (let i = 0; i < 7; i++) {
       let y = 0.62;
       for (let k = 0, n = 2 + Math.floor(r() * 3); k < n; k++, y += 0.055)
-        S.bx(-0.98 + i * 0.29, -0.74 + i * 0.29, y, y + 0.05, 0.02, 0.36, pick(SILK));
+        S.sheet(
+          [[y, 0.34], [y + 0.012, 0.365], [y + 0.04, 0.365], [y + 0.054, 0.34], [y + 0.054, 0.02]].map(([v, w]) => [-0.98, -0.74].map((u) => [u + i * 0.29, v, w])), // prettier-ignore
+          pick(SILK),
+        );
     }
   } else if (v === 1) {
     // dupattas: a curtain of them, dyed darker towards the end, with a gold border
@@ -4346,8 +4487,11 @@ function theka(g, l, ctx) {
           c = pick(SILK),
           e = 0.55 + r() * 0.35,
           z = w + (i % 2) * 0.03;
-        both(u, u + 0.15, e, y, z, mul(c, 0.55), mul(c, 1.25));
-        both(u, u + 0.15, e - 0.07, e, z, GILT);
+        // folded once along its middle, which stands out or lies back
+        const bow = i % 2 ? 0.05 : -0.035,
+          row = (v, k) => [[u, v, z], [u + 0.075, v - k * 0.03, z + bow * k], [u + 0.15, v, z]]; // prettier-ignore
+        F.sheet([row(e, 1.3), row(y, 0.4)], (j, m) => mul(c, (j ? 1.25 : 0.55) * (m === 1 ? 1.1 : 0.85)));
+        F.sheet([row(e - 0.07, 1.3), row(e, 1.3)], GILT);
       }
     }
     table(0.5, pick(SILK), -0.3, 0.3);
@@ -4380,12 +4524,16 @@ function theka(g, l, ctx) {
         -0.92 + i * 0.262,
         0.32,
         range(5, (k) => [0.036, 0.75 + k * 0.039]),
-        5,
+        6,
         range(4, (k) => (k % 2 ? GILT : mul(c, 1.3))),
       );
     }
   } else if (v === 3) {
-    // bags: three rows on hooks, totes in front
+    // bags: three rows on hooks, totes in front. Soft ones: full below, drawn together at the top
+    const bag = (u, w, y, h, q, d, c) => {
+      const row = (v, k, f) => [[u - w * k, y + v, q - d], [u - w * k * 0.72, y + v, q + d * f], [u + w * k * 0.72, y + v, q + d * f], [u + w * k, y + v, q - d]]; // prettier-ignore
+      F.sheet([row(0, 0.86, 0.6), row(h * 0.35, 1.08, 1), row(h, 0.88, 0.1)], (j) => mul(c, 0.72 + j * 0.16));
+    };
     for (let k = 0; k < 2; k++)
       for (let i = 0; i < 6; i++) {
         const u = -0.92 + i * 0.368,
@@ -4393,23 +4541,18 @@ function theka(g, l, ctx) {
           c = pick(SILK),
           w = 0.13 + r() * 0.03,
           q = 0.42 - k * 0.05;
-        F.bx(u - w, u + w, y - 0.17, y + 0.12, q - 0.06, q + 0.06, mul(c, 0.8), 'b', c);
-        for (const s of [-1, 1])
-          S.q(
-            [u + s * w * 0.6 - 0.012, y + 0.12, q],
-            [u + s * w * 0.6 + 0.012, y + 0.12, q],
-            [u + 0.012, y + 0.34, q],
-            [u - 0.012, y + 0.34, q],
-            mul(c, 0.5),
-          );
-        S.f(u - 0.04, u + 0.04, y - 0.01, y + 0.03, q + 0.066, GILT);
+        bag(u, w, y - 0.17, 0.29, q, 0.07, c);
+        // its strap, over the hook
+        const strap = (k) => range(6, (m) => [u - Math.cos((m / 5) * PI) * (w * 0.62 + k), y + 0.1 + Math.sin((m / 5) * PI) * (0.22 + k), q]); // prettier-ignore
+        S.sheet([strap(0), strap(0.022)], mul(c, 0.5));
+        S.f(u - 0.04, u + 0.04, y - 0.01, y + 0.03, q + 0.078, GILT);
       }
     F.bx(-W, W, 0.66, 1.92, -0.5, -0.46, [0.05, 0.05, 0.06], 'b');
     table(0.55, [0.08, 0.08, 0.1], -0.3, 0.42);
     for (let i = 0; i < 5; i++) {
       const u = -0.84 + i * 0.42,
         c = pick(SILK);
-      F.bx(u - 0.16, u + 0.16, 0.55, 0.83 + r() * 0.06, 0.08, 0.3, mul(c, 0.8), 'b', c);
+      bag(u, 0.16, 0.55, 0.28 + r() * 0.06, 0.18, 0.11, c);
     }
   } else if (v === 4) {
     // footwear on a sloping board, a lone pair hung up as the sign
@@ -4423,8 +4566,15 @@ function theka(g, l, ctx) {
           w = 0.6 - k * 1.04,
           u = -0.96 + c * 0.32,
           t = r() < 0.45 ? [0.42, 0.19, 0.06] : pick(SILK);
-        for (const s of [-0.058, 0.058])
-          S.bx(u + s - 0.04, u + s + 0.04, y, y + 0.05, w - 0.2, w, mul(t, 0.7), 'bk', t);
+        // a chappal: a sole that is round at both ends, and a strap across
+        for (const s of [-0.058, 0.058]) {
+          const o = (a, b, v = 0.012) => [u + s + a, y + v + (0.2 * b * 0.77) / 1.04, w - 0.2 * b],
+            x = Math.sign(s) * 0.008;
+          S.q(o(-0.022, 0), o(0.022, 0), o(0.04 + x, 0.28), o(-0.04 + x, 0.28), mul(t, 0.55));
+          S.q(o(-0.04 + x, 0.28), o(0.04 + x, 0.28), o(0.03, 1), o(-0.03, 1), mul(t, 0.55), mul(t, 0.4));
+          S.q(o(-0.044, 0.5), o(-0.044, 0.22), o(0, 0.22, 0.06), o(0, 0.5, 0.07), t);
+          S.q(o(0, 0.5, 0.07), o(0, 0.22, 0.06), o(0.044, 0.22), o(0.044, 0.5), t);
+        }
       }
   } else {
     // phone covers and sunglasses on a lit white panel
@@ -4476,9 +4626,10 @@ function hklane(g, l, ctx) {
         [s * W, -0.3, 0, 0.06],
         [s * W, H + 1, 0, 0.05],
       ],
-      7,
+      10,
       STEEL,
     );
+    F.lathe(s * W, 0, [[0.14, -0.3], [0.14, 0.1], [0.06, 0.2]], 10, CONC); // prettier-ignore
     postAt(F, ctx, s * W, 0, 0.2);
   }
   for (const [w, t] of [
@@ -4506,9 +4657,9 @@ function hklane(g, l, ctx) {
       w,
       0.05,
       c,
-      4,
-      1,
-      2,
+      5,
+      1.2,
+      3,
     );
   }
 }
@@ -4517,6 +4668,7 @@ function garware(g, l, ctx) {
   const p = range(l.p.length / 2, (i) => [l.p[i * 2], l.p[i * 2 + 1]]),
     ST = [0.3, 0.27, 0.23];
   let run = 0;
+  const Q = stone(frame(g, l, ctx), ctx).g;
   for (let i = 0; i + 1 < p.length; i++) {
     const [a, b] = [p[i], p[i + 1]],
       L = Math.hypot(b[0] - a[0], b[1] - a[1]),
@@ -4528,9 +4680,9 @@ function garware(g, l, ctx) {
         z = a[1] + (b[1] - a[1]) * ((k + 0.5) / n),
         y = ctx.y(x, z) + 0.15,
         h = L / n / 2;
-      g.box([x, y - 0.6, z], [h + 0.02, 0.98, 0.14], t, { tone: ST });
-      g.box([x, y + 0.42, z], [h + 0.02, 0.055, 0.2], t, { tone: mul(ST, 1.6) });
-      g.box([x - t[0] * h, y + 0.1, z - t[1] * h], [0.17, 0.62, 0.21], t, { tone: mul(ST, 1.25) });
+      Q.box([x, y - 0.6, z], [h + 0.02, 0.98, 0.14], t, { tone: ST }, 'b');
+      Q.box([x, y + 0.42, z], [h + 0.02, 0.055, 0.2], t, { tone: mul(ST, 1.6) }, '', 0.03);
+      Q.box([x - t[0] * h, y + 0.1, z - t[1] * h], [0.17, 0.62, 0.21], t, { tone: mul(ST, 1.25) }, 'b', 0.04);
       for (const v of [0.66, 0.86]) g.box([x, y + v, z], [h, 0.022, 0.022], t, { tone: STEEL });
       for (const u of [-0.5, 0, 0.5])
         g.box([x + t[0] * h * 2 * u, y + 0.68, z + t[1] * h * 2 * u], [0.022, 0.22, 0.022], t, { tone: STEEL });
@@ -4538,9 +4690,9 @@ function garware(g, l, ctx) {
   }
   const F = frame(g, l, ctx),
     G = lit(0.95, 0.6, 0.18);
-  F.bx(-1.75, 1.75, -0.5, 0.75, -0.32, 0.32, ST);
-  F.bx(-1.6, 1.6, 0.75, 2.2, -0.2, 0.2, mul(ST, 1.2));
-  F.bx(-1.75, 1.75, 2.2, 2.34, -0.3, 0.3, mul(ST, 1.6), '');
+  plinth(F, ctx, 'basalt', -1.72, 1.72, -0.5, 0.75, -0.29, 0.29, ST, 0.03);
+  slab(F, ctx, 'slabs', -1.6, 1.6, 0.75, 2.2, -0.2, 0.2, mul(ST, 1.2), 0.03);
+  slab(F, ctx, 'slabs', -1.75, 1.75, 2.2, 2.34, -0.3, 0.3, mul(ST, 1.6), 0.04, '');
   for (const [w, t] of [
     [0.2, 0],
     [-0.2, PI],
@@ -5633,28 +5785,23 @@ function karve(g, l, ctx) {
   for (let i = 0; i < 6; i++)
     F.bx(-PW, PW, TP - 0.72 + i * 0.12, TP - 0.615 + i * 0.12, -2.6, PF, mul(OCHRE, 0.8 + ctx.rnd() * 0.3), 'bkt');
   F.f(-PW, PW, TP - 0.72, TP, PF - 0.02, [0.6, 0.42, 0.12]);
-  F.bx(-PW - 0.04, PW + 0.04, TP - 0.01, TP + 0.04, -2.6, PF + 0.05, CAP, 'k');
+  F.sb(-PW - 0.04, PW + 0.04, TP - 0.03, TP + 0.04, -2.6, PF + 0.05, CAP, 0.03, '');
   for (let i = 0; i < 16; i++) {
     const u = lerp(-PW, PW, (i + 0.5) / 16);
     F.f(u - 0.03, u + 0.03, -0.3, TP - 0.74, PF - 0.05, OCHRE);
   }
   // plinth of polished black stone, in two tiers
-  const tier = (a, b, v0, v1) => {
-    for (let k = 0; k < 4; k++) {
-      const f = F.at(0, 0, 0, (k * PI) / 2);
-      f.q([-a, v0, a], [a, v0, a], [b, v1, b], [-b, v1, b], mul(GR, 1.8), mul(GR, 1.1));
-    }
-    F.q([-b, v1, b], [b, v1, b], [b, v1, -b], [-b, v1, -b], mul(GR, 2.2));
-  };
-  tier(1.02, 0.84, TP + 0.04, TP + 0.68);
-  tier(0.87, 0.8, TP + 0.68, TP + 0.99);
+  const G = stone(F, ctx, 'granite');
+  G.loft([[TP + 0.04, 1.02, 1.02, 0.05], [TP + 0.68, 0.84, 0.84, 0.04]], mul(GR, 1.5), 2); // prettier-ignore
+  G.loft([[TP + 0.66, 0.84, 0.84, 0.04], [TP + 0.68, 0.87, 0.87, 0.05], [TP + 0.72, 0.866, 0.866, 0.05]], mul(GR, 2.2), 2); // prettier-ignore
+  G.loft([[TP + 0.72, 0.866, 0.866, 0.05], [TP + 0.93, 0.812, 0.812, 0.05], [TP + 0.99, 0.77, 0.77, 0.05]], mul(GR, 1.5), 2, 't'); // prettier-ignore
   F.txt('kar1', 0, TP + 0.83, 0.862, 0.145, gold, { fit: 1.36 });
   F.txt('kar2', -0.42, TP + 0.725, 0.872, 0.08, gold, { fit: 0.62 });
   F.txt('kar3', 0.42, TP + 0.725, 0.872, 0.08, gold, { fit: 0.62 });
   // the figure on its slab, 2.8 m tall; glasses, buttons and stick
   const S = 1.55,
     B = F.at(0, TP + 0.99, 0);
-  B.bx(-0.45, 0.45, 0, 0.12, -0.38, 0.42, mul(COPPER, 0.75), 'b', COPPER);
+  B.sb(-0.45, 0.45, 0, 0.12, -0.38, 0.42, COPPER, 0.03);
   const f = B.at(0, 0.12, 0),
     M = (karveCache ??= unpackFigure(KARVE, S)),
     k = (p) => p.map((v) => v * S);
@@ -5712,7 +5859,7 @@ function karve(g, l, ctx) {
           ],
           0.032,
           BLACK,
-          4,
+          7,
         );
       for (const q of [0, 0.5, 1])
         pipe(
@@ -5723,7 +5870,7 @@ function karve(g, l, ctx) {
           ],
           0.032,
           BLACK,
-          4,
+          7,
         );
     }
     F.rail(u0 + 0.05, u1 - 0.05, 0.02, 0.92, z1 + 0.14, BLACK, 0.24, 0.03, 0.05);
@@ -5994,11 +6141,20 @@ function stationPlain(g, l, ctx) {
   // floor of the concourse, seen from the road below: cream beams, tubes between them
   F.bx(-X + 1, X - 1, -6.75, -6.1, -10.6, 10.6, CRM, 'bt');
   F.q([-X + 1, -6.75, -10.6], [X - 1, -6.75, -10.6], [X - 1, -6.75, 10.6], [-X + 1, -6.75, 10.6], [0.2, 0.18, 0.15]);
-  const beam = (u) => F.bx(u - 0.8, u + 0.8, -7.5, -6.7, -10.2, 10.2, CRM, 't'),
+  const low = F.o[1] + ground(F, ctx, 0, 0),
+    beam = (u) => stone(F, ctx, 'concrete', low).loft([[-7.5, 0.72, 9.7, 0.1, u], [-7.15, 0.8, 10.2, 0.1, u], [-6.7, 0.8, 10.2, 0.1, u]], CAST, 2, 'b'), // prettier-ignore
     leg = (u, w, a, b) => {
-      const gy = ground(F, ctx, u, w); // the building is level, the street is not
-      F.bx(u - a, u + a, gy - 1.5, -7.4, w - b, w + b, CRM, 'tb');
-      F.bx(u - a - 0.04, u + a + 0.04, gy - 1.5, gy + 1.5, w - b - 0.04, w + b + 0.04, BLACK, 'tb');
+      const gy = ground(F, ctx, u, w), // the building is level, the street is not
+        f = F.at(u, gy, w);
+      if (w) {
+        squarePier(f, ctx, a, b, -7.4 - gy, 0.2, 0.2);
+        rings(f, a, b, -0.3, 0.6, [BLACK, BLACK, HAZARD], 0.2);
+      } else {
+        // in the middle of the street like the pillars of the track, some of which come down right beside them
+        const h = -7.4 - gy;
+        stone(f, ctx).loft([[-1.5, a, b, a], [h - 0.8, a, b, a], [h - 0.3, a * 1.1, b * 1.1, a * 1.1], [h, a * 1.3, b * 1.3, a * 1.3]], CAST, 4); // prettier-ignore
+        striped(f, a + 0.02, 0.12, 1.3, 16);
+      }
       postAt(F, ctx, u, w, 1.15, 'pier');
     };
   for (let u = -52.5; u <= 53; u += 15)
@@ -6023,25 +6179,20 @@ function metrogate(g, l, ctx) {
     W = [0.62, 0.62, 0.6],
     MAG = lit(0.62, 0.02, 0.34);
   // two steps, floor, stone posts in courses
-  F.bx(-X, X, -1, 0.16, -1.5, 0.75, mul(G, 1.5), 'kb');
-  F.bx(-X, X, 0.16, 0.32, -1.5, 0.35, mul(G, 1.5), 'kb');
+  slab(F, ctx, 'slabs', -X, X, -1, 0.16, -1.5, 0.75, mul(G, 1.5), 0.025);
+  slab(F, ctx, 'slabs', -X, X, 0.16, 0.32, -1.5, 0.35, mul(G, 1.5), 0.025);
   F.f(-X, X, 0.03, 0.13, 0.76, BLACK);
   F.f(-X, X, 0.19, 0.29, 0.36, BLACK);
   F.q([-I, 0.33, 0], [I, 0.33, 0], [I, 0.33, -3], [-I, 0.33, -3], mul(G, 1.7));
   for (const s of [-1, 1])
-    for (let i = 0; i < 6; i++) {
-      const a = s > 0 ? I : -X;
-      F.bx(
-        a,
-        a + P,
-        0.3 + (i * (H - 0.3)) / 6,
-        0.3 + ((i + 1) * (H - 0.3)) / 6,
-        -1.5,
-        0,
-        mul(G, 0.82 + ctx.rnd() * 0.4),
-        'kbt',
-      );
-    }
+    stone(F.at(s * (X - P / 2), 0, -0.75), ctx, 'slabs').loft(
+      [
+        [0.3, P / 2, 0.75, 0.06],
+        [H, P / 2, 0.75, 0.06],
+      ],
+      G,
+      2,
+    );
   // brackets: three hollow scallops from the post out to the lintel
   for (const s of [-1, 1]) {
     const e = [
@@ -6738,16 +6889,17 @@ function flyover(g, l, ctx) {
         m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
         x = P[i][0] - ((b[1] - a[1]) / m) * H * s,
         z = P[i][1] + ((b[0] - a[0]) / m) * H * s;
-      return { x, z, y: ctx.y(x, z) - 0.1, top: l.top[i] + tilt[i] * H * s - 0.3 };
+      return { x, z, y: ctx.y(x, z) - 0.1, top: l.top[i] + tilt[i] * H * s - 0.35 };
     },
     // a piece of wall between two points of the line, seen from outside
+    raw = stone(W, ctx, 'concrete', Math.min(ctx.y(P[0][0], P[0][1]), ctx.y(P[N][0], P[N][1]))),
     piece = (i, s, lo, hi, t, t2, out = 0) => {
       const [a, b] = s > 0 ? [edge(i, s), edge(i + 1, s)] : [edge(i + 1, s), edge(i, s)],
         m = Math.hypot(b.x - a.x, b.z - a.z) || 1,
         ox = (-(b.z - a.z) / m) * out,
         oz = ((b.x - a.x) / m) * out,
         q = (e, v) => [e.x + ox, v(e), e.z + oz];
-      W.q(q(a, lo), q(b, lo), q(b, hi), q(a, hi), t, t2);
+      (out > 0 ? W : raw).q(q(a, lo), q(b, lo), q(b, hi), q(a, hi), t, t2);
     };
   for (const [a, b] of [
     [0, n0],
@@ -6757,7 +6909,7 @@ function flyover(g, l, ctx) {
       for (const s of [-1, 1]) {
         const k = i % 2 ? 0.9 : 1,
           up = (e) => Math.max(e.y, e.top);
-        piece(i, s, (e) => e.y, up, mul(C, 0.6 * k), mul(C, 0.95 * k));
+        piece(i, s, (e) => e.y, up, mul(CAST, 0.8 * k), mul(CAST, k), -0.01);
         piece(
           i,
           s,
@@ -6794,18 +6946,18 @@ function flyover(g, l, ctx) {
       f = new Fr(g, q.x, 0, q.z, Math.atan2(q.tz * s, q.tx * s), ctx.rnd);
     f.f(-H + 0.1, H - 0.1, ctx.y(q.x, q.z) - 0.2, topAt(q) - 0.4, 0, mul(C, 0.4), mul(C, 0.7));
   }
-  // its own pillars: two square ones with a beam across, on a striped foot
+  // its own pillars: two square ones with a beam across, and a striped foot
   for (const d of l.piers) {
     const q = A.at(d),
       y0 = ctx.y(q.x, q.z),
       f = new Fr(g, q.x, y0, q.z, Math.atan2(q.tz, q.tx), ctx.rnd),
       h = topAt(q) - y0 - D;
-    f.bx(-H + 0.25, H - 0.25, h - 1.15, h, -0.7, 0.7, mul(CONC, 0.9), '');
+    stone(f, ctx).loft([[h - 1.15, H - 0.75, 0.62, 0.1], [h - 0.75, H - 0.25, 0.7, 0.1], [h, H - 0.25, 0.7, 0.1]], CAST, 2, 'b'); // prettier-ignore
     for (const s of [-1, 1]) {
-      const u = s * (H - 1.5);
-      f.bx(u - 0.55, u + 0.55, -0.6, h - 1.15, -0.55, 0.55, mul(CONC, 0.62), 'tb', CONC);
-      for (let k = 0; k < 4; k++)
-        f.bx(u - 0.6, u + 0.6, k * 0.32 - 0.05, k * 0.32 + 0.27, -0.6, 0.6, k % 2 ? [0.62, 0.42, 0.03] : BLACK, 'b');
+      const u = s * (H - 1.5),
+        p = f.at(u, 0, 0);
+      squarePier(p, ctx, 0.55, 0.55, h - 1.14, 0.1);
+      rings(p, 0.55, 0.55, 0, 0.3, [BLACK, HAZARD, BLACK, HAZARD]);
       const c = f.P(u, 0, 0);
       ctx.collide.post(c[0], c[2], 0.75, 'pier');
     }
@@ -6823,28 +6975,9 @@ function flyover(g, l, ctx) {
       R = H - 1.2,
       // a slim beam, so that 5 m stay free over the street on either side, and a deep head only on the pillar itself
       a = Math.max(0.05, Math.min(0.7, f.o[1] - ctx.y(x, z) - 5.3)),
-      out = [
-        [-R, -a],
-        [R, -a],
-        [R, 0],
-        [-R, 0],
-      ].map(([u, v]) => [off + u, v]),
-      head = [
-        [-1.1, -2.1],
-        [1.1, -2.1],
-        [1.5, -a],
-        [-1.5, -a],
-      ];
-    for (const w of [1.05, -1.05]) {
-      const b = f.at(0, 0, 0, w > 0 ? 0 : PI);
-      for (const p of [out, head]) b.poly(w > 0 ? p : p.map(([u, v]) => [-u, v]).reverse(), 1.05, C);
-    }
-    const under = (u0, v0, u1, v1) =>
-      f.q([u0, v0, 1.05], [u0, v0, -1.05], [u1, v1, -1.05], [u1, v1, 1.05], mul(C, 0.6));
-    under(off - R, -a, off + R, -a);
-    under(-1.1, -2.1, 1.1, -2.1);
-    under(1.1, -2.1, 1.5, -a);
-    under(-1.5, -a, -1.1, -2.1);
+      B = stone(f, ctx, 'concrete', ctx.y(x, z));
+    B.sb(off - R, off + R, -a, 0.02, -1.05, 1.05, CAST, 0.1, '');
+    B.loft([[-2.1, 1.045, 1.045, 1.045], [-(2.1 + a) / 2 - 0.1, 1.16, 1.045, 0.75], [-a, 1.5, 1.045, 0.3]], CAST); // prettier-ignore
     for (const s of [-1, 1]) f.bx(off + s * 3.2 - 0.75, off + s * 3.2 + 0.75, -0.08, 0.02, 1.5, 1.72, COOL, 't');
   }
   // lamps on the wall, left and right in turn: like those of the street, only shorter, because the metro hangs over the middle
@@ -7754,7 +7887,7 @@ function dashabhuja(g, l, ctx) {
     us = [-X, -2.35, 2.35, X],
     ws = [0, -3.2, -D];
   // plinth, marble floor, steps
-  F.bx(-X - 0.5, X + 0.5, -1.4, Y0, -12.2, 0.5, mul(MAROON, 1.2), 'b', MAROON);
+  plinth(F, ctx, 'painted', -X - 0.5, X + 0.5, -1.4, Y0, -12.2, 0.5, MAROON);
   F.q(
     [-X - 0.5, Y0 + 0.01, 0.5],
     [X + 0.5, Y0 + 0.01, 0.5],
@@ -8001,7 +8134,7 @@ function dashabhuja(g, l, ctx) {
   {
     const f = F.at(X + 1.7, gr(X + 1.7, 0.6), 0.6),
       W = [0.62, 0.58, 0.54];
-    f.bx(-0.85, 0.85, -0.3, 0.75, -0.8, 0.8, mul(MAROON, 1.3), 'b');
+    plinth(f, ctx, 'painted', -0.82, 0.82, -0.3, 0.75, -0.77, 0.77, mul(MAROON, 1.3), 0.03);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * PI,
         b = ((i + 1) / 6) * PI,
@@ -8568,8 +8701,8 @@ function prashala(g, l, ctx) {
   }
   for (const s of [-1, 1]) {
     const f = F.at(s * 2.75, gr(s * 2.75, G), G);
-    f.bx(-0.5, 0.5, -0.5, 2.25, -0.5, 0.5, RD, 'b');
-    f.bx(-0.6, 0.6, 2.25, 2.4, -0.6, 0.6, RD, '');
+    slab(f, ctx, 'painted', -0.5, 0.5, -0.5, 2.25, -0.5, 0.5, RD, 0.06);
+    slab(f, ctx, 'painted', -0.6, 0.6, 2.25, 2.4, -0.6, 0.6, RD, 0.05, '');
     f.lathe(
       0,
       0,
@@ -9175,8 +9308,8 @@ function gate(g, l, ctx) {
     armLamps(F, [-P * 0.6, 0, P * 0.6], v + H * 1.55, 0);
     if (l.shut) {
       for (const s of [-1, 1]) {
-        F.bx(s * W - 0.35, s * W + 0.35, -0.5, 2.1, -0.35, 0.35, mul(BASALT, 1.2), 'b', mul(BASALT, 1.7));
-        F.bx(s * W - 0.42, s * W + 0.42, 2.1, 2.25, -0.42, 0.42, TRIM, 'b');
+        slab(F, ctx, 'basalt', s * W - 0.35, s * W + 0.35, -0.5, 2.1, -0.35, 0.35, mul(BASALT, 1.4), 0.05);
+        slab(F, ctx, 'slabs', s * W - 0.42, s * W + 0.42, 2.1, 2.25, -0.42, 0.42, TRIM, 0.04, '');
         F.ball(s * W, 2.42, 0, 0.2, lit(2.6, 2.3, 1.7), 8);
       }
       leaves(F, ctx, W - 0.35, 1.75, [0.03, 0.035, 0.04]);
@@ -9200,10 +9333,10 @@ function gate(g, l, ctx) {
       top = v + rise(q);
     for (const s of [-1, 1]) {
       const a = s > 0 ? W : -W - 0.75;
-      F.bx(a, a + 0.75, -0.6, 0.7, -0.45, 0.42, mul(R, 1.1), 'b');
-      F.bx(a + 0.05, a + 0.7, 0.7, v + 0.35, -0.4, 0.37, mul(K, 0.75), 'b', K);
+      slab(F, ctx, 'painted', a, a + 0.75, -0.6, 0.7, -0.45, 0.42, mul(R, 1.1));
+      slab(F, ctx, 'painted', a + 0.05, a + 0.7, 0.7, v + 0.35, -0.4, 0.37, K);
       F.f(a + 0.22, a + 0.53, 1.0, v - 0.15, 0.38, R);
-      F.bx(a - 0.06, a + 0.81, v + 0.35, v + 0.52, -0.5, 0.48, R, '');
+      slab(F, ctx, 'painted', a - 0.06, a + 0.81, v + 0.35, v + 0.52, -0.5, 0.48, R, 0.05, '');
       F.lathe(
         a + 0.375,
         0,
@@ -9351,8 +9484,8 @@ function gate(g, l, ctx) {
     // an open ground of a society: stone pillars, a flat board from post to post, pipes that keep the scooters out
     const v = l.v ?? 2.9;
     for (const s of [-1, 1]) {
-      F.bx(s * W - 0.3, s * W + 0.3, -0.5, 1.9, -0.3, 0.3, mul(K, 0.8), 'b', K);
-      F.bx(s * W - 0.36, s * W + 0.36, 1.9, 2.02, -0.36, 0.36, R, '');
+      slab(F, ctx, 'painted', s * W - 0.3, s * W + 0.3, -0.5, 1.9, -0.3, 0.3, K, 0.05);
+      slab(F, ctx, 'painted', s * W - 0.36, s * W + 0.36, 1.9, 2.02, -0.36, 0.36, R, 0.04, '');
       F.bx(s * W - 0.05, s * W + 0.05, 2.02, v + 1.05, -0.05, 0.05, STEEL, 'b');
       postAt(F, ctx, s * W, 0, 0.4);
     }
@@ -9387,8 +9520,8 @@ function gate(g, l, ctx) {
   // clinic of the corporation: white wall with a blue band, a flat slab over the way in, the plus lit up
   const v = l.v ?? 2.9;
   for (const s of [-1, 1]) {
-    F.bx(s * W - 0.28, s * W + 0.28, -0.5, v, -0.35, 0.35, mul(K, 0.8), 'b', K);
-    F.bx(s * W - 0.3, s * W + 0.3, 0.7, 1.15, -0.37, 0.37, R, 'tb');
+    slab(F, ctx, 'painted', s * W - 0.28, s * W + 0.28, -0.5, v, -0.35, 0.35, K, 0.05);
+    F.sb(s * W - 0.3, s * W + 0.3, 0.7, 1.15, -0.37, 0.37, R, 0.05);
     postAt(F, ctx, s * W, 0, 0.42);
   }
   F.bx(-W - 0.7, W + 0.7, v, v + 0.16, -0.7, 0.9, mul(K, 1.1), '');
@@ -9449,9 +9582,9 @@ function savarkar(g, l, ctx) {
   const Y = 0.62;
   // two black pillars with their caps, the wall behind them
   for (const s of [-1, 1]) {
-    F.bx(s * 2.7 - 0.24, s * 2.7 + 0.24, Y, T - 0.35, 3.1, 3.58, GRAN, 'bt', mul(GRAN, 1.6));
-    F.bx(s * 2.7 - 0.32, s * 2.7 + 0.32, Y, Y + 0.25, 3.02, 3.66, mul(GRAN, 2), 'b');
-    F.bx(s * 2.7 - 0.42, s * 2.7 + 0.42, T - 0.35, T - 0.2, 2.9, 3.76, mul(GRAN, 2.4), '');
+    slab(F, ctx, 'granite', s * 2.7 - 0.24, s * 2.7 + 0.24, Y, T - 0.35, 3.1, 3.58, GRAN, 0.03);
+    plinth(F, ctx, 'granite', s * 2.7 - 0.3, s * 2.7 + 0.3, Y, Y + 0.25, 3.04, 3.64, mul(GRAN, 2), 0.02);
+    slab(F, ctx, 'granite', s * 2.7 - 0.42, s * 2.7 + 0.42, T - 0.35, T - 0.2, 2.9, 3.76, mul(GRAN, 2.4), 0.05, '');
     F.bx(s * 2.7 - 0.3, s * 2.7 + 0.3, T - 0.2, T, 3.02, 3.66, GRAN, 'bt');
     postAt(F, ctx, s * 2.7, 3.34, 0.35);
     // the slabs beside the relief, his words in gold
@@ -10158,7 +10291,7 @@ function mandir(g, l, ctx) {
     R = l.trim ?? (jain ? [0.62, 0.55, 0.42] : [0.55, 0.08, 0.03]),
     inner = lit(2.1, 1.35, 0.6),
     n = jain ? 3 : 1;
-  F.bx(-X - 0.4, X + 0.4, -1.2, Y, -D - 0.3, 0.7, mul(K, 0.55), 'b', mul(K, 0.8));
+  plinth(F, ctx, 'painted', -X - 0.4, X + 0.4, -1.2, Y, -D - 0.3, 0.7, mul(K, 0.8));
   F.steps(-(jain ? 1.7 : 1), jain ? 1.7 : 1, -0.5, Y, 0.7, jain ? 2.1 : 1.3, jain ? 5 : 3, mul(K, 0.75));
   const f0 = Y,
     m = (X * 2) / n,
@@ -10532,62 +10665,55 @@ function shivaji(g, l, ctx) {
     };
   for (let i = 0; i < N; i++) {
     const [a, b, c, d] = [oval(i + 1), oval(i), oval(i + 1, HL - 0.26, HW - 0.26), oval(i, HL - 0.26, HW - 0.26)],
-      at = (p, v) => [p[0], v, p[1]],
-      k = 0.8 + ctx.rnd() * 0.3;
-    F.q(at(b, -0.4), at(a, -0.4), at(a, WH - 0.08), at(b, WH - 0.08), mul(STONE, 0.6 * k), mul(STONE, k));
-    F.q(at(b, WH - 0.08), at(a, WH - 0.08), at(a, WH), at(b, WH), CAPST);
-    F.q(at(b, WH), at(a, WH), at(c, WH), at(d, WH), CAPST);
-    F.q(at(c, WH - 0.12), at(d, WH - 0.12), at(d, WH), at(c, WH), CAPST);
+      at = (p, v) => [p[0], v, p[1]];
     F.tri(at(d, WH - 0.12), at(c, WH - 0.12), [0, WH - 0.12, 0], SOIL);
     wallOf(F, ctx, ...a, ...b);
     const e = oval(i, HL - 0.13, HW - 0.13),
       f = oval(i + 1, HL - 0.13, HW - 0.13);
-    for (const v of [WH + 0.25, WH + 0.47]) pipe(F, [at(e, v), at(f, v)], 0.017, BLACK, 3);
-    pipe(F, [at(e, WH), at(e, WH + 0.55)], 0.024, BLACK, 4);
-    F.spark(e[0], WH + 0.6, e[1], 0.035, gold);
+    for (const v of [WH + 0.25, WH + 0.47]) pipe(F, [at(e, v), at(f, v)], 0.017, BLACK, 4);
+    pipe(F, [at(e, WH), at(e, WH + 0.55)], 0.024, BLACK, 6);
+    F.ball(e[0], WH + 0.6, e[1], 0.042, gold, 6, 1.2);
+  }
+  // its wall: rough black stone under a pale coping with round edges
+  {
+    const line = [];
+    for (let i = N, s = 0; i >= 0; i--) {
+      const [a, b, c] = [oval(i), oval(i - 1), oval(i + 1)],
+        [x, , z] = F.P(a[0], 0, a[1]),
+        L = Math.hypot(b[0] - c[0], b[1] - c[1]),
+        [u, w] = [(b[1] - c[1]) / L, (c[0] - b[0]) / L], // outwards
+        way = Math.sign(u * a[0] + w * a[1]) || 1,
+        [nx, nz] = [way * (F.U[0] * u + F.N[0] * w), way * (F.U[1] * u + F.N[1] * w)];
+      line.push({ x, z, nx, nz, mx: nx, mz: nz, s });
+      s += Math.hypot(b[0] - a[0], b[1] - a[1]);
+    }
+    const y = F.o[1];
+    stone(F, ctx, 'basalt').g.drawn(line, y, [[[-0.03, -0.4], [-0.03, WH - 0.09]]], { tone: STONE, laid: true }); // prettier-ignore
+    F.g.drawn(line, y, [[[-0.03, WH - 0.09], [0.02, WH - 0.09]], [[0.03, WH - 0.075], [0.03, WH - 0.03]], [[0, WH], [-0.26, WH]], [[-0.29, WH - 0.03], [-0.29, WH - 0.12]]], { tone: CAPST }); // prettier-ignore
   }
   // the plinth: steps, a body of stone courses that leans inwards, a cornice
-  const ring = (hu0, hw0, v0, hu1, hw1, v1, t, t2 = t) => {
-      const c = [
-        [-1, 1],
-        [1, 1],
-        [1, -1],
-        [-1, -1],
-      ];
-      for (let i = 0; i < 4; i++) {
-        const [a, b] = [c[i], c[(i + 1) % 4]];
-        F.q(
-          [a[0] * hu0, v0, a[1] * hw0],
-          [b[0] * hu0, v0, b[1] * hw0],
-          [b[0] * hu1, v1, b[1] * hw1],
-          [a[0] * hu1, v1, a[1] * hw1],
-          t,
-          t2,
-        );
-      }
-    },
-    flat = (hu, hw, v, t) => F.q([-hu, v, hw], [hu, v, hw], [hu, v, -hw], [-hu, v, -hw], t),
-    B0 = 1.18, // foot of the body
+  const B0 = 1.18, // foot of the body
     B1 = 3.55,
     hu = (v) => lerp(0.98, 0.86, (v - B0) / (B1 - B0)),
     hw = (v) => hu(v) + 1.02;
-  for (const [a, b, v0, v1] of [
-    [1.42, 2.46, 0.2, 0.62],
-    [1.26, 2.3, 0.62, 0.86],
-  ]) {
-    ring(a, b, v0, a, b, v1, mul(STONE, 0.6), STONE);
-    flat(a, b, v1, CAPST);
-  }
-  ring(1.14, 2.18, 0.86, hu(B0), hw(B0), B0, CAPST, mul(STONE, 0.9));
-  for (let i = 0; i < 6; i++) {
-    const [v0, v1] = [lerp(B0, B1, i / 6), lerp(B0, B1, (i + 1) / 6)];
-    ring(hu(v0), hw(v0), v0, hu(v1), hw(v1), v1, mul(STONE, 0.72 + (i % 2) * 0.08), mul(STONE, 1.02 + (i % 2) * 0.1));
-  }
-  ring(hu(B1), hw(B1), B1, 1.08, 2.1, B1 + 0.2, mul(CAPST, 0.7), CAPST);
-  ring(1.08, 2.1, B1 + 0.2, 1.08, 2.1, B1 + 0.33, CAPST);
-  ring(1.08, 2.1, B1 + 0.33, 0.8, 1.86, B1 + 0.45, mul(CAPST, 1.15));
-  ring(0.8, 1.86, B1 + 0.45, 0.76, 1.82, TP, STONE, CAPST);
-  flat(0.76, 1.82, TP, STONE);
+  slab(F, ctx, 'slabs', -1.42, 1.42, 0.2, 0.62, -2.46, 2.46, CAPST);
+  slab(F, ctx, 'slabs', -1.26, 1.26, 0.62, 0.86, -2.3, 2.3, CAPST);
+  const Q = stone(F, ctx, 'basalt'),
+    C = stone(F, ctx, 'slabs'),
+    row = (v, k, r = 0.07) => [v, hu(v) + k, hw(v) + k, r];
+  C.loft([row(0.86, 0.13, 0.1), row(0.95, 0.13, 0.1), row(1.03, 0.08, 0.08), row(B0, 0)], CAPST, 3);
+  Q.loft([row(B0, 0), row(B1, 0)], STONE, 3);
+  C.loft([row(B1, 0), row(B1 + 0.07, 0.04), row(B1 + 0.15, 0.14, 0.1), row(B1 + 0.2, 0.22, 0.12)], CAPST, 3);
+  C.loft([row(B1 + 0.2, 0.22, 0.12), row(B1 + 0.32, 0.23, 0.12), row(B1 + 0.36, 0.21, 0.12), row(B1 + 0.45, -0.03)], CAPST, 3); // prettier-ignore
+  Q.loft(
+    [
+      [B1 + 0.45, 0.8, 1.86, 0.07],
+      [TP, 0.76, 1.82, 0.07],
+    ],
+    CAPST,
+    3,
+    't',
+  );
   // his name on both long sides and behind, in gold on black stone, framed in bronze
   const lean = 0.12 / (B1 - B0),
     plate = (turn, off, half, name) => {
@@ -10798,7 +10924,7 @@ function shivaji(g, l, ctx) {
     [1.2, -5.6],
   ]) {
     const f = F.at(u, WH, w, w > 0 ? PI + u * 0.15 : -u * 0.15);
-    f.bx(-0.2, 0.2, 0.12, 0.4, -0.12, 0.08, BLACK, '');
+    f.sb(-0.2, 0.2, 0.12, 0.4, -0.12, 0.08, BLACK, 0.05, '');
     f.q([-0.17, 0.14, 0.1], [0.17, 0.14, 0.1], [0.17, 0.4, 0.02], [-0.17, 0.4, 0.02], lit(13, 9.5, 5.6));
     pipe(
       f,
@@ -11301,12 +11427,12 @@ function beams({ g, l, L, ctx, A, H, run, side, spotAt, stop, topAt, LEN }) {
       // a round pillar, at night in coloured light from its foot
       round = (u, r, top) => {
         const v = rows.map((k) => (k > 0.6 ? 0.6 + ((k - 0.6) * (top - 0.6)) / (h - 0.6) : k));
-        f.lathe(
+        (glow ? f : stone(f, ctx)).lathe(
           u,
           0,
           v.map((k) => [r, k]),
-          12,
-          glow ? [0.9, 0.62, 0.36, 0.2].map((k) => wash(glow, k)) : [0.5, 0.62, 0.8, 0.95].map((k) => mul(C, k)),
+          16,
+          glow ? [0.9, 0.62, 0.36, 0.2].map((k) => wash(glow, k)) : CAST,
         );
         const p = f.P(u, 0, 0);
         ctx.collide.post(p[0], p[2], r + 0.15, 'pier');
@@ -11315,35 +11441,29 @@ function beams({ g, l, L, ctx, A, H, run, side, spotAt, stop, topAt, LEN }) {
       const r = 0.72 + H * 0.045,
         e = H - 0.95,
         foot = h - 1.75,
-        head = [
-          [-r, foot],
-          [r, foot],
-          [e, h - 0.5],
-          [e, h],
-          [-e, h],
-          [-e, h - 0.5],
-        ],
-        t = mul(C, 0.85);
+        widen = [0, 0.4, 0.72, 1].map((k) => [lerp(foot, h - 0.5, k), lerp(r, e, k ** 1.5), lerp(r, 0.8, k), lerp(r, 0.25, k)]); // prettier-ignore
       round(0, r, foot);
-      for (const w of [0.85, -0.85]) f.at(0, 0, 0, w > 0 ? 0 : PI).poly(head, 0.85, t);
-      for (const [a, b, k] of [
-        [head[5], head[0], 0.55],
-        [head[0], head[1], 0.4],
-        [head[1], head[2], 0.55],
-        [head[2], head[3], 0.9],
-        [head[4], head[5], 0.9],
-      ])
-        f.q([...a, 0.85], [...a, -0.85], [...b, -0.85], [...b, 0.85], glow ? wash(glow, k * 0.3) : mul(C, k));
+      if (glow)
+        f.loft(widen, [0.2, 0.17, 0.13, 0.08].map((k) => wash(glow, k)), 4); // prettier-ignore
+      else stone(f, ctx).loft(widen, CAST, 4);
+      stone(f, ctx).loft([[h - 0.5, e, 0.85, 0.3], [h, e, 0.85, 0.3]], CAST, 4, 'b'); // prettier-ignore
     } else if (L.stand === 'pair')
       for (const u of [-H * 0.45, H * 0.45]) {
         round(u, 0.95, h - 0.9);
-        f.bx(u - 1.9, u + 1.9, h - 0.9, h, -0.95, 0.95, mul(C, 0.85), '');
+        stone(f, ctx).loft([[h - 0.9, 1.3, 0.95, 0.12, u], [h - 0.55, 1.9, 0.95, 0.12, u], [h, 1.9, 0.95, 0.12, u]], CAST, 2, 'b'); // prettier-ignore
       }
     else if (L.stand === 'row') {
       for (const u of [-H * 0.62, 0, H * 0.62]) round(u, 0.62, h - 0.85);
-      f.bx(-H + 0.8, H - 0.8, h - 0.85, h, -0.65, 0.65, mul(C, 0.85), '');
+      stone(f, ctx).loft([[h - 0.85, H - 1.3, 0.6, 0.1], [h - 0.55, H - 0.8, 0.65, 0.1], [h, H - 0.8, 0.65, 0.1]], CAST, 2, 'b'); // prettier-ignore
     } else {
-      f.bx(-H + 0.35, H - 0.35, -1.6, h, -0.3, 0.3, mul(C, 0.55), 'tb', mul(C, 0.85));
+      stone(f, ctx).loft(
+        [
+          [-1.6, H - 0.35, 0.3, 0.29],
+          [h, H - 0.35, 0.3, 0.29],
+        ],
+        CAST,
+        3,
+      );
       for (const s of [-1, 1]) stop([d + s * 0.35, -H + 0.35], [d + s * 0.35, H - 0.35]);
     }
   });
@@ -11854,8 +11974,8 @@ function tanpura(g, l, ctx) {
       f = new Fr(g, e.x, y, e.z, Math.atan2(e.tz, e.tx), ctx.rnd),
       h = topAt(e) - y - 0.95;
     if (h < 0.8) continue;
-    f.bx(-1.9, 1.9, h - 0.55, h, -0.55, 0.55, mul(CON, 0.8), '');
-    new Fr(E, e.x, y, e.z, Math.atan2(e.tz, e.tx), ctx.rnd).lathe(0, 0, [[0.7, -1.6], [0.7, 0.8], [0.66, h - 0.55]], 12, [play(1.15, 0, from(d)), play(0.55, 0, from(d))]); // prettier-ignore
+    stone(f, ctx).loft([[h - 0.55, 1.3, 0.55, 0.1], [h - 0.3, 1.9, 0.55, 0.1], [h, 1.9, 0.55, 0.1]], CAST, 2, 'b'); // prettier-ignore
+    new Fr(E, e.x, y, e.z, Math.atan2(e.tz, e.tx), ctx.rnd).lathe(0, 0, [[0.7, -1.6], [0.7, 0.8], [0.66, h - 0.55]], 16, [play(1.15, 0, from(d)), play(0.55, 0, from(d))]); // prettier-ignore
     ctx.collide.post(e.x, e.z, 0.9, 'pier');
   }
   for (let i = 0; i < n; i++)

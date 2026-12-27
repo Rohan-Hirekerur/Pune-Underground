@@ -7,6 +7,7 @@ import { GIVES } from '../give.js';
 import { lives } from '../folk.js';
 import { waterLevel } from './grid.js';
 import { paving, pave, placed, Paving, CONCRETE, TURNS, DECK } from './paving.js';
+import { MAKE, MAKES, along, bays, bend, ledge, lined, parapet, plain } from './facade.js';
 export const KERB = 0.15,
   GLOW = 64,
   FL = 3.2,
@@ -153,6 +154,12 @@ export const pack = (mat, g, extra = {}) => ({
   ...extra,
 });
 
+const TINS = [
+  [0.5, 0.36, 0.04],
+  [0.05, 0.12, 0.34],
+  [0.34, 0.33, 0.31],
+  [0.32, 0.05, 0.03],
+];
 const BULBS = [
   [9, 5.4, 1.8],
   [9, 5.4, 1.8],
@@ -187,6 +194,13 @@ const strings = (map) =>
     }
     return out;
   })());
+// is a point inside an outline of x and z in turn?
+const inside = (p, x, z) => {
+  let is = false;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2)
+    if (p[i + 1] > z !== p[j + 1] > z && x < ((p[j] - p[i]) * (z - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) is = !is;
+  return is;
+};
 export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => false) {
   const out = [],
     props = [],
@@ -449,6 +463,15 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
     }
   }; // a thin upright, three sides
 
+  // a round lamp on a gate, or a bulb
+  const orb = (x, h, z, r, tone, sides = 8) =>
+    S.tube([[-1, 0.3], [-0.6, 0.8], [0, 1], [0.6, 0.8], [0.98, 0.2]].map(([a, k]) => [x, h + a * r, z, r * k]), sides, { tone }); // prettier-ignore
+  // the coping of a wall from a to b, with round edges. half: half its width, tall: how high
+  const coping = (ax, az, bx, bz, h, half, tall, ex) => {
+    const L = bend([ax, az, bx, bz], 0, 1, false),
+      e = Math.min(0.03, tall / 2);
+    wall.drawn(L.line, h, [[[half, 0], [half, tall - e]], [[half - e, tall], [e - half, tall]], [[-half, tall - e], [-half, 0]]], ex); // prettier-ignore
+  };
   // the soft dark patch under anything that stands on the ground
   const under = (x, z, h, l, w, lift) => {
     const c = Math.cos(h),
@@ -477,36 +500,39 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
       yb = y(bx, bz),
       w = 0.2,
       tone = { tone: c === 0 ? [0.27, 0.26, 0.24] : c === 1 ? [0.62, 0.33, 0.015] : [0.03, 0.03, 0.03] };
-    const P = (x, z, h) => [x, h, z];
-    D.quad(
-      P(bx, bz, yb - 0.03),
-      P(ax, az, ya - 0.03),
-      P(ax, az, ya + KERB + 0.012),
-      P(bx, bz, yb + KERB + 0.012),
-      U4,
-      tone,
-      [-nx, 0, -nz],
-    );
-    D.quad(
-      P(bx, bz, yb + KERB + 0.012),
-      P(ax, az, ya + KERB + 0.012),
-      P(ax + nx * w, az + nz * w, ya + KERB + 0.012),
-      P(bx + nx * w, bz + nz * w, yb + KERB + 0.012),
-      U4,
-      tone,
-      [0, 1, 0],
-    );
+    const P = (x, z, h) => [x, h, z],
+      top = KERB + 0.012,
+      i0 = D.n;
+    D.quad(P(bx, bz, yb - 0.03), P(ax, az, ya - 0.03), P(ax, az, ya + top), P(bx, bz, yb + top), U4, tone, [-nx, 0, -nz]); // prettier-ignore
+    D.quad(P(bx, bz, yb + top), P(ax, az, ya + top), P(ax + nx * w, az + nz * w, ya + top), P(bx + nx * w, bz + nz * w, yb + top), U4, tone, [0, 1, 0]); // prettier-ignore
+    // its edge is worn round: only the light says so, because there are a thousand of these stones in every square
+    for (const k of [2, 3, 4, 5]) D.nor.splice((i0 + k) * 3, 3, -nx * 0.707, 0.707, -nz * 0.707);
   }
 
   // --- buildings
-  for (const b of t.b ?? []) building(b);
+  for (const b of t.b ?? []) {
+    const back = setBack(b);
+    building(back ? { ...b, lv: b.lv - 1, terrace: true } : b);
+    if (back) building({ ...b, p: back, y: b.y + (b.lv - 1) * FL, lv: 1, o: 0, f: undefined, above: true });
+  }
+  // the top floor of some houses stands back behind a terrace: its outline
+  function setBack(b) {
+    if (b.lv < 3 || b.p.length !== 8 || (b.k && LANDMARKS[b.k]) || Math.min(...b.d) > 45) return null;
+    const luck = rng(b.id * 17 + 3),
+      least = Math.min(...[0, 1, 2, 3].map((i) => Math.hypot(b.p[(i * 2 + 2) % 8] - b.p[i * 2], b.p[(i * 2 + 3) % 8] - b.p[i * 2 + 1]))), // prettier-ignore
+      deep = 1.9 + luck() * 1.1;
+    if (luck() > 0.36 || least < deep * 2 + 4) return null;
+    return bend(b.p)
+      .line.filter((q) => q.hard)
+      .flatMap((q) => [q.x - q.mx * deep, q.z - q.mz * deep]);
+  }
   function building(b) {
     const r = rng(b.id + 7),
       n = b.p.length / 2,
       near = Math.min(...b.d),
       H = b.lv * FL + 0.35,
       y0 = b.y - 0.5 - (b.o ?? 0);
-    if (near < 90)
+    if (near < 90 && !b.above)
       for (let i = 0; i < n; i++) {
         const j = (i + 1) % n;
         seg(b.p[i * 2], b.p[i * 2 + 1], b.p[j * 2], b.p[j * 2 + 1], 'building');
@@ -516,7 +542,7 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
       tone = TONES[Math.floor(r() * TONES.length)],
       seed = r(),
       glassy = b.lv >= 4 && main && r() < 0.35,
-      wada = !glassy && b.lv <= 3 && r() < 0.16,
+      wada = !glassy && b.lv <= 3 && r() < 0.16 && !b.above && !b.terrace,
       style = glassy ? 1 : wada ? 2 : 0,
       lit = (main ? 0.4 + r() * 0.25 : 0.26 + r() * 0.3) * WINDOWS[Math.min(2, ...(b.f ?? []).map((f) => f[6]))],
       info = [seed, b.lv / 32, style / 2, lit],
@@ -525,16 +551,66 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
       if (!shops.has(f[0])) shops.set(f[0], []);
       shops.get(f[0]).push(f);
     });
-    const W2 = wada ? [0.62, 0.52, 0.36] : tone;
-    let u = 0;
-    const acs = [];
+    const W2 = wada ? [0.62, 0.52, 0.36] : tone,
+      dark = mul(W2, 0.6),
+      acs = [],
+      // --- the shape of the house (facade.js): how it is made, its line with rounded corners, and what sticks out of it. Its own chance, so that everything chosen below stays as it was
+      luck = rng(b.id * 31 + 11),
+      made = glassy ? 'glass' : wada ? 'wada' : MAKES[Math.floor(luck() * MAKES.length)],
+      make = MAKE[made],
+      close = near <= 70,
+      // over shops the corners are rounded only from the first floor up: below stand the pillars of the shops
+      foot = -0.5 - (b.o ?? 0), // o: how far the ground falls away behind the shopfront
+      low = shops.size ? 4.05 : foot,
+      shape = bend(b.p, close ? make.round : 0, make.steps),
+      edging = { info: [seed, 0, 0.5, 0], tone: W2 }, // for walls.js: the edge of a roof or a balcony
+      bare = { info: [seed, b.lv / 32 + 0.5, style / 2, lit], tone: W2 }, // no windows, says the half: no house has 16 floors
+      wB = glassy ? 2.3 : wada ? 1.9 : 3.1, // as in walls.js
+      wide = (i) => {
+        const j = (i + 1) % n;
+        return Math.hypot(b.p[j * 2] - b.p[i * 2], b.p[j * 2 + 1] - b.p[i * 2 + 1]);
+      },
+      faces = (i) => close && (b.d[i] <= 45 || shops.has(i)), // looks at a street that is near
+      // seen from the street all the same: round the corner from such a wall, with no other house right beside it
+      flanks = Array.from({ length: n }, (_, i) => {
+        if (faces(i) || !close || !(faces((i + 1) % n) || faces((i + n - 1) % n)) || wide(i) < 2.6) return false;
+        const j = (i + 1) % n,
+          L = wide(i),
+          x = (b.p[i * 2] + b.p[j * 2]) / 2 + ((b.p[j * 2 + 1] - b.p[i * 2 + 1]) / L) * 1.8,
+          z = (b.p[i * 2 + 1] + b.p[j * 2 + 1]) / 2 - ((b.p[j * 2] - b.p[i * 2]) / L) * 1.8;
+        return !t.b.some((o) => o !== b && inside(o.p, x, z));
+      }),
+      sides = (i) => faces(i) || flanks[i],
+      railed = close && made !== 'deco' && b.lv > 1 && luck() < 0.22, // a railing instead of a wall round the roof
+      rim = made === 'deco' ? 0.95 : railed ? 0.32 : 0.77,
+      tiled = n === 4 && b.lv <= 3 && !b.f && (wada || luck() < 0.5); // a roof of tiles, which has no wall round it
+    if (close) {
+      if (shape.cut.some(Boolean))
+        wall.drawn(shape.line, b.y, [[[0, low], [0, H]]], bare, (k) => shape.line[k].side < 0, true); // prettier-ignore
+      if (!tiled) {
+        along(wall, shape, b.y, made === 'deco' ? lined(H, rim) : parapet(H, rim), edging, sides);
+        along(wall, shape, b.y, plain(H, rim), edging, (i) => !sides(i)); // the back, which nobody sees from a street
+      }
+      if (railed && !tiled)
+        for (const h of [0.72, 1.05]) {
+          const l = shape.line.filter((q) => !q.hard);
+          F.tube(
+            [...l, l[0]].map((q) => [q.x, b.y + H + h, q.z, 0.022]),
+            3,
+            { tone: STEEL },
+          );
+        }
+      // ledges round every floor. Over shops the first one would cut across the name boards, and beside them its end would stick out of their pillar
+      for (let f = 1; f < b.lv; f++)
+        along(D, shape, b.y, ledge(make.ledge[0], f * FL + 0.35 - make.ledge[1], f * FL + 0.35), { tone: dark }, (i) => sides(i) && wide(i) > 2.6 && (f > 1 || ![i, i + 1, i + n - 1].some((k) => shops.has(k % n)))); // prettier-ignore
+    } else if (!tiled) along(wall, shape, b.y, plain(H, 0.75), edging, (i) => b.d[i] < 70);
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n,
         ax = b.p[i * 2],
         az = b.p[i * 2 + 1],
         bx = b.p[j * 2],
         bz = b.p[j * 2 + 1],
-        L = Math.hypot(bx - ax, bz - az),
+        L = wide(i),
         nx = (bz - az) / L,
         nz = -(bx - ax) / L,
         tx = -(bx - ax) / L,
@@ -542,23 +618,31 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
         d = b.d[i],
         here = shops.get(i),
         at = (s, o, h) => [bx + tx * s + nx * o, b.y + h, bz + tz * s + nz * o],
-        open = here ? 4.05 : -0.5 - (b.o ?? 0); /* o: how far the ground falls away behind the shopfront */
-      wall.quad(
-        [bx, b.y + open, bz],
-        [ax, b.y + open, az],
-        [ax, b.y + H, az],
-        [bx, b.y + H, bz],
-        [
-          [0, open],
-          [L, open],
-          [L, H],
-          [0, H],
-        ],
-        { info: [seed, b.lv / 32, style / 2, lit], tone: W2 },
-        [nx, 0, nz],
-      );
-      u += L;
-      const box = (s0, s1, o0, o1, h0, h1, c, g = D) =>
+        open = here ? 4.05 : foot,
+        // the windows: s metres from the right-hand end of this wall, seen from inside. kb: a number for each bay, so that no two walls of a house have the same lights
+        t0 = shape.cut[j],
+        W = bays(L - t0 - shape.cut[i], wB),
+        s0 = t0 + W.from,
+        s1 = s0 + W.n * W.wide,
+        kb = (i * 5 + (b.id % 7)) % 23,
+        pane = (from, to, h0, h1, o = 0, g = wall) => {
+          // a piece of wall from `from` to `to`, with the windows of the bays in it. The rest of the wall is a piece of its own without
+          const k0 = (from - s0) / W.wide + kb,
+            blank = !W.n || to <= s0 + 0.01 || from >= s1 - 0.01,
+            u0 = k0 * wB,
+            u1 = blank ? u0 + to - from : u0 + ((to - from) / W.wide) * wB;
+          if (to - from < 0.015) return;
+          g.quad(at(from, o, h0), at(to, o, h0), at(to, o, h1), at(from, o, h1), [[u0, h0], [u1, h0], [u1, h1], [u0, h1]], blank ? bare : { info, tone: W2 }, [nx, 0, nz]); // prettier-ignore
+        },
+        panel = (from, to, h0, h1) => {
+          if (!W.n) return pane(from, to, h0, h1);
+          pane(from, s0, h0, h1);
+          pane(s0, s1, h0, h1);
+          pane(s1, to, h0, h1);
+        };
+      if (low > open) panel(0, L, open, low); // beside the shops, down to the ground
+      panel(t0, L - shape.cut[i], Math.max(open, low), H);
+      const box = (s0, s1, o0, o1, h0, h1, c, g = D, soft = 0) =>
         g.box(
           [
             bx + (tx * (s0 + s1)) / 2 + (nx * (o0 + o1)) / 2,
@@ -567,46 +651,113 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
           ],
           [Math.abs(s1 - s0) / 2, (h1 - h0) / 2, Math.abs(o1 - o0) / 2],
           [tx, tz],
-          { tone: c, info: [seed, 0, 0.5, 0] }, // info: for walls.js, as the edge of a roof or a balcony
+          { tone: c, info: [seed, 0, 0.5, 0] },
+          '',
+          soft,
         );
-      if (near > 70 || (d > 45 && !here)) {
-        if (near < 70) box(-0.1, L + 0.1, -0.12, 0.12, H - 0.1, H + 0.75, W2, wall);
-        continue;
+      if (!sides(i)) continue;
+      // something upright that sticks out of the wall between a and c, `o` metres deep, with soft corners: its line, seen from above
+      const round = (a, c, o, soft = 0.05, steps = 1, back = 0) =>
+          bend([[c, back], [c, o], [a, o], [a, back]].flatMap(([s, w]) => [at(s, w, 0)[0], at(s, w, 0)[2]]), soft, steps, false), // prettier-ignore
+        lid = (a, c, o, h, tone, down) =>
+          D.quad(...(down ? [at(a, 0, h), at(c, 0, h), at(c, o, h), at(a, o, h)] : [at(a, o, h), at(c, o, h), at(c, 0, h), at(a, 0, h)]), U4, { tone }, [0, down ? -1 : 1, 0]), // prettier-ignore
+        rib = (s, w, o, h0, h1, tone, back = 0) => {
+          D.drawn(round(s - w / 2, s + w / 2, o, 0.035, 1, back).line, b.y, [[[0, h0], [0, h1]]], { tone }); // prettier-ignore
+          if (h0 > 1) lid(s - w / 2, s + w / 2, o, h0, mul(tone, 0.7), true);
+        };
+      // --- a part of the front that steps forward from the first floor up, a bay or two wide: a stair or a bedroom
+      const from = here ? 4.14 : FL + 0.22,
+        first = here ? 1 : 0, // the lowest floor with something over its windows
+        chance = luck(),
+        size = W.n > 5 && chance < 0.3 ? 2 : 1,
+        out =
+          faces(i) && !glassy && !wada && !tiled && b.lv > 1 && W.n > 2 && L > 7.5 && chance < 0.72 && H - from > 2
+            ? { k: Math.floor(luck() * (W.n - size + 1)), deep: 0.62 + luck() * 0.35, high: b.lv > 1 && luck() < 0.45 ? 2.7 : 0.95 } // prettier-ignore
+            : null,
+        inOut = (k) => out && k >= out.k && k < out.k + size;
+      if (out) {
+        const a = s0 + out.k * W.wide + 0.12,
+          c = s0 + (out.k + size) * W.wide - 0.12,
+          U = round(a, c, out.deep, make.round > 0.5 ? 0.45 : 0.1, make.round > 0.5 ? 3 : 1),
+          cut = U.cut[1];
+        out.a = a;
+        out.c = c;
+        wall.drawn(U.line, b.y, [[[0, from], [0, H]]], bare, (k) => U.line[k].side !== 1); // prettier-ignore
+        pane(a + cut, c - cut, from, H, out.deep);
+        lid(a, c, out.deep, from, mul(dark, 0.8), true);
+        lid(a, c, out.deep, H + 0.3, dark);
+        along(wall, U, b.y, made === 'deco' ? lined(H, out.high) : parapet(H, out.high), edging, undefined, false);
+        for (let f = first + 1; f < b.lv; f++)
+          along(D, U, b.y, ledge(Math.min(0.16, make.ledge[0]), f * FL + 0.35 - make.ledge[1], f * FL + 0.35), { tone: dark }, undefined, false); // prettier-ignore
       }
-      box(-0.12, L + 0.12, -0.14, 0.16, H - 0.35, H + 0.75, W2, wall);
-      const dark = mul(W2, 0.6);
-      if (L > 2.6)
+      // --- over every window a sunshade that slopes a little, or ribs between the windows
+      if (made === 'shades')
+        for (let f = first; f < b.lv; f++)
+          for (let k = 0; k < W.n; k++) {
+            if (!f && !here) continue;
+            const o = inOut(k) ? out.deep : 0,
+              q = 0.38 * (W.wide / wB),
+              [a, c] = [s0 + k * W.wide + q, s0 + (k + 1) * W.wide - q],
+              h = f * FL + 0.35 + 2.55,
+              e = o + 0.55,
+              ex = { tone: dark };
+            D.quad(at(a, e, h), at(c, e, h), at(c, e, h + 0.07), at(a, e, h + 0.07), U4, ex);
+            D.quad(at(a, o, h), at(c, o, h), at(c, e, h), at(a, e, h), U4, ex);
+            // its two ends, a triangle each. The top is left out: it shows the other side of the bottom to anybody up there
+            for (const [s, w] of [
+              [a, -1],
+              [c, 1],
+            ]) {
+              // prettier-ignore
+              const k = [at(s, o, h), at(s, e, h), at(s, o, h + 0.17)].map((p) => D.v(p, [tx * w, 0, tz * w], [0, 0], ex)); // prettier-ignore
+              D.idx.push(...k);
+            }
+          }
+      if (made === 'ribs' && b.lv > 1)
+        for (let k = 0; k <= W.n; k++)
+          if (!(out && k >= out.k && k <= out.k + size))
+            rib(s0 + k * W.wide, 0.2, 0.36, here ? 4.14 : 0.3 - (b.o ?? 0), H - 0.3, mul(tone, 0.8));
+      if (flanks[i]) continue;
+      // --- balconies and air conditioners
+      if (L > 4.2 && style !== 1)
         for (let f = 1; f < b.lv; f++) {
-          if (f > 1 || !shops.has(i)) box(0, L, 0, style === 1 ? 0.12 : 0.42, f * FL + 0.22, f * FL + 0.35, dark);
-          /* over shops this ledge would cut across the name boards */ if (
-            style === 1 ||
-            L < 4.2 ||
-            f * FL < open - 0.5
-          )
-            continue;
-          const w = 3.1,
-            cnt = Math.floor(L / w);
-          for (let k = 0; k < cnt; k++) {
-            const q = rng(b.id + k * 31 + i * 7)();
-            const s = k * w + 0.2 + (L - cnt * w) / 2;
-            if (q < 0.55) {
-              box(s, s + w - 0.4, 0, 1.15, f * FL + 0.2, f * FL + 0.36, dark);
-              if (wada || q < 0.2) {
-                for (let e = 0; e <= 6; e++) {
-                  const p = at(s + 0.07 + e * 0.43, 1.08, 0);
-                  bar(p[0], b.y + f * FL + 0.36, b.y + f * FL + 1.2, p[2], 0.022, wada ? [0.16, 0.07, 0.03] : STEEL);
-                }
-                box(s, s + w - 0.4, 1.03, 1.13, f * FL + 1.18, f * FL + 1.26, wada ? [0.16, 0.07, 0.03] : STEEL);
-              } else box(s, s + w - 0.4, 1.06, 1.15, f * FL + 0.36, f * FL + 1.25, tone, wall);
+          if (f * FL < open - 0.5) continue;
+          for (let k = 0; k < W.n; k++) {
+            if (inOut(k)) continue;
+            const q = rng(b.id + k * 31 + i * 7 + (f > 1 && k % 3 ? f * 5 : 0))(),
+              a = s0 + k * W.wide + 0.14,
+              c = a + W.wide - 0.28,
+              h = f * FL;
+            if (q < 0.5) {
+              const wood = wada ? [0.16, 0.07, 0.03] : STEEL,
+                U = round(a, c, 1.15, made === 'deco' ? 0.5 : 0, 3),
+                open = wada || q < 0.2;
+              lid(a, c, 1.15, h + 0.2, mul(dark, 0.8), true);
+              lid(a, c, 1.15, h + 0.36, dark);
+              D.drawn(U.line, b.y, [[[0, h + 0.2], [0, h + 0.36]]], { tone: dark }); // prettier-ignore
+              if (open) {
+                const post = (s, o) => {
+                  const p = at(s, o, 0);
+                  bar(p[0], b.y + h + 0.36, b.y + h + 1.2, p[2], wada ? 0.03 : 0.02, wood);
+                };
+                for (let e = 0; e <= 5; e++) post(a + 0.05 + ((c - a - 0.1) * e) / 5, 1.09);
+                for (const s of [a + 0.05, c - 0.05]) post(s, 0.55);
+                F.tube(
+                  U.line.filter((q) => !q.hard).map((q) => [q.x - q.mx * 0.05, b.y + h + 1.22, q.z - q.mz * 0.05, wada ? 0.045 : 0.03]), // prettier-ignore
+                  3,
+                  { tone: wood },
+                );
+              } else
+                wall.drawn(U.line, b.y, [[[0, h + 0.36], [0, h + 1.25]], [[0, h + 1.25], [-0.12, h + 1.25]], [[-0.12, h + 1.25], [-0.12, h + 0.36]]], { info: [seed, 0, 0.5, 0], tone }); // prettier-ignore
               if (q > 0.3 && q < 0.36)
                 for (let e = 0; e < 4; e++)
                   box(
-                    s + 0.2 + e * 0.6,
-                    s + 0.6 + e * 0.6,
+                    a + 0.2 + e * 0.6,
+                    a + 0.6 + e * 0.6,
                     1.17,
                     1.2,
-                    f * FL + 0.5,
-                    f * FL + 1.2,
+                    h + 0.5,
+                    h + 1.2,
                     [
                       [0.5, 0.05, 0.08],
                       [0.1, 0.2, 0.5],
@@ -615,12 +766,12 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
                     ][(e + b.id) % 4],
                     F,
                   ); /* washing */
-            } else if (q > 0.72) acs.push([s + 1.3, f * FL + 1, at, nx, nz]);
+            } else if (q > 0.72 && k && !inOut(k - 1)) acs.push([s0 + k * W.wide, h + 1.35, at, nx, nz]); // between two windows
           }
         }
       if (style === 1)
         for (let s = 0; s <= L + 0.01; s += L / Math.max(1, Math.round(L / 6)))
-          box(s - 0.18, s + 0.18, 0, 0.3, 4.2, H, mul(tone, 0.7));
+          rib(Math.max(0.2, Math.min(L - 0.2, s)), 0.36, 0.32, 4.2, H, mul(tone, 0.7));
       if (!here) {
         if (b.lv <= 2 && r() < 0.4 && d < 12) {
           const p = at(L / 2, 0.1, 2.7);
@@ -637,7 +788,15 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
         };
       box(0, L, -0.75, 0.05, 3.98, 4.12, dark);
       for (let k = 0; k <= cnt; k++)
-        box(Math.max(0, k * w - 0.14), Math.min(L, k * w + 0.14), -0.75, 0.06, -0.5 - (b.o ?? 0), 4, mul(W2, 0.72));
+        rib(
+          (Math.max(0, k * w - 0.14) + Math.min(L, k * w + 0.14)) / 2,
+          k && k < cnt ? 0.28 : 0.14,
+          0.07,
+          foot,
+          4,
+          mul(W2, 0.72),
+          -0.75,
+        );
       for (let k = 0; k < cnt; k++) {
         const f = here.find((q) => q[1] === k),
           s0 = k * w + 0.14,
@@ -679,7 +838,7 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
           h1 = h0 + Math.min(1.25, (s1 - s0) / 4.2),
           c = cell % SIGN_COLS,
           rw = Math.floor(cell / SIGN_COLS);
-        box(s0 - 0.1, s1 + 0.1, -0.7, 0.34, h0 - 0.02, h1 + 0.06, [0.04, 0.04, 0.045], S);
+        box(s0 - 0.1, s1 + 0.1, -0.7, 0.35, h0 - 0.03, h1 + 0.07, [0.04, 0.04, 0.045], S, 0.035);
         const e = 0.004;
         sign.quad(
           at(s0 - 0.06, 0.36, h0 + 0.02),
@@ -718,6 +877,8 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
               U4,
               { tone: e2 % 2 ? cc : [0.5, 0.48, 0.44] },
             );
+            // its edge hangs down
+            D.quad(at(u0, 1.5, top - 0.43), at(u1, 1.5, top - 0.43), at(u1, 1.5, top - 0.25), at(u0, 1.5, top - 0.25), U4, { tone: mul(e2 % 2 ? cc : [0.5, 0.48, 0.44], 0.85) }); // prettier-ignore
           }
         }
         if (aw > 0.72 && b.lv > 1) {
@@ -725,7 +886,7 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
             hh = 3.0,
             p = at(s1 - 0.1, 0.95, h1 + 0.4 + hh / 2);
           if (h1 + 0.4 + hh < H + 0.6) {
-            D.box(p, [0.09, hh / 2 + 0.05, 0.42], [tx, tz], { tone: DARK });
+            D.box(p, [0.09, hh / 2 + 0.05, 0.42], [tx, tz], { tone: DARK }, '', 0.03);
             for (const sd of [1, -1])
               put(key, p[0] + tx * 0.1 * sd, p[1], p[2] + tz * 0.1 * sd, 0.76, hh, Math.atan2(tz * sd, tx * sd), 1);
             D.box(at(s1 - 0.1, 0.4, h1 + 1), [0.03, 0.03, 0.5], [tx, tz], { tone: STEEL });
@@ -766,8 +927,15 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
             [5, 0.7, 6],
           ][Math.floor(r() * 5)],
           g = glow(...c);
-        box(0, L, 0.18, 0.24, H - 0.3, H - 0.22, g, S);
-        if (r() < 0.6) for (const s of [0.1, L - 0.1]) box(s - 0.03, s + 0.03, 0.18, 0.24, 4.6, H - 0.3, g, S);
+        const o = Math.max(0.18, make.round > 0.5 ? 0.26 : 0),
+          strip = (a, c, w) => c - a > 0.1 && box(a, c, w, w + 0.06, H - 0.3, H - 0.22, g, S);
+        if (out) {
+          strip(t0, out.a - 0.2, o);
+          strip(out.a, out.c, out.deep + o);
+          strip(out.c + 0.2, L - shape.cut[i], o);
+        } else strip(t0, L - shape.cut[i], o);
+        if (r() < 0.6)
+          for (const s of [t0 + 0.1, L - shape.cut[i] - 0.1]) box(s - 0.03, s + 0.03, o, o + 0.06, 4.6, H - 0.3, g, S);
       }
     }
     for (const [s, h, at, nx, nz] of acs) {
@@ -779,7 +947,6 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
       cx = flat.reduce((a, v, i) => a + (i % 2 ? 0 : v), 0) / n,
       cz = flat.reduce((a, v, i) => a + (i % 2 ? v : 0), 0) / n,
       top = b.y + H;
-    const tiled = n === 4 && b.lv <= 3 && !b.f && (wada || r() < 0.5);
     if (tiled) {
       const P = [0, 1, 2, 3].map((i) => [flat[i * 2], flat[i * 2 + 1]]),
         len = (a, c) => Math.hypot(a[0] - c[0], a[1] - c[1]),
@@ -821,26 +988,38 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
           D.idx.push(...k);
         }
       }
+      if (close) {
+        const cap = { tone: mul(cc.tone, 0.8) },
+          up = (q, e) => [q[0], q[1] + e, q[2]];
+        for (let i = 0; i < 4; i++) {
+          const [a, c] = [E[i], E[(i + 1) % 4]];
+          D.quad(up(a, -0.14), up(c, -0.14), up(c, 0.01), up(a, 0.01), U4, { tone: mul(W2, 0.45) });
+          D.tube([[...up(a, 0.03), 0.09], [...(i === 0 || i === 3 ? rr(R0) : rr(R1)), 0.09]], 4, cap); // prettier-ignore
+        }
+        D.tube([[...rr(R0), 0.11], [...rr(R1), 0.11]], 5, cap); // prettier-ignore
+      }
     } else {
-      const v0 = wall.n;
-      for (let i = 0; i < n; i++)
-        wall.v([flat[i * 2], top, flat[i * 2 + 1]], [0, 1, 0], [flat[i * 2], 0], {
-          info: [seed, 0, 0, 0],
-          tone: mul(tone, 0.5),
-        });
-      const T = earcut(flat);
+      const v0 = wall.n,
+        edge = shape.line.filter((q) => !q.hard).flatMap((q) => [q.x, q.z]); // round at the corners like the walls
+      for (let i = 0; i < edge.length; i += 2)
+        wall.v([edge[i], top, edge[i + 1]], [0, 1, 0], [edge[i], 0], { info: [seed, 0, 0, 0], tone: mul(tone, 0.5) });
+      const T = earcut(edge);
       for (let i = 0; i < T.length; i += 3) {
         const [a, c, d] = [T[i], T[i + 1], T[i + 2]],
           up =
-            (flat[c * 2] - flat[a * 2]) * (flat[d * 2 + 1] - flat[a * 2 + 1]) -
-              (flat[c * 2 + 1] - flat[a * 2 + 1]) * (flat[d * 2] - flat[a * 2]) <
+            (edge[c * 2] - edge[a * 2]) * (edge[d * 2 + 1] - edge[a * 2 + 1]) -
+              (edge[c * 2 + 1] - edge[a * 2 + 1]) * (edge[d * 2] - edge[a * 2]) <
             0;
         wall.idx.push(v0 + a, v0 + (up ? c : d), v0 + (up ? d : c));
       }
-      if (near < 60) {
+      if (near < 60 && !b.terrace) {
         for (let k = 0; k < 2; k++)
           props.push(['tank', cx + (r() - 0.5) * 4, top, cz + (r() - 0.5) * 4, r() * 6, 1, 0]);
-        if (b.lv > 1) D.box([cx + 2.6, top + 1.2, cz], [1.6, 1.2, 1.4], [1, 0], { tone });
+        if (b.lv > 1) {
+          // the room over the stairs, under a slab that sticks out
+          wall.box([cx + 2.6, top + 1.2, cz], [1.6, 1.2, 1.4], [1, 0], { info: [seed, 0, 0.5, 0], tone });
+          D.box([cx + 2.6, top + 2.46, cz], [1.95, 0.07, 1.75], [1, 0], { tone: mul(tone, 0.7) });
+        }
         if (r() < 0.5) props.push(['dish', cx - 2 + r(), top + 0.6, cz + 2, r() * 6, 1, 0]);
       }
       // --- a hoarding on the roof edge
@@ -905,9 +1084,9 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
       const low = Math.min(y(ax, az), y(bx, bz), g) - 0.7,
         top = g + 0.72;
       wall.box([mx, (low + top) / 2, mz], [L / 2 + 0.03, (top - low) / 2, 0.24], T, { info: [rr(), 0, 1, 0], tone: STONE }); // prettier-ignore
-      wall.box([mx, top + 0.07, mz], [L / 2 + 0.05, 0.08, 0.32], T, { info: [rr(), 0, 0.5, 0], tone: [0.24, 0.23, 0.22] }); // prettier-ignore
+      wall.box([mx, top + 0.07, mz], [L / 2 + 0.05, 0.08, 0.32], T, { info: [rr(), 0, 0.5, 0], tone: [0.24, 0.23, 0.22] }, '', 0.035); // prettier-ignore
       if (Math.round(no) % 2 === 0)
-        wall.box([ax, (low + top) / 2 + 0.12, az], [0.36, (top - low) / 2 + 0.14, 0.36], T, { info: [rr(), 0, 1, 0], tone: [0.2, 0.195, 0.2] }); // prettier-ignore
+        wall.box([ax, (low + top) / 2 + 0.12, az], [0.36, (top - low) / 2 + 0.14, 0.36], T, { info: [rr(), 0, 1, 0], tone: [0.2, 0.195, 0.2] }, 'b', 0.05); // prettier-ignore
       seg(ax, az, bx, bz, 'wall');
       continue;
     }
@@ -917,9 +1096,11 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
       for (const s of [-1, 1]) {
         const px = mx + tx * (w - 0.18) * s,
           pz = mz + tz * (w - 0.18) * s;
-        wall.box([px, g + 0.95, pz], [0.2, 0.97, 0.2], T, { info: [r0, 0, 0.5, 0], tone: [0.42, 0.4, 0.36] });
+        // a pillar on a wider foot
+        const p = [[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([a, b]) => [px + (tx * a - tz * b) * 0.2, pz + (tz * a + tx * b) * 0.2]); // prettier-ignore
+        wall.drawn(bend(p).line, g, [[[0.05, -0.05], [0.05, 0.26]], [[0, 0.32], [0, 1.92]]], { info: [r0, 0, 0.5, 0], tone: [0.42, 0.4, 0.36] }, undefined, true); // prettier-ignore
         D.box([px, g + 1.96, pz], [0.27, 0.06, 0.27], T, { tone: [0.3, 0.28, 0.26] });
-        if (r() < 0.75) S.box([px, g + 2.12, pz], [0.11, 0.11, 0.11], T, { tone: glow(5, 3.6, 2) });
+        if (r() < 0.75) orb(px, g + 2.14, pz, 0.125, glow(5, 3.6, 2));
         post(px, pz, 0.25, 'wall');
       }
       for (let k = 0; k < 11; k++)
@@ -969,7 +1150,7 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
       for (let k = -L / 2 + 0.1; k < L / 2; k += 0.32)
         bar(mx + tx * k, g + 0.45, g + 1.67, mz + tz * k, 0.016, [0.03, 0.1, 0.07]);
       for (const h of [0.6, 1.6]) D.box([mx, g + h, mz], [L / 2, 0.022, 0.022], T, { tone: [0.03, 0.1, 0.07] });
-      D.box([ax, g + 0.9, az], [0.13, 0.95, 0.15], T, { tone: STONE });
+      wall.box([ax, g + 0.9, az], [0.14, 0.95, 0.16], T, { info: [rr(), 0, 1, 0], tone: STONE }, 'b');
     } else {
       const tone =
           kind === 2
@@ -988,7 +1169,10 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
         info: [id, 0, kind === 2 ? 1 : 0, 0],
         tone,
       });
-      wall.box([mx, g + h + 0.04, mz], [L / 2 + 0.03, 0.05, 0.17], T, { info: [id, 0, 0.5, 0], tone });
+      coping(ax - tx * 0.03, az - tz * 0.03, bx + tx * 0.03, bz + tz * 0.03, g + h - 0.01, 0.17, 0.1, {
+        info: [id, 0, 0.5, 0],
+        tone,
+      });
       if (rr() < 0.05)
         put(
           `poster${Math.floor(rr() * 8)}`,
@@ -1022,27 +1206,30 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
     const c = kind >= 2 ? [0.3, 0.3, 0.29] : BLUE,
       ex = x + tx * (reach + 0.6),
       ez = z + tz * (reach + 0.6);
-    D.tube(
-      [
-        [x, g - 0.1, z, 0.13],
-        [x, g + 1.1, z, 0.1],
-        [x, g + H - 0.4, z, 0.06],
-      ],
-      7,
-      { tone: c },
-    );
-    D.tube(
-      [
-        [x, g + H - 0.7, z, 0.045],
-        [(x + ex) / 2, g + H + 0.05, (z + ez) / 2, 0.04],
-        [ex, g + H, ez, 0.035],
-      ],
-      5,
-      { tone: c },
-    );
-    if (kind < 2 && H > 5) D.box([x, g + 0.55, z], [0.16, 0.55, 0.16], [tz, -tx], { tone: [0.03, 0.17, 0.27] });
+    // on the main roads the post stands in a wider foot with a door for the wires, and narrows to the top
+    const main = kind < 2 && H > 5,
+      foot = [0.03, 0.17, 0.27],
+      on = (a, h, r) => [x + (ex - x) * a, g + H + h, z + (ez - z) * a, r];
+    if (main) D.tube([[x, g - 0.1, z, 0.17], [x, g + 1, z, 0.165], [x, g + 1.14, z, 0.095]], 8, { tone: foot }); // prettier-ignore
+    D.tube([[x, main ? g + 1.1 : g - 0.1, z, main ? 0.095 : 0.1], [x, g + H - 1.1, z, 0.06], [x, g + H - 0.55, z, 0.055]], 8, { tone: c }); // prettier-ignore
+    // an arm that bends out of the post
+    D.tube([on(0, -0.6, 0.052), on(0.025, -0.42, 0.05), on(0.09, -0.25, 0.048), on(0.21, -0.1, 0.046), on(0.38, 0, 0.043), on(0.62, 0.04, 0.04), on(0.93, 0.01, 0.036)], 5, { tone: c }); // prettier-ignore
+    if (main) {
+      F.tube([[x, g - 0.05, z, 0.24], [x, g + 0.05, z, 0.24], [x, g + 0.08, z, 0.17]], 8, { tone: foot }); // prettier-ignore
+      F.box([x - tz * 0.15, g + 0.62, z + tx * 0.15], [0.075, 0.2, 0.03], [tx, tz], { tone: mul(foot, 0.6) });
+      F.tube([[x, g + H - 0.64, z, 0.075], [x, g + H - 0.5, z, 0.075], [x, g + H - 0.42, z, 0.02]], 6, { tone: c }); // prettier-ignore
+    }
     posts.push(D.idx.length);
-    S.box([ex, g + H - 0.08, ez], [0.34, 0.045, 0.16], [tx, tz], { tone: level ? glow(...head) : [0.05, 0.05, 0.055] });
+    // the lamp: a housing with soft edges, and under it the glass
+    D.box(
+      [ex - tx * 0.04, g + H + 0.02, ez - tz * 0.04],
+      [0.45, 0.06, 0.2],
+      [tx, tz],
+      { tone: mul(c, 0.7) },
+      'b',
+      0.05,
+    );
+    S.box([ex, g + H - 0.075, ez], [0.34, 0.04, 0.16], [tx, tz], { tone: level ? glow(...head) : [0.05, 0.05, 0.055] });
     if (!level) return;
     // the cone of light in the haze: its colour is a whole number on top of u, and a thinner one begins lower in the fade (hazeMaterial)
     const w = kind >= 2 ? 2.4 : 3.6,
@@ -1148,14 +1335,9 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
         g,
         p[2],
         () => {
-          D.tube(
-            [
-              [p[0], g, p[2], 0.05],
-              [p[0], g + 6.6, p[2], 0.035],
-            ],
-            5,
-            { tone: STEEL },
-          );
+          D.tube([[p[0], g, p[2], 0.05], [p[0], g + 6.6, p[2], 0.035]], 6, { tone: STEEL }); // prettier-ignore
+          // it stands in a tin filled with cement, as they do for every festival
+          F.tube([[p[0], g + KERB - 0.05, p[2], 0.17], [p[0], g + KERB + 0.34, p[2], 0.19], [p[0], g + KERB + 0.35, p[2], 0.04]], 9, { tone: TINS[k % 4] }); // prettier-ignore
           post(p[0], p[2], 0.12, 'post');
         },
         { light: [x, z] },
@@ -1165,20 +1347,17 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
       F.tube(P, 3, { tone: [0.01, 0.01, 0.01] });
       for (let q = 1; q < N; q++) {
         const p = at((q / N) * 2 - 1),
-          e = 0.055,
           C = glow(...c);
-        for (const [ux, uz] of [
-          [nx, nz],
-          [-nz, nx],
-        ])
-          S.quad(
-            [p[0] - ux * e, p[1] - 0.17, p[2] - uz * e],
-            [p[0] + ux * e, p[1] - 0.17, p[2] + uz * e],
-            [p[0] + ux * e, p[1] - 0.03, p[2] + uz * e],
-            [p[0] - ux * e, p[1] - 0.03, p[2] - uz * e],
-            U4,
-            { tone: C },
-          );
+        // a bulb with a holder: round, eight sides are enough at its size
+        const m = [p[0], p[1] - 0.1, p[2]],
+          i = S.n;
+        for (const [u, h, w] of [[0, 1.5, 0], [1, 0.1, 0], [0, 0.1, 1], [-1, 0.1, 0], [0, 0.1, -1], [0, -1.15, 0]]) // prettier-ignore
+          S.v([m[0] + (nx * u - nz * w) * 0.06, m[1] + h * 0.06, m[2] + (nz * u + nx * w) * 0.06], [nx * u - nz * w, h, nz * u + nx * w], [0, 0], { tone: C }); // prettier-ignore
+        for (let q = 0; q < 4; q++) {
+          const [a, b] = [i + 1 + q, i + 1 + ((q + 1) % 4)];
+          S.idx.push(i, a, b, i + 5, b, a);
+        }
+        F.tube([[p[0], p[1] - 0.03, p[2], 0.022], [p[0], p[1] + 0.02, p[2], 0.022]], 4, { tone: [0.01, 0.01, 0.01] }); // prettier-ignore
       }
     };
     ropes.push({ a: at(-1), b: at(1), posts: held, tris: drawn(bulbs) });
@@ -1198,9 +1377,10 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
             [x, g + q * 0.5, z, 0.085],
             [x, g + q * 0.5 + 0.5, z, 0.085],
           ],
-          7,
+          8,
           { tone: q % 2 ? [0.6, 0.4, 0.02] : [0.02, 0.02, 0.02] },
         );
+      F.box([x, g + 0.1, z], [0.24, 0.15, 0.24], [tx, tz], { tone: [0.3, 0.29, 0.27] }, 'b', 0.05); // its block of concrete
       const tall = sd < 0 ? 6 : 3.4;
       D.tube(
         [
@@ -1214,7 +1394,7 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
       const head = (cx, cy, cz, big) => {
         const r = big ? 0.15 : 0.115,
           p = r * 2.35;
-        S.box([cx, cy, cz], [0.13, p * 1.62, r * 1.45], [tx, tz], { tone: [0.012, 0.012, 0.012] });
+        S.box([cx, cy, cz], [0.13, p * 1.62, r * 1.45], [tx, tz], { tone: [0.012, 0.012, 0.012] }, '', 0.03);
         for (let c = 0; c < 3; c++) {
           const yy = cy + (1 - c) * p,
             q = (n, e) => {
@@ -1235,18 +1415,12 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
         const L = Math.min(5.2, off * 0.75),
           ax = x + rx * L,
           az = z + rz * L;
-        D.tube(
-          [
-            [x, g + 5.75, z, 0.06],
-            [ax, g + 5.95, az, 0.045],
-          ],
-          6,
-          { tone: STEEL },
-        );
+        const arm = (f, h, w) => [x + (ax - x) * f, g + h, z + (az - z) * f, w];
+        D.tube([arm(0, 5.55, 0.062), arm(0.05, 5.8, 0.058), arm(0.16, 5.92, 0.055), arm(1, 5.97, 0.042)], 6, { tone: STEEL }); // prettier-ignore
         head(ax, g + 5.45, az, 1);
         const cx = ax - rx * 0.75,
           cz = az - rz * 0.75;
-        D.box([cx, g + 5.55, cz], [0.08, 0.3, 0.36], [tx, tz], { tone: DARK });
+        D.box([cx, g + 5.55, cz], [0.08, 0.3, 0.36], [tx, tz], { tone: DARK }, '', 0.03);
         for (let d = 0; d < 2; d++) {
           const o = (d - 0.5) * 0.3,
             P = (a, b) => [
@@ -1345,6 +1519,7 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
         y,
         fine: F,
         show,
+        stone: wall,
         collide: { segment: seg, post },
         road,
         lamp: (x, g, z, tx, tz, reach, H) => lantern(x, z, tx, tz, reach, 0, MAIN, g, H),
@@ -1364,7 +1539,12 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
 
   // --- things from the shared prop pack
   const first = props.length;
-  for (const [kind, x, z, h, s, hue] of t.prop) props.push([kind, x, y(x, z) + KERB, z, h, s, hue]);
+  // The older man with the Gandhi topi came later (#97). He stands where the map has one of two other men, chosen by the place, so the map and everybody else stay as they are
+  const who = (kind, x, z) => {
+    const often = { person2: 0.45, person4: 0.15 }[kind];
+    return often && rng(Math.round(x * 10) * 73 + Math.round(z * 10) * 19)() < often ? 'person6' : kind;
+  };
+  for (const [kind, x, z, h, s, hue] of t.prop) props.push([who(kind, x, z), x, y(x, z) + KERB, z, h, s, hue]);
   const WIDE = { bench: 0.5, bin: 0.45, postbox: 0.4, dpbox: 0.6, bhel: 0.9, stall: 1 },
     stand = (kind, x, z, h) => {
       if (kind === 'busstop')
