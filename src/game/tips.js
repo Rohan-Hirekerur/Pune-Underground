@@ -13,6 +13,12 @@ export const TIPS = [
     },
   },
   {
+    id: 'progress',
+    fresh: true,
+    mr: 'नवा फोन? काळजी नको',
+    say: 'Settings, About saves your progress in a small file. Load it on another device, and your cars and places are there.',
+  },
+  {
     id: 'triggers',
     mr: 'बोटांनाही कळतं',
     say: {

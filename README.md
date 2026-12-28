@@ -52,6 +52,10 @@ Set up once, in the Cloudflare dashboard, with a free account:
 
 **What search engines, link previews and assistants read** comes from `tools/site.mjs`: the tags in the head of the first page, a page about the game at `/about` in English and Marathi, `llms.txt`, `robots.txt` and `sitemap.xml`. Every build writes them from the areas, the famous places, the controls and the credits, so they do not go out of date. Once the address of the website is known, write it into `ADDRESS` in that file, or set `PUNE_SITE` in the build settings of the host: until then everything that needs a full address is left out, the preview picture `public/share.jpg` among it. Then tell Google Search Console and Bing Webmaster Tools about `sitemap.xml`.
 
+**An update loses nothing,** and `npm run build && node tools/takeover.mjs` proves it in under a minute: it starts one version with a store of December 2026, breaks the download of the next one in the middle, takes the network away, and then lets the next one take over. Run it before a stable release when `public/sw.js`, `src/keep.js` or `src/game/choices.js` have changed.
+
+**Going back.** If a bad version was published, move `live` to the last good release: `git fetch --tags`, then `git push --force origin "v2026.12.28^{commit}:refs/heads/live"` with that release's tag. Cloudflare builds it again. Players get it like any update: the game fetches it in the background and starts it at a later opening, even if the bad version does not start. What they chose and found stays. Then `gh release edit <bad tag> --prerelease` and `gh release edit <good tag> --latest`, so that the download link and the prompt in the one-file version lead to the good one too. The next stable release moves `live` forward again. Going back was tried on the laptop; the commands for git and GitHub were not tried yet.
+
 ### One file for a tablet or another computer
 
 ```sh

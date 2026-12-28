@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/game/{menus,lines,settings,setup,atlas,labels,update,prompt,bay,title,reel,pause,sights,tips,hud,pad,trigger,input,keys,touch,signals,horn,dom,choices,audio,music,roar,squeal,voices}.js"
+  - "src/game/{menus,lines,settings,setup,atlas,labels,update,prompt,bay,title,reel,pause,sights,tips,progress,hud,pad,trigger,input,keys,touch,signals,horn,dom,choices,audio,music,roar,squeal,voices}.js"
   - "tools/sound/*.mjs"
   - "src/style.css"
   - "src/{keep,offline,screen,main,start,roll,inside}.js"
@@ -47,3 +47,4 @@ paths:
 - **D-pad left and right change the song and never steer** (user, 23 Dec 2026). On the touch screen two small buttons beside the round map do it; the top in the middle belongs to the street's name board (#66). Like the gears, they work as the finger lands: a tap beside a resting thumb is not a click.
 - **D-pad down is the horn, up the headlamps** (user, 24 Dec 2026): a short press flashes, a long one switches full beam on or off. So "Back on the road" is L3, held for 0.7 s, because that stick is also pressed by accident, and Handling is the touchpad. On the touch screen the two small buttons below the round map do it, and work for as long as the finger stays.
 - **L1 and R1 are the gears and nothing else** (user, 23 Dec 2026), □ is the handbrake and ○ drifts. The touch screen has one button for both and sends both.
+- **What the player has collected is never lost** (#103). A new choice is stored under a new name in `Choices` and read with a fallback; a name that is in use never changes its meaning. `tests/progress.test.mjs` has what every version since 22 December 2026 wrote into the store, so add a line there for what is new. Lists that only grow (`found`, `tips`) are joined when a file is loaded: a new one of this kind, such as parking spots, goes into `LISTS` in `src/game/progress.js`.

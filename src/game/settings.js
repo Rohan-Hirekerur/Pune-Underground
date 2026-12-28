@@ -11,6 +11,7 @@ import { CREDITS, SOURCES, credit } from './credits.js';
 import { TRACKS } from './music.js';
 import { carById } from '../vehicle/cars.js';
 import { BUILD, parts, label } from './update.js';
+import { fileName, pack, read, join } from './progress.js';
 export const LEVELS = [
   ...(TOUCH ? [] : [['ultra', 'Ultra', 'Drawn larger than the screen, then scaled down. For gaming laptops']]),
   ['full', 'Full', TOUCH ? 'Everything, for strong phones and tablets' : 'Everything, in every pixel of the screen'],
@@ -46,12 +47,21 @@ const tune = (k) =>
     .flat()
     .map((t) => `<span lang="mr">${t.mr}</span> (${t.en})`)
     .join(', ');
+// Hands the player a file, as a download
+const give = (name, text) => {
+  const href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  Object.assign(document.createElement('a'), { href, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(href), 60e3); // a phone may ask first where to put it
+};
 export class Settings {
-  // set(name, value): a choice was made. restart(level): draw at another level, which opens the game again. triggers: the connection from trigger.js
-  constructor({ choices, set, restart, triggers }) {
+  // set(name, value): a choice was made. restart(level): draw at another level, which opens the game again. reload(): open it again with what is in the store
+  // triggers: the connection from trigger.js. famous(ids): how many famous places of today are among them
+  constructor({ choices, set, restart, reload, triggers, famous }) {
     this.c = choices;
     this.set = set;
     this.restart = restart;
+    this.reload = reload;
+    this.famous = famous;
     this.level = LEVEL;
     this.at = 'display';
     this.hints = ['change', 'choose', 'tabs', 'back'];
@@ -140,6 +150,7 @@ export class Settings {
           }<br>${label()}`,
           pick('updates', ONOFF, c.updates),
         ) +
+        this.progress() +
         `<p class="offline" ${line('offline', 'The game on this device')} hidden><i></i><span role="status"></span><button tabindex="-1" data-raw hidden></button></p><div class="credits"><h3>Who made what</h3>${SOURCES}<ul></ul><p class="fine">${[GPU || 'Unknown graphics chip', WEBGL ? 'WebGL 2' : 'WebGPU', `${innerWidth} × ${innerHeight}`].join(', ')}</p></div>`,
     };
     this.pages = pages;
@@ -148,6 +159,18 @@ export class Settings {
     );
     this.page = this.el.querySelector('.page');
     this.lines = new Lines(this.page, () => this.el.querySelector(`[data-tab=${this.at}]`));
+    // Kept, or the browser may forget it while the player looks for the file. Other kinds of files are let in because a file that came through a messenger is often called one of them
+    this.picker = Object.assign(document.createElement('input'), {
+      type: 'file',
+      accept: '.json,application/json,text/plain,application/octet-stream',
+      onchange: async () => {
+        const [f] = this.picker.files;
+        if (!f) return;
+        this.file = await read(f, choices.places);
+        this.picker.value = ''; // the same file may be chosen again
+        this.redraw();
+      },
+    });
     triggers.changed = () => !this.el.hidden && this.at === 'game' && this.fill();
     this.el.addEventListener('click', (e) => {
       const b = e.target.closest('button');
@@ -158,9 +181,85 @@ export class Settings {
         b.textContent = 'Restarting…';
         this.restart(this.level);
       } else if (b.dataset.do === 'triggers') triggers.ask();
+      else if (b.dataset.do in this.does) this.does[b.dataset.do](b);
       else if (b.dataset.set) this.choose(b.dataset.set, b.dataset.v);
     });
   }
+  // Two lines in About: save, and load. Once a file was read they ask instead whether to take it
+  progress() {
+    const { fault, progress, car, found, day } = this.file ?? {};
+    if (progress) {
+      const n = this.famous(found),
+        what = [
+          car,
+          n ? `${n} famous ${n > 1 ? 'places' : 'place'} found` : 'no famous place found yet',
+          day && `saved ${day.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`,
+        ];
+      return (
+        row(
+          'load',
+          'Load this one?',
+          `<b>${what.filter(Boolean).join(', ')}</b><br>It replaces your car, paints and settings. Places you have found here stay found. The game opens again`,
+          '<button tabindex="-1" class="go" data-do="take" data-raw>Load it</button>',
+        ) +
+        row(
+          'leave',
+          'Or not',
+          'Everything stays as it is',
+          '<button tabindex="-1" class="tuning" data-do="drop">Leave it</button>',
+        )
+      );
+    }
+    return (
+      row(
+        'save',
+        'Save my progress',
+        this.gave
+          ? `<span role="status">Look for ${this.gave} in your downloads</span>`
+          : 'Your cars, settings and the famous places you found, in a small file. Graphics and full screen stay with this device',
+        '<button tabindex="-1" class="tuning" data-do="save" data-raw>Save to a file</button>',
+      ) +
+      row(
+        'load',
+        'Load my progress',
+        `<span role="status">${fault ?? 'From such a file, also one from another device or an older version'}</span>`,
+        '<button tabindex="-1" class="tuning" data-do="load" data-raw>Choose a file</button>',
+      )
+    );
+  }
+  does = {
+    save: () => {
+      this.gave = fileName();
+      give(this.gave, pack(this.c.saved.get(), label()));
+      this.fill();
+    },
+    load: () => {
+      try {
+        this.picker.showPicker();
+      } catch {
+        // Not every browser takes the button of a controller for a press
+        this.file = {
+          fault: `This browser opens files only for ${TOUCH ? 'a finger. Tap the button once' : 'the mouse or a key. Click the button, or press Enter'}`,
+        };
+        this.fill();
+      }
+    },
+    take: (b) => {
+      const all = join(this.c.saved.get(), this.file.progress, this.c.places);
+      this.c.saved.set(all);
+      if (JSON.stringify(this.c.saved.get()) !== JSON.stringify(all)) {
+        this.file = { fault: 'This browser does not let the game store anything. Is this a private window?' };
+        return this.fill();
+      }
+      b.disabled = true;
+      b.textContent = 'Opening…';
+      this.reload();
+    },
+    drop: () => {
+      this.file = null;
+      this.fill();
+    },
+  };
   choose(name, v) {
     if (name === 'gfx') this.level = v;
     else
@@ -188,6 +287,10 @@ export class Settings {
     this.page.scrollTop = 0;
     if (focus) this.lines.focus(this.first);
   }
+  // The same, if About is what the player still looks at
+  redraw() {
+    if (!this.el.hidden && this.at === 'about') this.fill();
+  }
   // Draws the page again, also when something was changed from elsewhere, such as M for the sound
   fill() {
     this.lines.redraw(() => {
@@ -204,6 +307,7 @@ export class Settings {
   }
   enter() {
     this.level = LEVEL;
+    this.file = this.gave = null;
     this.el.hidden = false;
     this.show(this.at);
   }

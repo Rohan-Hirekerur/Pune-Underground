@@ -325,7 +325,8 @@ export class Atlas {
   open() {
     const V = this.V,
       now = Object.fromEntries(this.areas.map((a) => [a.id, levelOf(a)])),
-      old = store.get().seen ?? { [this.areas[0].id]: true },
+      had = store.get().seen,
+      old = had && typeof had === 'object' ? had : { [this.areas[0].id]: true },
       seen = Object.fromEntries(this.areas.map((a) => [a.id, a.id in old ? levelOf({ ready: old[a.id] }) : COVERED])),
       news = this.areas.filter((a) => seen[a.id] < now[a.id]);
     this.clouds ??= new Clouds(this.areas, { ...now });

@@ -220,6 +220,11 @@ async function boot() {
       await menus.unguard();
       setQuality(level);
     },
+    reload: async () => {
+      await menus.unguard();
+      reopen({ area: null, at: null }); // the part of the city and the place are in the store
+    },
+    famous: (ids) => sights.all.filter((s) => ids.includes(s.id)).length,
   });
   const bay = new Bay({
     choices,
