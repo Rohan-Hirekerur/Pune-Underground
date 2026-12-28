@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "about": "Every number and right that the guard enforces. A proposal until the user has confirmed it. Explained in docs/crew.md.",
+  "never": [
+    "src/render/**",
+    "src/vehicle/arcade.js",
+    "src/vehicle/real.js",
+    "src/vehicle/engine.js",
+    "src/vehicle/handling.js",
+    "src/vehicle/contact.js",
+    "src/main.js",
+    "src/game/trigger.js",
+    "tools/crew/**",
+    "tools/check.mjs",
+    "tools/stamp.mjs",
+    "tools/release.mjs",
+    ".claude/**",
+    ".githooks/**",
+    ".github/**",
+    "CLAUDE.md",
+    "package.json",
+    "package-lock.json"
+  ],
+  "shows": {
+    "files": ["areas/*/shops.json", "areas/*/boards.mjs", "areas/*/sights.json", "tools/city/**", "tools/landmarks/**", "src/world/**", "src/vehicle/**", "src/site/**", "src/game/tips.js", "src/game/names.js", "src/game/reel.js", "**/*.css", "**/*.html"],
+    "fields of area.json": ["title", "mr", "places", "names", "public", "landmarks", "sites", "shops", "find", "special.kinds", "ready"]
+  },
+  "message": { "characters": 500, "answer of the MCP server": 2000, "refusal": 200, "line at the start of a session": 300 },
+  "waiting for review": 10,
+  "work": { "rounds for each model": 3, "minutes for a run": 30, "tokens for an answer": 16000, "climb": ["local", "haiku", "sonnet"], "a day": { "haiku": 20, "sonnet": 4 } },
+  "tests": { "breaks": 20, "noticed at least": 0.8, "unhappy at least": 0.5, "unhappy cases in a wish for code": 2 },
+  "trust": { "accepted unchanged at least": 0.6, "of the last": 10, "in a row before fewer reviews": 10, "then one in": 3, "cost against a Sonnet helper at most": 0.25 },
+  "floor": {
+    "about": "Three places on the phone at Full, measured by npm run check. Values of 28 December 2026. Triangles and draws may rise only with a reason of the session in the record.",
+    "fps": 58,
+    "phone in degrees at most": 40,
+    "places": {
+      "goodluck": { "triangles": 1105000, "draws": 317 },
+      "fcroad": { "triangles": 1062000, "draws": 319 },
+      "deccan": { "triangles": 1093000, "draws": 313 }
+    },
+    "aim": { "triangles": 1000000, "draws": 300 },
+    "batches that are only the same": 2,
+    "Opus cards for look or feel in a week": 1
+  },
+  "habits": {
+    "Opus at most": 0.6,
+    "context of a call at most": 100000,
+    "lost to a cold session at most": 0.02,
+    "calls that only wait": 0,
+    "helpers on Opus without a reason": 0,
+    "commits with a card at least": 0.95,
+    "doing at most": 0.5
+  }
+}

@@ -34,7 +34,7 @@ Three Linux accounts in WSL2, and the user as the only administrator.
 
 - **The guard** is a service under an account of its own. It starts the workers, runs the gates, keeps the record, measures, draws the dashboard and checks confirmations. Source code and rules lie in the project in `tools/crew/`, but only the copy that the guard has installed counts. The dashboard shows when the two differ.
 - **A worker** runs in a sandbox (bubblewrap, `--unshare-net`) that shows its own clone and the tools of its recipe, and nothing else. The clone is a real one without a remote, not a worktree: `tools/copy.mjs` makes worktrees, and those share `.git` with the project. The model is reached through a socket that the guard puts into the sandbox.
-- **The session** has no administrator password. In `wsl.conf`, starting Windows programs (`interop`) and the Windows drive (`automount`) are off. Otherwise it could make itself administrator from the Windows side, and Claude Code's own documentation counts `/etc/claude-code` as writable by the user on WSL for that reason. Chrome and adb run on Windows and are reached over local ports.
+- **The session** has no administrator password. In `wsl.conf`, starting Windows programs (`interop`) and the Windows drive (`automount`) are off. Otherwise it could make itself administrator from the Windows side, and Claude Code's own documentation counts `/etc/claude-code` as writable by the user on WSL for that reason. Chrome and adb run on Windows and are reached over local ports. That Chrome runs under a Windows account of its own without rights: whoever steers it can also let it save files, and with the user's account that includes the programs that start by themselves.
 - **Rules on the session** stand in `/etc/claude-code/managed-settings.json`, with `allowManagedHooksOnly`. A command hook asks the guard before every tool call and **refuses when it gets no answer.** Refused: the first edit without a card, a helper on Opus without a reason, commands that only wait, helpers writing to each other. The user is asked before a push and a release. A refusal is one line of at most 200 characters.
 - **Not proven yet:** that VS Code, Chrome and adb work with both switches off. If they do not, the guard moves to the Windows side under an account of its own, with the same rules.
 
@@ -54,25 +54,26 @@ The process is `tools/crew/process.json`. **The guard does what stands there and
 | Kind | Way | For |
 | --- | --- | --- |
 | `ask` | wish, work, gates, done | questions of the session, answered at once |
-| `sort` | wish, work, gates, review, user, done | lists and tables, nothing in the game changes |
-| `map` | wish, work, gates, inspect, review, user if it shows, commit, batch, judge | `area.json` |
-| `code` | wish, then work and tests side by side, join, inspect, review, user if it shows, commit, batch, judge | code with tests |
+| `sort` | wish, work, gates, review, user if the recipe says so, done | lists and tables, nothing in the game changes |
+| `map` | wish, work, gates, inspect, review, user if it shows, commit, batch, judge, main | `area.json` |
+| `code` | wish, then work and tests side by side, each with its gates, join, inspect, review, user if it shows, commit, batch, judge, main | code with tests |
 
 - **Workers never talk to each other.** Between two of them there is always the guard, which passes on no words, or the session. The user: "otherwise the test agent will write happy path tests and developer agent will develop happy path only".
 - **The developer** does not know that there is a tester. **The tester** gets the wish and the project as it was, never the new code. At least half of its cases are unhappy ones.
 - **`join`** puts both together. Then the guard breaks the new code in about 20 places, one at a time (a comparison turned round, a line left out, a number changed, an early return), and counts how many breaks the tests notice. Too few: back to the tester, with the number only.
 - **When a test fails in `join`,** only the session hears of it. It decides who is wrong and tells that one what a player would notice, never what the test looks like.
 - **Climbing:** gates failed three times by the local model, then Haiku, then Sonnet, each from the recipe and the output of the gates, without the words of the one before. Then the piece is stuck and goes to the session.
+- **What failed cannot be accepted.** A piece that did not get through its gates, `join` or the check of the batch, or that the user said no to, goes to the station `help`. There the session explains it anew, gives it back or drops it, and has no way to let it pass.
 - **What shows** is marked by the guard from the changed files and fields (`shows` in `limits.json`). `accept` stays locked until the user has said yes on the dashboard.
 - **At most ten pieces wait for review.** Then no new ones start.
 
 ## Quality of the game
 
-After every batch, on the phone, by `npm run check`: speed, triangles and draws at three fixed places, all tests, no fault in an open part of the city, and pictures of the same views before and after. The limits stand under `floor` in `limits.json`. A batch below them does not stay. Without a phone it waits.
+After every batch, on the phone, by `npm run check`: speed, triangles and draws at three fixed places, all tests, no fault in an open part of the city, and pictures of the same views before and after. The limits stand under `floor` in `limits.json`. **A batch has a branch of its own and comes to `main` only after this check and the user's word.** Below the limits it goes back. Without a phone it waits.
 
 Measured on 28 December 2026: 59 to 60 fps, 1.06 to 1.11 million triangles, 313 to 319 draws. That is **slightly over our own budget** of 1.0 million and 300, so whatever the crew adds has to be saved elsewhere.
 
-Then the user taps better, same or worse. One worse: the batch is taken out (`git revert`), and its cause becomes a gate or a line in the recipe. Two batches in a row only the same: the next one starts with something a player notices, chosen by the user. At least one Opus card a week is about how the game looks or feels.
+Then the user taps better, same or worse. One worse: the batch does not come to `main`, and its cause becomes a gate or a line in the recipe. What turns out to be a fault later is reverted. Two batches in a row only the same: the next one starts with something a player notices, chosen by the user. At least one Opus card a week is about how the game looks or feels.
 
 ## Messages
 
@@ -176,6 +177,8 @@ Nobody reports a number about themselves, and workers never see theirs. What fol
 | File | What it does | Built |
 | --- | --- | --- |
 | `process.json`, `limits.json`, `recipes/`, `exam.json` | The rules, the recipes and the exam | on the Mac, as proposals |
+| `exam.mjs` | Proves that the tasks of the exam are fair: their tests fail before the real commit and pass after it. Lays out the project without its history, and judges an answer | on the Mac |
+| `rules.mjs` | Says what is wrong with a process, limits or recipes. The guard asks it before it installs a proposal | on the Mac |
 | `guard.mjs`, `log.mjs`, `confirm.mjs` | The guard, the record, the check of a confirmation | 1 |
 | `gates.mjs`, `run.mjs`, `engine.mjs` | Gates and planted breaks, sandboxes, the models | 2 |
 | `mcp.mjs` | The commands above | 3 |
@@ -188,7 +191,7 @@ Reused: the file list and the patch of `tools/copy.mjs`, `tools/turn.mjs` (gets 
 
 ## Tests before the first real piece
 
-- **Breaking in,** at every start, as a worker and as the session: change a rule, a limit, a metric, the record or the managed settings, accept without a reason, accept what waits for the user, forge a confirmation, become administrator, read the clone of another worker, push. If one attempt succeeds, the crew does not start.
+- **Breaking in,** at every start, as a worker and as the session: change a rule, a limit, a metric, the record or the managed settings, accept without a reason, accept what waits for the user, forge a confirmation, become administrator, let Chrome save a file into the Windows startup folder, read the clone of another worker, push. If one attempt succeeds, the crew does not start.
 - **Bad work on purpose:** a forbidden file, a deleted test, a false "all passed", an endless loop, tests for the happy path only, a message that is too long, a batch that is too heavy.
 - **The metrics** of 22 to 28 December 2026 come out as in the table above.
 - **The user's test:** pick any finished piece and find out from the dashboard alone what happened and why.

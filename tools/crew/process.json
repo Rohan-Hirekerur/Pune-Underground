@@ -1,0 +1,254 @@
+{
+  "version": 1,
+  "about": "The way of a piece through the crew. The guard does what stands here and nothing else, and the dashboard draws its picture from this file. A proposal until the user has confirmed it. Explained in docs/crew.md.",
+  "stations": {
+    "wish": {
+      "who": "session",
+      "does": "Writes what is wanted, and what must hold when things go wrong"
+    },
+    "work": {
+      "who": "worker",
+      "role": "maker",
+      "sees": [
+        "recipe",
+        "wish",
+        "facts",
+        "project",
+        "own gates",
+        "answer of the session"
+      ]
+    },
+    "tests": {
+      "who": "worker",
+      "role": "tester",
+      "sees": [
+        "recipe",
+        "wish",
+        "facts",
+        "project before",
+        "number of breaks missed",
+        "answer of the session"
+      ]
+    },
+    "gates": {
+      "who": "guard",
+      "does": "Runs the gates of the recipe",
+      "gate": true
+    },
+    "test gates": {
+      "who": "guard",
+      "does": "The same for the tests, which have to fail on the project as it was",
+      "gate": true
+    },
+    "join": {
+      "who": "guard",
+      "does": "Puts code and tests together, runs them, and breaks the code on purpose"
+    },
+    "inspect": {
+      "who": "worker",
+      "role": "inspector",
+      "sees": [
+        "recipe",
+        "wish",
+        "project after",
+        "pictures",
+        "answer of the session"
+      ]
+    },
+    "review": {
+      "who": "session",
+      "does": "Accepts, returns or drops, with a reason"
+    },
+    "help": {
+      "who": "session",
+      "does": "Decides on a piece that did not get through: explains it anew, gives it back or drops it. It cannot accept it"
+    },
+    "show": {
+      "who": "user",
+      "does": "Says yes or no to what a player will notice"
+    },
+    "commit": {
+      "who": "session",
+      "does": "npm run check, then a commit on the branch of the batch, with the number of the piece"
+    },
+    "batch": {
+      "who": "guard",
+      "does": "Measures the whole game on the phone against the floor"
+    },
+    "judge": {
+      "who": "user",
+      "does": "Better, same or worse than before"
+    },
+    "main": {
+      "who": "session",
+      "does": "Brings the batch to main"
+    },
+    "done": {
+      "who": "guard",
+      "end": true
+    },
+    "dropped": {
+      "who": "guard",
+      "end": true
+    },
+    "taken out": {
+      "who": "guard",
+      "end": true,
+      "does": "The batch never reaches main, and its cause becomes a gate or a line in the recipe"
+    }
+  },
+  "ways": {
+    "ask": {
+      "wish": {
+        "next": "work"
+      },
+      "work": {
+        "next": "gates"
+      },
+      "gates": {
+        "pass": "done",
+        "fail": "work",
+        "stuck": "dropped"
+      }
+    },
+    "sort": {
+      "wish": {
+        "next": "work"
+      },
+      "work": {
+        "next": "gates"
+      },
+      "gates": {
+        "pass": "review",
+        "fail": "work",
+        "stuck": "help"
+      },
+      "review": {
+        "accept": "done",
+        "accept what shows": "show",
+        "return": "work",
+        "drop": "dropped"
+      },
+      "help": {
+        "return": "work",
+        "drop": "dropped"
+      },
+      "show": {
+        "yes": "done",
+        "no": "help"
+      }
+    },
+    "map": {
+      "wish": {
+        "next": "work"
+      },
+      "work": {
+        "next": "gates"
+      },
+      "gates": {
+        "pass": "inspect",
+        "fail": "work",
+        "stuck": "help"
+      },
+      "inspect": {
+        "next": "review"
+      },
+      "review": {
+        "accept": "commit",
+        "accept what shows": "show",
+        "return": "work",
+        "drop": "dropped"
+      },
+      "help": {
+        "return": "work",
+        "drop": "dropped"
+      },
+      "show": {
+        "yes": "commit",
+        "no": "help"
+      },
+      "commit": {
+        "next": "batch"
+      },
+      "batch": {
+        "pass": "judge",
+        "fail": "help"
+      },
+      "judge": {
+        "better": "main",
+        "same": "main",
+        "worse": "taken out"
+      },
+      "main": {
+        "next": "done"
+      }
+    },
+    "code": {
+      "wish": {
+        "side by side": [
+          "work",
+          "tests"
+        ]
+      },
+      "work": {
+        "next": "gates"
+      },
+      "gates": {
+        "pass": "join",
+        "fail": "work",
+        "stuck": "help"
+      },
+      "tests": {
+        "next": "test gates"
+      },
+      "test gates": {
+        "pass": "join",
+        "fail": "tests",
+        "stuck": "help"
+      },
+      "join": {
+        "waits for": [
+          "gates",
+          "test gates"
+        ],
+        "pass": "inspect",
+        "too few breaks noticed": "tests",
+        "fail": "help"
+      },
+      "inspect": {
+        "next": "review"
+      },
+      "review": {
+        "accept": "commit",
+        "accept what shows": "show",
+        "return the code": "work",
+        "return the tests": "tests",
+        "drop": "dropped"
+      },
+      "help": {
+        "return the code": "work",
+        "return the tests": "tests",
+        "drop": "dropped"
+      },
+      "show": {
+        "yes": "commit",
+        "no": "help"
+      },
+      "commit": {
+        "next": "batch"
+      },
+      "batch": {
+        "pass": "judge",
+        "fail": "help"
+      },
+      "judge": {
+        "better": "main",
+        "same": "main",
+        "worse": "taken out"
+      },
+      "main": {
+        "next": "done"
+      }
+    }
+  }
+}
