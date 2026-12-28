@@ -31,6 +31,7 @@ Areas now: !`npm run -s area`
    - Do the colours at night follow the newest night photos, not a guess?
    - Look at every bridge from its deck, from the bank and from the next bridge, and at every landmark from the side that people know.
 7. **Famous places to discover** (user, 28 Dec 2026, #100: "any new additions to map or changes will need updates to landmarks as well"). Each landmark that was built gets its entry in `areas/<id>/sights.json`, or a reason under `without`: "Famous places to discover" in `areas/README.md`. The facts come from the key places of step 2, with a source. Look at the films with `node tools/sights.mjs <folder> <ids>`, and show the user the lines in both languages. When streets, houses or trees changed in an older area, film the places around them again.
+   **Hidden parking spots** (user, 28 Dec 2026, #106) are not built yet. Until they are, write good corners into `todo.md` while you look at the streets: dead ends, yards, the space below a flyover, all off the lane of the traffic.
 8. **Open it** with `"ready": true` and `npm run area`, then skill `finish-change`.
 
 If the same correction is needed in a second area, only then teach it to the script. No area is named in the tools.
