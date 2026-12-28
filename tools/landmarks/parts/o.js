@@ -3,8 +3,9 @@
 // In metres from where the piece begins: l.piers: middles of its pillars, l.bays: from pillar to pillar, l.ends: where the abutments stop, l.open: from where on somebody can get under it.
 // l.foot, l.end: the bridge begins or ends here. l.s: metres along the whole bridge at which the piece begins
 const wash = (c, k = 1) => lit(c[0] * k, c[1] * k, c[2] * k), // painted with light
-  // Light that changes its colour, only for triangles in ctx.show: how bright, which show (src/world/city/shows.js), and where in it, from 0 to 1
-  play = (k, which, at = 0) => lit(k, k * which, k * Math.max(0, Math.min(1, at))),
+  // Light that changes its colour, only for triangles in ctx.show: how bright, which show (src/world/city/shows.js), where in it, from 0 to 1,
+  // and in the first show how much of it is only the white of lamps near by, from 0 to 1
+  play = (k, which, at = 0, pale = 0) => lit(k, k * (which || pale * 0.4), k * Math.max(0, Math.min(1, at))),
   KERB_UP = 0.15,
   IVORY = [0.5, 0.46, 0.36],
   RUSTY = [0.2, 0.07, 0.035],
@@ -782,13 +783,13 @@ function lamps({ g, l, L, ctx, A, H, IN, LEN, topAt }) {
     ctx.collide.post(p[0], p[2], 0.2, 'rail');
   }
 }
-// The name at the foot, on the left of those who arrive, and across from it what else there is to say. e: -1 where the line begins, 1 where it ends
-function names({ g, l, L, ctx, A, H, LEN }, e) {
+// The name at the foot, on the left of those who arrive, and across from it what else there is to say. e: -1 where the line begins, 1 where it ends; up: how much higher, over a wall
+function names({ g, l, L, ctx, A, H, LEN }, e, up = 0) {
   const q = A.at(e < 0 ? 0 : LEN),
     at = (o, d) => {
       const x = q.x - q.tz * o + q.tx * d,
         z = q.z + q.tx * o + q.tz * d;
-      return new Fr(g, x, ctx.y(x, z) + KERB_UP, z, Math.atan2(q.tz * e, q.tx * e), ctx.rnd);
+      return new Fr(g, x, ctx.y(x, z) + KERB_UP + up, z, Math.atan2(q.tz * e, q.tx * e), ctx.rnd);
     },
     F = at(e * (H + (L.arches ? 1.15 : 1.5)), -e * 1.2),
     key = `pul_${l.look}`,
@@ -819,7 +820,7 @@ function names({ g, l, L, ctx, A, H, LEN }, e) {
     wallOf(F, ctx, -1.05, -0.2, 1.05, -0.2);
   } else {
     // black with yellow letters in a rusty frame
-    for (const s of [-1, 1]) F.bx(s * 1.3 - 0.045, s * 1.3 + 0.045, -0.2, 2.1, -0.045, 0.045, RUSTY, 'b');
+    for (const s of [-1, 1]) F.bx(s * 1.3 - 0.045, s * 1.3 + 0.045, -0.2 - up, 2.1, -0.045, 0.045, RUSTY, 'b');
     F.bx(-1.3, 1.3, 1.2, 2.05, -0.03, 0.03, RUSTY, '');
     F.f(-1.22, 1.22, 1.28, 1.97, 0.035, [0.012, 0.013, 0.02]);
     F.txt(key, 0, 1.53, 0.045, 0.42, lit(1.5, 1, 0.12), { fit: 2.25 });
@@ -828,237 +829,11 @@ function names({ g, l, L, ctx, A, H, LEN }, e) {
   // a notice of the kind that this city is known for
   if (!letters(`${key}n1`)) return;
   const N = at(-e * (H + 1.3), -e * 1.2);
-  for (const s of [-1, 1]) N.bx(s * 0.85 - 0.035, s * 0.85 + 0.035, -0.2, 1.95, -0.035, 0.035, [0.05, 0.12, 0.3], 'b');
+  for (const s of [-1, 1])
+    N.bx(s * 0.85 - 0.035, s * 0.85 + 0.035, -0.2 - up, 1.95, -0.035, 0.035, [0.05, 0.12, 0.3], 'b');
   N.bx(-0.95, 0.95, 1.05, 1.95, -0.025, 0.025, [0.05, 0.12, 0.3], '');
   N.f(-0.9, 0.9, 1.1, 1.9, 0.03, lit(0.95, 0.72, 0.1));
   N.txt(`${key}n1`, 0, 1.59, 0.04, 0.24, BLACK, { fit: 1.65 });
   N.txt(`${key}n2`, 0, 1.24, 0.04, 0.24, BLACK, { fit: 1.65 });
   legs(N, 0.85);
-}
-
-// ===== the footbridge by Sambhaji Udyan station, shaped like a tanpura: a leaning mast with strings, and a gourd of steel hoops round its foot =====
-// l.p: its middle line from the Peth side, l.half: half its width, l.up: height of the deck over the river, l.at: metres along where the mast stands, l.piers: its other pillars
-function tanpura(g, l, ctx) {
-  const line = along(pairs(l.p)),
-    n = Math.round(line.L / 4),
-    P = range(n + 1, (i) => line.at((line.L * i) / n)),
-    foot = (q) => ctx.y(q.x, q.z) + 0.16,
-    ease = (t) => {
-      t = Math.max(0, Math.min(1, t));
-      return t * t * (3 - 2 * t);
-    },
-    top = P.map((_, i) => {
-      const d = (line.L * i) / n;
-      return d < line.L / 2 ? lerp(foot(P[0]), l.up, ease(d / 32)) : lerp(foot(P[n]), l.up, ease((line.L - d) / 28));
-    }),
-    H = l.half,
-    D = onDeck(g, { ...l, p: P.flatMap((q) => [q.x, q.z]), top, n }, ctx),
-    { A, run, topAt, spot } = D,
-    side = (s, off, d = s > 0 ? 0 : A.L) => new Bent(g, D, s, off, d, ctx.rnd),
-    CON = [0.46, 0.45, 0.42],
-    STRING = [0.5, 0.3, 0.17], // copper, with only a hint of the colour
-    // One colour at a time for mast, hoops and the edge of the deck. It starts at the mast and runs outwards
-    E = ctx.show ?? g,
-    from = (d) => 0.1 + Math.abs(d - l.at) / 150,
-    // a cross-section along the deck in that light
-    glowRun = (sec, k) => {
-      for (let i = 0; i < n; i++)
-        for (let j = 0; j + 1 < sec.length; j++) {
-          const [a, b] = [i, i + 1].map((q) => play(k[j], 0, from((A.L * q) / n)));
-          world(E, ctx).q(spot(i, ...sec[j]), spot(i, ...sec[j + 1]), spot(i + 1, ...sec[j + 1]), spot(i + 1, ...sec[j]), a, b); // prettier-ignore
-        }
-    };
-  // the deck: tiles with a yellow line to follow, a smooth edge in blue light
-  const m = Math.round(A.L / 1.2);
-  for (const s of [-1, 1]) {
-    const F = side(s, 0);
-    for (let i = 0; i < m; i++) {
-      const [a, b] = [(A.L * i) / m, (A.L * (i + 1)) / m];
-      for (const [w0, w1, k] of [
-        [0.2, H / 2, 0],
-        [H / 2, H - 0.12, 1],
-      ])
-        F.q([a, 0, w1], [b, 0, w1], [b, 0, w0], [a, 0, w0], mul((i + k) % 2 ? [0.2, 0.085, 0.055] : [0.27, 0.22, 0.17], 0.85 + 0.3 * ctx.rnd())); // prettier-ignore
-      F.q([a, 0, 0.2], [b, 0, 0.2], [b, 0, 0], [a, 0, 0], mul([0.55, 0.36, 0.05], 0.85 + 0.2 * ctx.rnd()));
-    }
-  }
-  run(
-    [
-      [H - 0.12, 0],
-      [H, 0.1],
-      [H + 0.3, -0.2],
-      [H + 0.1, -0.62],
-      [H - 1.6, -0.95],
-      [-H + 1.6, -0.95],
-      [-H - 0.1, -0.62],
-      [-H - 0.3, -0.2],
-      [-H, 0.1],
-      [-H + 0.12, 0],
-    ],
-    [CON, ...range(3, () => mul(CON, 0.4)), mul(CON, 0.4), ...range(3, () => mul(CON, 0.4)), CON],
-  );
-  for (const s of [-1, 1]) glowRun([[s * (H + 0.02), 0.11], [s * (H + 0.32), -0.2], [s * (H + 0.12), -0.64], [s * (H - 1.6), -0.97]], [1.3, 0.95, 0.28]); // prettier-ignore
-  for (const s of [-1, 1]) {
-    const F = side(s, H - 0.05),
-      k = Math.round(A.L / 1.9);
-    glowRun([[s * (H + 0.34), -0.24], [s * (H + 0.34), -0.16]], [4.6]); // prettier-ignore
-    // silver railing
-    for (const v of [0.35, 0.6, 0.85, 1.14])
-      run(
-        [
-          [s * (H - 0.05) - 0.022, v],
-          [s * (H - 0.05), v + 0.03],
-          [s * (H - 0.05) + 0.022, v],
-        ],
-        [0.5, 0.51, 0.53],
-      );
-    for (let i = 0; i <= k; i++) {
-      const u = (A.L * i) / k;
-      F.bx(u - 0.025, u + 0.025, 0, 1.16, -0.03, 0.03, [0.42, 0.43, 0.45], 'tb');
-    }
-    // slim black posts with a tube of light
-    for (let d = s > 0 ? 6 : 10; d < A.L - 3; d += 8) {
-      const q = A.at(d),
-        o = s * (H - 0.3),
-        f = new Fr(g, q.x - q.tz * o, topAt(q), q.z + q.tx * o, 0, ctx.rnd);
-      f.lathe(0, 0, [[0.05, 0], [0.045, 1.5]], 5, BLACK); // prettier-ignore
-      f.lathe(0, 0, [[0.055, 1.5], [0.055, 2.75], [0.01, 2.78]], 6, lit(9, 6.6, 3.7)); // prettier-ignore
-      if (Math.round(d / 8) % 3 === 1) ctx.light(...f.P(0, 2.2, 0), [240, 165, 90], 15);
-    }
-  }
-  // the mast stands with one leg on each side of the deck and leans back to the Peths
-  const q = A.at(l.at),
-    F = new Fr(g, q.x, topAt(q), q.z, Math.atan2(q.tz, q.tx), ctx.rnd), // u: across, w: along the line
-    Q = new Fr(E, q.x, topAt(q), q.z, Math.atan2(q.tz, q.tx), ctx.rnd),
-    G = ctx.y(q.x, q.z) - F.o[1] - 0.8,
-    lean = (v) => -0.364 * v,
-    JOIN = 16,
-    TOP = l.top ?? 38,
-    beam = (a, b, t, t2) => {
-      const c = ([u, v, w, x, y]) => [
-          [u - x, v, w + y],
-          [u + x, v, w + y],
-          [u + x, v, w - y],
-          [u - x, v, w - y],
-        ],
-        [p, r] = [c(a), c(b)];
-      for (let i = 0; i < 4; i++) {
-        const j = (i + 1) % 4,
-          k = [1, 0.62, 0.85, 0.62][i];
-        Q.q(p[i], p[j], r[j], r[i], play(2.3 * t * k, 0, a[1] / 60), play(2.3 * t2 * k, 0, b[1] / 60));
-      }
-    },
-    glowing = (v) => 0.42 + 0.5 * Math.exp(-Math.max(0, v) / 9);
-  for (const s of [-1, 1]) {
-    const at = (v) => {
-      const k = (v - G) / (JOIN - G);
-      return [s * lerp(H + 2.1, 0.62, k), v, lean(v), lerp(0.85, 0.62, k), lerp(1.35, 1.1, k)];
-    };
-    const v = [G, 0, 4, 8, 12, JOIN];
-    for (let i = 0; i + 1 < v.length; i++) beam(at(v[i]), at(v[i + 1]), i ? glowing(v[i]) : 0.3, glowing(v[i + 1]));
-    const p = F.P(s * (H + 1.9), 0, lean(G));
-    ctx.collide.post(p[0], p[2], 1.5, 'pier');
-  }
-  for (let i = 0; i < 6; i++) {
-    const at = (k) => [
-        0,
-        lerp(JOIN - 1.5, TOP, k),
-        lean(lerp(JOIN - 1.5, TOP, k)),
-        lerp(1.24, 0.8, k),
-        lerp(1.12, 0.78, k),
-      ],
-      [a, b] = [at(i / 6), at((i + 1) / 6)];
-    beam(a, b, glowing(a[1]), glowing(b[1]));
-    // the dark slots in which the strings end
-    if (i) for (const e of [-1, 1]) F.bx(-0.42, 0.42, a[1] - 0.14, a[1] + 0.14, a[2] + e * (a[4] + 0.02) - 0.02, a[2] + e * (a[4] + 0.02) + 0.02, DARK, ''); // prettier-ignore
-  }
-  F.bx(-0.8, 0.8, TOP, TOP + 0.05, lean(TOP) - 0.78, lean(TOP) + 0.78, mul(CON, 0.6), 'b');
-  for (const [u, w] of [[-0.75, -0.7], [0.75, -0.7], [-0.75, 0.7], [0.75, 0.7]]) Q.bx(u - 0.03, u + 0.03, TOP, TOP + 1.1, lean(TOP) + w - 0.03, lean(TOP) + w + 0.03, play(1.1, 0, 0.6), 'b'); // prettier-ignore
-  for (const v of [0.6, 1.1]) for (const w of [-0.7, 0.7]) Q.bx(-0.78, 0.78, TOP + v - 0.03, TOP + v + 0.03, lean(TOP) + w - 0.03, lean(TOP) + w + 0.03, play(1.1, 0, 0.6), ''); // prettier-ignore
-  F.spark(0, TOP + 1.5, lean(TOP), 0.14, lit(12, 0.6, 0.3));
-  // strings: seven on each side to the station, three back
-  for (const s of [-1, 1])
-    for (const [count, dir, first, step] of [
-      [7, 1, 17, 9.6],
-      [3, -1, 16, 11],
-    ])
-      for (let i = 0; i < count; i++) {
-        const d = l.at + dir * (first + step * i),
-          [x, y, z] = ((e) => [e.x - e.tz * s * (H + 0.05), topAt(e) + 0.05, e.z + e.tx * s * (H + 0.05)])(A.at(d)),
-          v = lerp(20.5, TOP - 1.4, count > 3 ? i / 6 : (i + 1.5) / 3.6),
-          a = F.P(s * 0.45, v, lean(v) + dir * 0.9),
-          at = (k) => [lerp(x, a[0], k), lerp(y, a[1], k), lerp(z, a[2], k)],
-          k = 3.4 / Math.hypot(a[0] - x, a[1] - y, a[2] - z);
-        world(E, ctx).tube([[...at(0), 0.15], [...at(k), 0.12]], 6, play(1.9, 0, from(d))); // prettier-ignore
-        D.W.tube([[...at(k), 0.05], [...at(0.5), 0.05]], 4, wash(STRING, 0.5)); // prettier-ignore
-        D.W.tube([[...at(0.5), 0.05], [...at(1), 0.05]], 4, wash(STRING, 0.8)); // prettier-ignore
-      }
-  // the gourd
-  const HOOPS = 6,
-    M = 24,
-    hoop = (j) => {
-      const e = (j - (HOOPS - 1) / 2) / (HOOPS / 2), // -1 to 1
-        W = 9.2 * Math.sqrt(1 - 0.62 * e * e),
-        T = 14.6 - 2.6 * Math.abs(e),
-        B = 3.9 * Math.sqrt(1 - 0.55 * e * e),
-        w0 = e * 7.2;
-      return range(M + 1, (i) => {
-        const t = (i / M) * 2 * PI,
-          c = Math.cos(t),
-          up = Math.max(0, c),
-          v = c > 0 ? T * c ** 1.25 : B * c;
-        return [
-          W * Math.sin(t) * (1 - 0.3 * up * up),
-          v,
-          lerp(w0 + lean(2), lean(T) * 0.96, (Math.max(0, v) / T) ** 1.4),
-        ];
-      });
-    },
-    all = range(HOOPS, hoop);
-  all.forEach((p, j) => {
-    Q.tube(p.map((q) => [...q, 0.17]), 5, play(0.95, 0, 0.1 + j / 40)); // prettier-ignore
-    Q.tube(p.map(([u, v, w]) => [u * 1.018, v * 1.018, w + 0.2, 0.05]), 3, play(5.2, 0, 0.1 + j / 40)); // prettier-ignore
-    if (j + 1 === HOOPS) return;
-    const r = all[j + 1];
-    for (let i = 1; i < M; i++) Q.tube([[...p[i], 0.06], [...r[i % 2 ? i + 1 : i], 0.06]], 3, play(0.45, 0, 0.1 + j / 40)); // prettier-ignore
-  });
-  // the light on the ground cannot change its colour, so it is what all of them have in common
-  for (const w of [9, -9]) ctx.light(...F.P(0, 5, w), [92, 70, 120], 30);
-  // its other pillars, and what keeps cars out where it comes down
-  for (const d of l.piers) {
-    const e = A.at(d),
-      y = ctx.y(e.x, e.z),
-      f = new Fr(g, e.x, y, e.z, Math.atan2(e.tz, e.tx), ctx.rnd),
-      h = topAt(e) - y - 0.95;
-    if (h < 0.8) continue;
-    stone(f, ctx).loft([[h - 0.55, 1.3, 0.55, 0.1], [h - 0.3, 1.9, 0.55, 0.1], [h, 1.9, 0.55, 0.1]], CAST, 2, 'b'); // prettier-ignore
-    new Fr(E, e.x, y, e.z, Math.atan2(e.tz, e.tx), ctx.rnd).lathe(0, 0, [[0.7, -1.6], [0.7, 0.8], [0.66, h - 0.55]], 16, [play(1.15, 0, from(d)), play(0.55, 0, from(d))]); // prettier-ignore
-    ctx.collide.post(e.x, e.z, 0.9, 'pier');
-  }
-  for (let i = 0; i < n; i++)
-    for (const s of [-1, 1]) {
-      const [a, b] = [spot(i, s * (H + 0.1)), spot(i + 1, s * (H + 0.1))],
-        high = Math.min(a[1] - ctx.y(a[0], a[2]), b[1] - ctx.y(b[0], b[2]));
-      if (high > 3.2) continue;
-      ctx.collide.segment(a[0], a[2], b[0], b[2], 'wall');
-      if (high > 0.2) D.W.q([a[0], ctx.y(a[0], a[2]) - 0.3, a[2]], [b[0], ctx.y(b[0], b[2]) - 0.3, b[2]], [b[0], b[1] - 0.4, b[2]], [a[0], a[1] - 0.4, a[2]], mul(BASALT, 1.2), mul(BASALT, 1.6)); // prettier-ignore
-    }
-  for (const i of [0, n]) {
-    for (const o of [-2.4, -0.8, 0.8, 2.4]) {
-      const [x, y, z] = spot(i, o);
-      new Fr(g, x, y, z, 0, ctx.rnd).lathe(0, 0, [[0.09, -0.3], [0.09, 0.75], [0.02, 0.82]], 7, [0.5, 0.51, 0.53]); // prettier-ignore
-    }
-    const [a, b] = [spot(i, -H), spot(i, H)];
-    ctx.collide.segment(a[0], a[2], b[0], b[2], 'wall');
-  }
-  // people who came to look at it, most of them by the railing
-  for (let i = 0; i < 18; i++) {
-    const d = 24 + ((A.L - 48) * (i + 0.7 * ctx.rnd())) / 18,
-      s = ctx.rnd() < 0.5 ? -1 : 1,
-      e = A.at(d),
-      by = ctx.rnd() < 0.65,
-      o = s * (by ? H - 0.42 : ctx.rnd() * (H - 1)),
-      out = Math.atan2(e.tx * s, -e.tz * s);
-    ctx.prop(`person${1 + Math.floor(ctx.rnd() * 5)}`, e.x - e.tz * o, e.z + e.tx * o, by ? out : Math.atan2(e.tz * s, e.tx * s), 1, ctx.rnd(), topAt(e) + 0.02); // prettier-ignore
-  }
 }

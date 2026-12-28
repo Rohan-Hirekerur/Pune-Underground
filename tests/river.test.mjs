@@ -194,3 +194,33 @@ test('light that changes its colour: it wanders, never jumps, and stands on the 
   }
   assert.deepEqual([...has].sort(), ['sambhaji', 'tanpura']);
 });
+
+test('one can walk onto the tanpura bridge: no pillar of the metro on its deck, a way into the station, and a street at both ends', () => {
+  const all = maps.map((m) => m.json),
+    l = all.flatMap((m) => m.landmarks).find((q) => q.k === 'tanpura'),
+    pts = (p) => Array.from({ length: p.length / 2 }, (_, i) => [p[2 * i], p[2 * i + 1]]),
+    off = ([x, z], [a, b], [c, d]) => {
+      const k = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2)));
+      return Math.hypot(x - a - k * (c - a), z - b - k * (d - b));
+    },
+    line = pts(l.p),
+    from = (q, way) => Math.min(...way.slice(1).map((b, i) => off(q, way[i], b))),
+    piers = all.flatMap((m) => m.landmarks).flatMap((q) => q.pier ?? []);
+  assert.ok(piers.length > 50);
+  for (const q of piers) assert.ok(from(q, line) > l.half + 0.9, `a pillar on the deck at ${q}`);
+  const [x, z, x1, z1] = l.link;
+  assert.ok(from([x, z], line) < 1, 'the way into the station does not begin on the deck');
+  for (const q of piers) assert.ok(from(q, [[x, z], [x1, z1]]) > 2.1 + 0.9, `a pillar on the way into the station at ${q}`); // prettier-ignore
+  const s = all.flatMap((m) => m.landmarks).find((q) => q.k === 'station' && Math.hypot(q.x - x1, q.z - z1) < 80),
+    along = (x1 - s.x) * Math.cos(s.h) + (z1 - s.z) * Math.sin(s.h);
+  assert.ok(Math.abs(Math.abs(along) - 66) < 1.5, `it ends ${along.toFixed(1)} m from the middle of the station`);
+  // its two paths go from the ends of the bridge to where the wall along the street is open or has a gate
+  const walls = all.flatMap((m) => m.tiles).flatMap((t) => t.wall);
+  assert.equal(l.ways.length, 2);
+  for (const { p, gate } of l.ways) {
+    const w = pts(p);
+    assert.ok(Math.min(...[line[0], line.at(-1)].map((e) => Math.hypot(e[0] - w.at(-1)[0], e[1] - w.at(-1)[1]))) < 0.1);
+    const near = walls.filter((q) => off(w[0], [q[0], q[1]], [q[2], q[3]]) < 1.2);
+    assert.ok(gate ? !near.length : near.some((q) => q[4] === 9), `a wall across the path at ${w[0]}`);
+  }
+});

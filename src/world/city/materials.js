@@ -74,9 +74,15 @@ function played(c) {
     }),
     k = max(c.r, 0.01),
     which = step(0.5, c.g.div(k)),
+    pale = c.g.div(k).mul(2.5).mul(which.oneMinus()), // play() in tools/landmarks/parts/o.js
     at = c.b.div(k),
-    [a, b] = now.map((U) => mix(U.from, U.to, smoothstep(at, at.add(0.2), U.far.mul(1.2))));
-  return mix(a, b, which).mul(c.r);
+    [a, b] = now.map((U) => mix(U.from, U.to, smoothstep(at, at.add(0.2), U.far.mul(1.2)))),
+    // what is only shone on is concrete and painted steel, with faint stains that run down; what shines itself is much brighter, and nearly white in its middle
+    streaks = noise3(positionWorld.mul(vec3(4.2, 0.22, 4.2))).mul(0.24).add(noise3(positionWorld.mul(0.4)).mul(0.2)).add(0.78), // prettier-ignore
+    shines = smoothstep(2.4, 4.4, c.r).mul(which.oneMinus());
+  return mix(mix(mix(a, vec3(0.6, 0.42, 0.27), pale), vec3(0.8), shines.mul(0.6)), b, which)
+    .mul(c.r)
+    .mul(mix(streaks, float(1), max(which, shines)));
 }
 // changing: for light that changes its colour
 export function toneMaterial(changing = false) {

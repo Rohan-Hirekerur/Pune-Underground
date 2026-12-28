@@ -19,7 +19,10 @@
       "x": 100, "z": 126.5, "h": 0.42, "foot": 0, "r": 120,
       "say": ["पुण्याच्या संगीताला सलाम: तानपुऱ्याच्या आकाराचा पादचारी पूल, वीस तारांवर, २०२५ पासून.", "A footbridge in the shape of a tanpura, for the music of this city. It has hung on twenty strings since 2025."],
       "riddle": ["वीस तारा, आणि वाजवणारं कोणी नाही.", "Twenty strings, and nobody plays them."],
-      "shots": [{ "secs": 9, "d": [104, 78], "a": [0.1, -0.06], "y": [1.2, 3.2], "up": [7, 9], "fov": 54 }]
+      "shots": [
+        { "secs": 5.5, "from": [112, 134], "to": [119, 137], "d": [88, 82], "a": [-1.36, -1.2], "y": [1, 3], "up": [11, 12], "fov": 52 },
+        { "secs": 7.5, "from": [120, 137], "to": [126, 140], "d": [84, 56], "a": [0.12, -0.02], "y": [2, 3.4], "up": [11, 14], "fov": 62 }
+      ]
     },
     {
       "id": "navapul", "of": ["pul:shivaji"], "mr": "नवा पूल", "en": "Shivaji Bridge",
