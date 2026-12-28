@@ -78,7 +78,7 @@ Night driving in tuner cars on the real streets of Pune, in the browser, in the 
 
 ## The crew: local workers, Claude as supervisor (#116)
 
-The user, 28 Dec 2026: "Consider this like your promotion", so that both of us "work on more complex or high level tasks" while local models do the routine. Everything about it is in `docs/crew.md`. It is built on the new laptop; until then only the rules and recipes exist. What does not change:
+The user, 28 Dec 2026: "Consider this like your promotion", so that both of us "work on more complex or high level tasks" while local models do the routine. Everything about it is in `docs/crew.md`. It is built on the new laptop, step by step as in `docs/new-laptop.md`; until then only the rules, the recipes and the exam exist, in `tools/crew/`. What does not change:
 
 - **Three goals, in this order:** the game never gets worse and keeps getting better ("game quality should not deteriorate and keep improving"), less Claude usage for the same work, and everything traceable, repeatable and governed. Saving usage is never a reason to accept a piece.
 - **Workers never talk to each other,** only through the session, "short and crisp". A tester never sees the new code, a developer never the tests.
@@ -121,6 +121,7 @@ The user, 23 Dec 2026: "Depending on nature of task, the agents can be given a s
 
 - **Axes:** x is east, z is south, y is up, in metres. A heading `h` points along (cos h, sin h) in x and z, so `rotation.y = -h`. Traffic keeps left.
 - **See it before calling it done,** on the phone (skill `phone-test`). Ask first if the user may be playing.
+- **Mac, Linux and Windows:** tools get Chrome, adb and ffmpeg only from `tools/programs.mjs`, and paths from `fileURLToPath`, never from `.pathname`. A test looks for the usual slips.
 - **Several files are generated** and say so in their first lines or in `.claude/rules/city-map.md`. Edit what they are made from.
 - **Nobody but the user can judge music.** Claude measures loudness, tempo and spectrum, but does not hear.
 - **Code is committed only after `npm run check` has passed on it.** The hook in `.githooks/` refuses it otherwise. Notes alone need no check.
