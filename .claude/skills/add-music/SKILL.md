@@ -23,6 +23,7 @@ description: Add or replace a song or sound track in the game - brief, lyrics, l
 - **Drums that belong together come from the same passage.** A pattern of our own under a recorded tasha was heard at once as out of step.
 - **Gemini keeps tempo, sections and times, but not everything.** In a song written with three keys, a breakdown without drums and a bar of silence before each drop, it gave one key, a full beat and a short stop. Do not build a song on them.
 - **A long message loses instructions** (user, 25 Dec 2026: "instructions are often left out"). Where a tool can change a finished song, give it a short style and the words first, then one change at a time. `docs/music.md` lists the tools.
+- **No dialogue inside a generated song** (user, 28 Dec 2026): it sounds "force fit into the music". Voices, music and car sounds are separate layers, put together by us.
 - **Question and answer in short, even rhymes sounds like school** (user, 28 Dec 2026, second teaser). For a street song: lines of different length, slang, one line worth repeating, and a secret instead of an explanation.
 - **Long notes are written as repeated letters** (कहाणीईईईई, हाआआआ), on a line of their own, with one sentence that says that this is one unbroken note. Google Flow Music sang them. To measure them, look at a picture of the frequencies: a voice climbs and falls, so a search for steady notes finds nothing.
 - **A generator may build the music anew** instead of singing over ours. Then the tempo cannot be relied on: fit it without `--loop`.

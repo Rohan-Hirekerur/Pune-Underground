@@ -835,6 +835,8 @@ The music is `tools/teaser/score.mjs`: the group from Thane as in the songs for 
 
 **Second draft, 28 December 2026, not agreed yet** (#107). The story is the user's: an old man tells his grandson to get in and shows him what Pune Underground is. They drift through the city to a meet, where others show their Dakkhans and Mavals in all colours, his own Dakkhan is purple, and at the end the grandson asks when he can be part of it: "लवकरच".
 
+**The takes of this message did not turn out well either** (user, the same day): "Dialogs seem like they are force fit into the music... The outline is good, but song maybe a wrong background for it." So the story stays under discussion and the song goes. The user's idea instead: a soundtrack, with the voices and the sounds of the cars laid over it as separate layers. Their doubt: speech from a machine "may not be too natural for marathi". Suggested: real voices recorded with a phone, only where the music stops, and the music from `tools/teaser/score.mjs` like the first time. Everything below is the song as it was sent.
+
 **The first draft** (commit 105ed77) dressed the car as a bride; the crowd asked, a woman answered with one word. The user made a take: "it came out good, but not matching the vibe of the game", "a bit like a training video lyrics or something meant for the school", "the anticipation factor felt like it's missing". What was wrong: question and answer in short, evenly rhymed lines is the rhythm of a classroom, a cheerful tune takes the danger out, and there was no secret to wait for. Wanted instead: "kinda street", trendy, sarcastic, "thrilling and anticipative", for people of 18 to 24 first and 25 to 34 second, and better than the first teaser.
 
 | | |
