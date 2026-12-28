@@ -2,8 +2,10 @@
 // node tools/phonelook.mjs <out prefix> <query or /path> <views>
 // views, separated by ;      name:menu | name:x,z,heading[,height[,pitch]] | name:drive,<seconds> | name:js:<code>
 //   name:tap:<x,y> or name:tap:<css selector>    a real touch, which may start full screen and sound. WINDOW=1 begins outside full screen
+//   name:hold:<x,y or css selector> <ms>         the same, but the finger stays that long
 //   name:pad:<buttons>                           a made-up PS5 controller, see phone-controller.mjs: go:pad:cross 1500 r2=1 lx=0.4 3000 r2=0 lx=0
 // Anything longer than a line goes into a file, given as @file: each view starts on a line of its own with @@, and its code may go on below it.
+// SIZE=390x664 shows the page in another size, such as upright on an iPhone.
 // While pictures are taken the game stands still. In js views, G.step(1, 1 / 30) moves it on by one step. MAX=<seconds> allows more time than 150 s.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -17,7 +19,7 @@ const HERE = decodeURIComponent(new URL('.', import.meta.url).pathname),
   log = (...a) => console.log(((Date.now() - T0) / 1000).toFixed(1), ...a);
 // A ; also stands inside code, so it separates views only where the next one begins
 const views = (/^@[^@]/.test(given) ? fs.readFileSync(given.slice(1), 'utf8') : given)
-  .split(/@@|;(?=\s*[\w-]+:(?:js:|tap:|pad:|menu\b|drive\b|-?[\d.]+,))/)
+  .split(/@@|;(?=\s*[\w-]+:(?:js:|tap:|hold:|pad:|menu\b|drive\b|-?[\d.]+,))/)
   .map((v) => v.trim())
   .filter(Boolean);
 for (;;) {
@@ -123,6 +125,11 @@ try {
   await cmd('Page.enable');
   await cmd('Page.bringToFront');
   const other = query.startsWith('/');
+  if (process.env.SIZE) {
+    // not sharper than this, or the picture shows only a part of a page that is higher than the phone held sideways
+    const [width, height] = process.env.SIZE.split('x').map(Number);
+    await cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1.5, mobile: true });
+  }
   await cmd('Page.navigate', { url: `${SITE}${other ? query : '/?' + query}` });
   await sleep(500);
   await ev(`navigator.wakeLock?.request('screen').catch(()=>{})`).catch(() => 0);
@@ -142,11 +149,11 @@ try {
     log('marks', await ev('return JSON.stringify(window.bootMarks)'), fail);
     if (fail) await done(1);
   }
-  if (!process.env.WINDOW)
+  if (!process.env.WINDOW && !process.env.SIZE)
     await ev(
       `await Promise.race([document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation.lock('landscape')).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);await new Promise(r=>setTimeout(r,900))`,
     ); // the phone sometimes never answers about turning sideways
-  if (!other && !views.some((v) => /^[\w-]+:(tap|pad):/.test(v))) await ev(`G.menus.start('home')`); // nothing is drawn behind the title
+  if (!other && !views.some((v) => /^[\w-]+:(tap|hold|pad):/.test(v))) await ev(`G.menus.start('home')`); // nothing is drawn behind the title
   const PILOT = fs.readFileSync(HERE + 'phone-pilot.js', 'utf8');
   for (const v of views) {
     const i = v.indexOf(':'),
@@ -154,15 +161,15 @@ try {
       at = v.slice(i + 1);
     try {
       if (at.startsWith('js:')) log(name, await ev(at.slice(3)));
-      else if (at.startsWith('tap:')) {
-        const to = at.slice(4),
+      else if (/^(tap|hold):/.test(at)) {
+        const [, to, ms] = /^(?:tap|hold):(.+?)(?: (\d+))?$/.exec(at),
           [x, y] = /^\d/.test(to)
             ? to.split(',').map(Number)
             : await ev(
                 `const r=document.querySelector(${JSON.stringify(to)}).getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]`,
               );
         await cmd('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-        await sleep(60);
+        await sleep(Number(ms ?? 60));
         await cmd('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         await sleep(1100);
       } else if (at.startsWith('pad:')) {

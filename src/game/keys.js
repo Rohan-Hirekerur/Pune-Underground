@@ -18,6 +18,7 @@ export const PAD = [
   ['R1', 'RB', 'Gear up, with the manual gearbox'],
   ['L1', 'LB', 'Gear down, with the manual gearbox'],
   [TRIANGLE, 'Y', 'Change camera'],
+  [`Hold ${TRIANGLE}`, 'Hold Y', 'Near a famous place: its story'],
   ['Create', 'Back', 'City map'],
   ['D-pad ← →', 'D-pad ← →', 'Song before, next song'],
   ['D-pad ↓', 'D-pad ↓', 'Horn, as long as you hold it'],
@@ -37,6 +38,7 @@ export const KEYS = [
   ['Drag', 'Look around, with the mouse'],
   ['B', 'Look back'],
   ['C', 'Change camera'],
+  ['V', 'Hold near a famous place: its story'],
   ['Tab', 'City map'],
   ['H', 'Horn, as long as you hold it'],
   ['L', 'Flash the headlamps. Hold: full beam on or off'],
@@ -52,11 +54,29 @@ export const THUMBS = [
   ['Drift', 'Lasts as long as you hold it. With the left thumb fully over, a slow car turns round'],
   ['+ and −', 'Gear up and down, with the manual gearbox'],
   ['Above the pedals', 'Drag to look around'],
+  ['Name on the right', 'Near a famous place. Hold it for its story'],
   ['Beside the round map', 'Song before, next song'],
   ['Round map', 'Tap for the city map'],
   ['Below the map', 'Horn. Headlamps: tap to flash, hold for full beam'],
 ];
 const kbd = (k) => `<kbd>${k}</kbd>`;
+// How a button is written in the middle of a sentence: [PlayStation, other controllers, keys]
+const NAMES = {
+  sight: [TRIANGLE, 'Y', 'V'],
+  camera: [TRIANGLE, 'Y', 'C'],
+  dip: ['D-pad ↑', 'D-pad ↑', 'L'],
+  songs: ['D-pad ← →', 'D-pad ← →', ', and .'],
+  reset: ['Hold L3', 'Hold LS', 'R'],
+};
+export const named = (what, kind) => kbd(NAMES[what][{ sony: 0, other: 1, keys: 2 }[kind]]);
+// What the sign of a famous place shows in its ring: the button to hold, or a fingertip
+export const glyph = (kind) =>
+  kind === 'touch'
+    ? shape(
+        'M4 11V5.600a1.300 1.300 0 0 1 2.600 0V8l2.400 .6a1.200 1.200 0 0 1 .9 1.400L9.600 11.500M2.300 5.500a3 3 0 1 1 6 0',
+        'Hold',
+      )
+    : NAMES.sight[{ sony: 0, other: 1, keys: 2 }[kind]];
 // kind: 'sony', 'other', 'keys' or 'touch'
 export const table = (kind) =>
   (kind === 'touch'

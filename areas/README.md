@@ -15,6 +15,7 @@ npm run check -- --area=kothrud            # speed and pictures on the phone
 - `area.json`: the settings, edited by hand. The script writes it once and does not change it afterwards.
 - `shops.json`: boards chosen by hand, shop by shop (below). Optional.
 - `boards.mjs`: shop boards that only this area has (below). Optional.
+- `sights.json`: the famous places that a player discovers here (below). A test fails when a landmark of the map is not in it.
 - `todo.md`: what the script could not build or had to guess. Tick items and write notes: both stay when it is written again.
 - `public/areas/<id>/`: the built map, about 6 MB, as the game loads it. In git, because the published game is built from there.
 - `public/areas/index.json`: the list of all areas for the menu and the city map. A test fails when it is out of date.
@@ -35,7 +36,8 @@ All areas share one origin (JM Road at Sambhaji Park), one height above the sea 
    - habits and jokes become notices, signs or small scenes.
 3. **Refine:** work through the list, the most important first. Show pictures on the way, above all of signs and places.
 4. **Sanity checks** (`tools/area/sanity.mjs`), then a drive on the phone at 60 fps. `npm run area -- <id>` runs them and puts each fault on the to-do list: something solid on a road or in a lane, a main or secondary street too tight for a car, roads of different heights joined, less than 4.5 m under a deck, beam or roof, a start place or signal that no car can reach, and a tree that grows through a flyover or the metro.
-5. **Open it:** `"ready": true`. A test and `npm run area` refuse this while there are faults, and a test while the key places are not ticked.
+5. **Famous places:** every landmark that was built goes into `sights.json`, with its lines and its short film, or is left out with a reason (below).
+6. **Open it:** `"ready": true`. A test and `npm run area` refuse this while there are faults, and a test while the key places are not ticked.
 
 **What gives way by itself in a new area.** The map draws houses and streets a little apart from how wide they are here, and nobody has to clear that by hand:
 
@@ -71,6 +73,31 @@ export const BOARDS = [
 - Then paint the sheet with `node tools/build-signs.mjs signs --area=<id>` and build the map again. `npm run area` does not paint it.
 - The sheet goes to `public/areas/<id>/signs.webp`, with `signs.json` beside it. A test fails when `boards.mjs` or the general list has changed since. It does not see a change in the drawing code, so paint again after one.
 - To stop using it, delete `boards.mjs`, `signs.webp` and `signs.json`, and build the map again.
+
+## Famous places to discover
+
+Near a famous place a sign comes up. Hold the button, and a short film shows the place with a line or two on why it matters. The pause menu counts the finds (`src/game/sights.js`). The places of an area are in its `sights.json`:
+
+```json
+{ "sights": [{
+    "id": "paduka", "of": ["tukaram"], "mr": "मराठी नाव", "en": "English name",
+    "x": -512.45, "z": -446.8, "h": 3.24, "r": 55,
+    "say": ["one or two lines in Marathi", "the same in English"],
+    "riddle": ["what the list says before it is found", "the same in English"],
+    "shots": [{ "secs": 8, "d": [20, 14], "a": [-0.3, 0.45], "y": [1.6, 2.4], "up": [4, 5], "fov": 52 }]
+  }],
+  "without": { "depot": "A bus depot" } }
+```
+
+- `of`: the landmarks of the map that it stands for, by their kind (`k`). A bridge is `pul:` and its `look`. **Whatever stands only once in the city has to be in some `of`, or in `without` with the reason,** and `tests/sights.test.mjs` says so. The same test notices a landmark that was moved away from its place, and one that is gone.
+- `x`, `z`, `h`: the place, and the way its front faces. `r`: from how far away the sign is shown. `from`: `[x, z, r]` for each spot instead, when a place is seen from its gate or from several roads. `foot`: a height in the city from which the camera counts, for bridges, where the ground is the bed of the river.
+- `say`: true, checked in a source that can be opened, and short. What is disputed stays out. Dry humour is welcome. At temples, statues and memorials it is about the traffic outside at most, never about the place.
+- `riddle`: makes one want to look for it, without its name.
+- `shots`: one or two, 7 to 14 s in all. Each value is one number, or the one at the beginning and the one at the end: `d` metres from the place, `a` the angle to its front (positive: to the left as one looks at it), `y` how high the camera is, `up` how high it looks. `from` and `to` are points to look at instead of the place. The words stand on the left, and the game moves the place to the right by itself.
+- See it on the phone: `node tools/sights.mjs <folder> paduka` films a few moments and joins them into one picture. The first moment and the last one matter most: walls, trunks and parked cars like to stand there. The test finds a camera that runs into a tree, a wall or a house, but not one that has something in front of it.
+- After a change the list of areas is made anew: `node tools/area/index.mjs`, or `npm run area`.
+
+**When the map changes near a famous place,** a new house, trees or a street, look at its film again.
 
 ## Areas that touch
 

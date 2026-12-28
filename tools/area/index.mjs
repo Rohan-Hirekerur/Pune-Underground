@@ -74,6 +74,9 @@ export function makeIndex() {
       box: a.box,
       play: a.play,
       places: a.places ?? map.places,
+      sights: fs.existsSync(at(`areas/${a.id}/sights.json`))
+        ? JSON.parse(fs.readFileSync(at(`areas/${a.id}/sights.json`), 'utf8')).sights // famous places to discover (src/game/sights.js)
+        : undefined,
       roads: map.roads.map((r) => [
         Math.min(r.c, 3),
         ...Array.from({ length: r.p.length / 2 }, (_, i) => [r.p[i * 2], r.p[i * 2 + 1]]),

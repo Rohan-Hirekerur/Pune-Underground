@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/game/{menus,lines,settings,setup,atlas,labels,update,prompt,bay,title,reel,hud,pad,trigger,input,keys,touch,signals,horn,dom,choices,audio,music,roar,squeal,voices}.js"
+  - "src/game/{menus,lines,settings,setup,atlas,labels,update,prompt,bay,title,reel,pause,sights,tips,hud,pad,trigger,input,keys,touch,signals,horn,dom,choices,audio,music,roar,squeal,voices}.js"
   - "tools/sound/*.mjs"
   - "src/style.css"
   - "src/{keep,offline,screen,main,start,roll,inside}.js"
@@ -13,6 +13,10 @@ paths:
 # Menus, controls, sound and offline play: easy to get wrong
 
 - **Controller buttons must be read on every frame, in every screen.** If the page stops asking, Android takes circle as "back" and leaves the game. New buttons and choices in the menus need nothing extra: `src/game/menus.js` finds them by where they are on the screen, for keys and for the controller.
+- **Near a famous place triangle does two things** (#100): `S.ask` in `src/main.js` waits until it is let go, so a tap still changes the camera and only holding it begins the film. Away from famous places it works at once, as before. No button may lose its ordinary job to the sign.
+- **The film of a famous place is a view of its own** (`'film'` in `world`): the city goes on, the car stands with its brake on, and any press leads back. The finger that held the sign is still down when it begins, so letting go must not count (`FilmScreen` in `src/game/sights.js`).
+- **The pause menu has tabs** (`src/game/pause.js`). What a player collects or is to do, such as quests (#84), goes into Progress and not into a menu of its own. A hint for something new is one entry in `src/game/tips.js`.
+- **`vh` counts the height without the browser's own bar,** which an iPhone always shows. What has to fit on a short screen uses `dvh`. `SIZE=740x320` and `SIZE=390x664` show both cases with `tools/phonelook.mjs`.
 - **The first press after the idle shots does nothing** (`src/game/idle.js`, #71). It listens for keys and fingers before everybody else, so it is made before the menus and the controls; a controller goes through `readPad` in `src/main.js`. A new way to give input has to call `idle.touch()`.
 - **In the cockpit the street sounds duller** (`inside` in `src/game/audio.js`, a filter behind `out`). The music has a way of its own and stays clear, because it plays in the car. A new sound of the street goes to `out` or `mine`, never straight to the loudspeaker.
 - **After leaving, nothing may make a sound** until the player comes back: every way to wake the sound goes through `wake` in `src/game/audio.js`.

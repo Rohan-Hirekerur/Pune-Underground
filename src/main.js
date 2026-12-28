@@ -59,6 +59,8 @@ import { Setup } from './game/setup.js';
 import { Settings } from './game/settings.js';
 import { Menus, PadMenu } from './game/menus.js';
 import { Idle } from './game/idle.js';
+import { Sights, SightSign, Film, FilmScreen, within, HOLD as PRESS } from './game/sights.js';
+import { glyph } from './game/keys.js';
 import { Update } from './game/update.js';
 import { card } from './game/prompt.js';
 import { Choices, CAMERAS, COCKPIT, behind } from './game/choices.js';
@@ -252,6 +254,12 @@ async function boot() {
   });
   idle.listen();
   document.getElementById('ui').append(idle.el);
+  // famous places: the sign beside the road, and the film that begins when the button is held (#100)
+  const sights = new Sights(areas, choices),
+    sign = new SightSign(glyph),
+    telling = new FilmScreen();
+  let film = null; // the one that is running
+  document.getElementById('ui').append(sign.el);
   const update = new Update({ on: () => choices.updates, changed: () => offer?.() });
   let offer = null; // draws the card of a newer version
   const menus = new Menus(document.getElementById('ui'), {
@@ -262,6 +270,8 @@ async function boot() {
     garage: bay,
     setup,
     settings,
+    sights,
+    film: telling,
     where,
     world: (view, room) => {
       world(view, room);
@@ -342,6 +352,9 @@ async function boot() {
     camera,
     get map() {
       return city.parts.get(here.id).map;
+    },
+    get film() {
+      return film;
     },
     ground,
     colliders,
@@ -740,12 +753,17 @@ async function boot() {
       if (S.view === 'drive') menus.start('pause'); /* its battery ran out, or it went out of range */
     }
     if (!pad.on) return;
+    // near a famous place triangle waits until it is let go: held it begins the film, tapped it changes the camera as always
+    if (S.ask && !pad.held(B.triangle)) {
+      S.ask = false;
+      if (S.view === 'drive') onAction('camera');
+    }
     if (S.view !== 'drive') padMenu.update(dt);
     else if (pad.hit(B.options)) menus.start('pause');
     else if (pad.hit(B.create)) menus.go('map');
     else if (pad.hit(B.touch)) menus.go('setup');
     else {
-      if (pad.hit(B.triangle)) onAction('camera');
+      if (pad.hit(B.triangle)) sights.on ? (S.ask = true) : onAction('camera');
       if (pad.hit(B.left)) onAction('before');
       if (pad.hit(B.right)) onAction('next');
     }
@@ -762,7 +780,39 @@ async function boot() {
       if (!screenful.on) away();
     });
   }
-  // view: 'menu' (the city goes on, the camera circles the car), 'drive', or 'pause' (everything stands still). room: the garage is open
+  // The sign of a famous place, for every picture, and the film of it once the button was held long enough
+  function discover(dt) {
+    if (S.view !== 'drive' || S.away || menus.busy) {
+      sign.show(null);
+      return;
+    }
+    const s = sights.update(dt, {
+      x: P.x,
+      z: P.z,
+      speed: P.speed,
+      held: input.sight || sign.held || (S.ask && pad.held(B.triangle)),
+    });
+    sign.show(sights.on, sights.held / PRESS, menus.kind);
+    if (s) show(s);
+  }
+  function show(s) {
+    S.ask = false;
+    pad.spend();
+    pad.shake(0.1, 0.5, 90);
+    if (!pad.used && TOUCH && choices.shake) navigator.vibrate?.(25);
+    const fresh = sights.find(s);
+    telling.tell(s, { count: sights.count, all: sights.all.length, fresh, kind: menus.kind });
+    film = new Film(s, {
+      foot: s.foot ?? ground.height(s.x, s.z),
+      still: calm.matches,
+      stop: () => {
+        sim.halt();
+        player.root.visible = !film.passes(P.x, P.z, 9); // one's own car would stand right before the lens
+      },
+    });
+    menus.go('film');
+  }
+  // view: 'menu' (the city goes on, the camera circles the car), 'drive', 'film' (the city goes on, the car waits) or 'pause' (everything stands still). room: the garage is open
   function world(view, room) {
     const was = S.view;
     idle.stop();
@@ -772,6 +822,13 @@ async function boot() {
     }
     if (was === view) return;
     S.view = view;
+    if (was === 'film') {
+      film = null;
+      player.root.visible = true;
+      S.camH = P.h;
+      S.boom = 1;
+      pipe.U.fade.value = 0; // back to the car through the dark
+    }
     audio.music.screen(view);
     touch?.show(view === 'drive');
     if (view === 'drive') {
@@ -887,7 +944,7 @@ async function boot() {
     menus.busy = false;
     menus.start('drive');
   }
-  Object.assign(G, { drive, pause, toMenu, travel, useCar, around, idle });
+  Object.assign(G, { drive, pause, toMenu, travel, useCar, around, idle, sights, show });
 
   // swing: how much of the way it looks where the car goes and not where it points. pull: falls back under power, and closes up under braking
   const VIEW = {
@@ -897,6 +954,7 @@ async function boot() {
   const covered = ['map', 'title', 'bye'], // screens that hide the city, so it is not drawn
     look = new THREE.Vector3(),
     HOLD = { throttle: 0, brake: 0, steer: -0.6, handbrake: 1, nitro: 0 },
+    WAIT = { ...HOLD, steer: 0 },
     fov = (f) => {
       if (Math.abs(f - camera.fov) > 0.04) {
         camera.fov = f;
@@ -1043,7 +1101,7 @@ async function boot() {
     const live = S.view !== 'pause' && !S.room,
       step = live ? dt : 0;
     if (live) {
-      const inp = S.view === 'drive' ? input.update(dt, P.manual) : HOLD;
+      const inp = S.view === 'drive' ? input.update(dt, P.manual) : S.view === 'film' ? WAIT : HOLD;
       if (G.autopilot && S.view === 'drive') Object.assign(inp, G.autopilot(P));
       sim.update(dt, inp);
       signalTime.value = sim.time;
@@ -1056,9 +1114,13 @@ async function boot() {
     hud.at.z = P.z;
     hud.at.h = P.h;
     player.U.brake.value = S.view === 'drive' && P.vf > 1 && input.state.brake > 0.1 ? 9 : 2.2;
-    const shot = Q.has('hold') && !idle.on ? null : idle.update(dt, lonely(), posed());
+    discover(dt);
+    const reel = film?.update(dt);
+    if (reel === null) menus.back(); // over
+    const tale = reel?.lx === undefined ? null : reel, // the camera is at a famous place, not at the car
+      shot = reel || (Q.has('hold') && !idle.on) ? null : idle.update(dt, lonely(), posed()); // or goes round the car
     pipe.U.fade.value +=
-      ((S.fade ?? 1) * (S.view === 'menu' || S.room ? 1 : S.dusk) * (shot?.light ?? 1) - pipe.U.fade.value) *
+      ((S.fade ?? 1) * (S.view === 'menu' || S.room ? 1 : S.dusk) * ((reel ?? shot)?.light ?? 1) - pipe.U.fade.value) *
       Math.min(1, dt * 14);
     const y = player.root.position.y;
     bodies.length = 0;
@@ -1164,6 +1226,14 @@ async function boot() {
         S.aside = (S.aside ?? 0) + ((menus.top === 'setup' ? 1 : 0) - (S.aside ?? 0)) * Math.min(1, dt * 5);
         camera.rotateY(-0.27 * S.aside * Math.min(1, camera.aspect / 2));
         fov(43);
+      } else if (tale) {
+        camera.position.set(tale.x, Math.max(tale.y, ground.height(tale.x, tale.z, tale.y) + 0.5), tale.z);
+        look.set(tale.lx, tale.ly, tale.lz);
+        camera.lookAt(look);
+        // the words stand on the left, so the place moves to the right. On an upright phone they stand below it
+        if (camera.aspect > 1) camera.rotateY(Math.atan(Math.tan((tale.fov * Math.PI) / 360) * camera.aspect * 0.3));
+        else camera.rotateX(-tale.fov * 0.003);
+        fov(tale.fov);
       } else if (shot) {
         const at = (x, z, h, least) => Math.max(ground.height(x, z, y) + h, least);
         camera.position.set(shot.x, at(shot.x, shot.z, shot.y, y - 2), shot.z);
@@ -1239,7 +1309,7 @@ async function boot() {
     }
     for (let i = (moving.length = 0); !S.room && i < sim.traffic.length; i++) {
       const t = sim.traffic[i];
-      if (!t.d) continue;
+      if (!t.d || (tale && within(t, tale))) continue; // the camera stands in the road, and nobody drives through it
       const m = (shapes[i] ??= { s: 1 });
       m.kind = t.kind;
       m.x = t.x;
@@ -1254,10 +1324,16 @@ async function boot() {
     }
     if (!S.room) moving.push(...wreck.shapes);
     pool.update(camera, moving);
+    if (tale) {
+      // the wet ground there, not that under the car
+      const { gx, gz } = ground.slope(tale.x, tale.z, tale.y, 8);
+      refl.target.position.set(tale.x, ground.height(tale.x, tale.z, tale.y), tale.z);
+      refl.target.quaternion.setFromUnitVectors(Z, tilt.set(-gx, 1, -gz).normalize());
+    }
     refl.target.updateMatrixWorld();
     streaks.begin(camera, refl.target, dt, sim.time, scene.fog.density);
     {
-      const y = S.room ? null : city.river(P.x, P.z);
+      const y = S.room ? null : city.river(tale?.x ?? P.x, tale?.z ?? P.z);
       river.visible = y !== null;
       if (river.visible) {
         river.position.y = y;
@@ -1269,7 +1345,7 @@ async function boot() {
       surround.update(p.x, p.y + 0.6, p.z, dt, sim.time);
     }
     drizzle.update(dt, step, { wish: choices.drizzle, dry: S.room, car: player, vx: P.vx, vz: P.vz, y: sim.player.y }); // prettier-ignore
-    const sits = S.cam === COCKPIT && S.view !== 'menu' && !S.room && !shot && !G.freeCam;
+    const sits = S.cam === COCKPIT && S.view !== 'menu' && !S.room && !shot && !tale && !G.freeCam;
     inside(step, sits);
     for (const c of built)
       if (c.root.visible) {

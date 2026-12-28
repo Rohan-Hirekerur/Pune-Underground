@@ -10,6 +10,7 @@ const KEYS = {
   horn: ['KeyH'],
   dip: ['KeyL'],
   back: ['KeyB'], // looks over the shoulder
+  sight: ['KeyV'], // held near a famous place
 };
 import { turn } from './touch.js';
 import { B, curve } from './pad.js';
@@ -93,6 +94,9 @@ export class Input {
   }
   lookBack() {
     return KEYS.back.some((c) => this.down.has(c)) || this.pad.held(B.r3);
+  }
+  get sight() {
+    return KEYS.sight.some((c) => this.down.has(c));
   }
   // One press of a key or of a button on the screen: 1 is a gear up, -1 a gear down
   change(way) {

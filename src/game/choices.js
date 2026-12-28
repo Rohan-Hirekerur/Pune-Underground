@@ -32,6 +32,7 @@ export const behind = (tall) => {
 };
 const one = (list, v, other) => (list.some((q) => q[0] === v) ? v : other),
   yes = (v, other = true) => (typeof v === 'boolean' ? v : other),
+  names = (v) => (Array.isArray(v) ? [...new Set(v.filter((q) => typeof q === 'string'))] : []),
   part = (v, other) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : other);
 export class Choices {
   // places: the start places of the part of the city that is loaded
@@ -60,6 +61,8 @@ export class Choices {
     this.triggers = one(STRENGTHS, o.triggers, 'light');
     this.full = yes(o.full);
     this.updates = yes(o.updates); // ask GitHub for a newer version
+    this.found = names(o.found); // famous places discovered (sights.js)
+    this.tips = names(o.tips); // hints of the pause menu that were shown (tips.js)
   }
   set(o) {
     Object.assign(this, o);

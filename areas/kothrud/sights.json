@@ -1,0 +1,38 @@
+{
+  "sights": [
+    {
+      "id": "karve", "of": ["karve"], "mr": "कर्वे पुतळा", "en": "Karve Putala",
+      "x": -3300.2, "z": 2047.6, "h": 0, "r": 60,
+      "say": ["महर्षी धोंडो केशव कर्वे. आयुष्यभर स्त्रीशिक्षण, आणि शंभराव्या वर्षी भारतरत्न.", "Maharshi Karve gave his life to the education of women. At the age of a hundred he received the Bharat Ratna."],
+      "riddle": ["शंभराव्या वर्षी भारतरत्न.", "The Bharat Ratna, at a hundred."],
+      "shots": [{ "secs": 8, "d": [16, 10.5], "a": [-0.8, 0.35], "y": [1.3, 2.6], "up": [3.6, 4.2], "fov": 46 }]
+    },
+    {
+      "id": "natyagruha", "of": ["natyagruha"], "mr": "यशवंतराव चव्हाण नाट्यगृह", "en": "Yashwantrao Chavan Natyagruha",
+      "x": -3597.5, "z": 1981.9, "h": 1.534, "r": 75,
+      "say": ["पडदा उघडला नोव्हेंबर २००० मध्ये. खुर्च्या ८९२, आणि पार्किंग हे वेगळंच नाटक.", "The curtain first rose in November 2000. It has 892 seats, and the parking is a drama of its own."],
+      "riddle": ["८९२ खुर्च्या, नऊ गाड्यांना जागा.", "892 seats, and room for nine cars."],
+      "shots": [{ "secs": 8, "from": [-3588, 1982], "to": [-3589, 1982], "d": [44, 33], "a": [0.12, 0.3], "y": [3.2, 4.4], "up": [6, 7], "fov": 52 }]
+    },
+    {
+      "id": "mrutyunjay", "of": ["mrutyunjay"], "mr": "मृत्युंजयेश्वर मंदिर", "en": "Mrutyunjayeshwar Mandir",
+      "x": -2992, "z": 1991.5, "h": -1.881, "r": 60,
+      "say": ["शंकराचं जुनं मंदिर, पुण्याच्या वारसा यादीतलं. बाहेरची कोंडी मात्र रोज नवीन.", "An old temple to Shiva, on the city’s heritage list. The jam outside is new every day."],
+      "riddle": ["मृत्यूवर विजय मिळवणारा, कर्वे रस्त्याच्या कडेला.", "The one who conquers death lives beside Karve Road."],
+      "shots": [{ "secs": 8, "d": [21, 14], "a": [-1.02, -0.62], "y": [1.5, 2], "up": [3.5, 3.6], "fov": 52 }]
+    },
+    {
+      "id": "vanaz", "of": ["station"], "mr": "वनाज मेट्रो स्थानक", "en": "Vanaz Metro Station",
+      "x": -4338.9, "z": 1471.7, "h": -0.11, "r": 75,
+      "say": ["पुणे मेट्रोचं पश्चिम टोक, पहिल्या दिवसापासून: ६ मार्च २०२२. पुढे रिक्षा आहे. ती नाही म्हणेल.", "The western end of the metro since its first day, 6 March 2022. Beyond it there are rickshaws. They say no."],
+      "riddle": ["मेट्रो इथे संपते. कोंडी इथे सुरू होते.", "Here the metro ends and the jam begins."],
+      "shots": [{ "secs": 8, "d": [98, 74], "a": [0.42, 0.3], "y": [17, 19], "up": [9, 10], "fov": 46 }]
+    }
+  ],
+  "without": {
+    "shivaji": "Nothing checked to say about this statue yet",
+    "kstand": "Known, but there is little to see",
+    "depot": "A bus depot",
+    "sportshall": "A sports hall"
+  }
+}

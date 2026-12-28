@@ -1,4 +1,4 @@
-// Starts the built game in a Chrome without a window, drives a few metres in every part of the city, crashes into one thing of each kind, goes through the settings with the arrow keys and opens the garage. Tells whether it runs, not how it looks or how fast it is:
+// Starts the built game in a Chrome without a window, drives a few metres in every part of the city, crashes into one thing of each kind, discovers a famous place, goes through the settings with the arrow keys and opens the garage. Tells whether it runs, not how it looks or how fast it is:
 // that is for the phone. The tests never start the game as a whole, and once let a version pass that stopped at the first metre.
 // npm run build && node tools/drive.mjs      about a quarter of a minute. `npm run check` does it before every commit
 import { execFileSync, spawn } from 'node:child_process';
@@ -84,6 +84,7 @@ async function tour(page) {
     been.push(`${Math.round(m)} m in ${id}`);
   }
   const broke = await crash(page);
+  const found = await discover(page);
   await settings(page);
   await page.evaluate(async () => {
     window.G.menus.go('garage');
@@ -93,7 +94,7 @@ async function tour(page) {
     }
     if (!window.G.S.room) throw Error('the garage does not open');
   });
-  return `${been.join(', ')}, into ${broke}, through the settings and into the garage`;
+  return `${been.join(', ')}, into ${broke}, to ${found}, through the settings and into the garage`;
 }
 // Into a lamp, a board, a two-wheeler and so on at 70 km/h: they have to give way, and stand again after a jump to another place
 const crash = (page) =>
@@ -139,6 +140,42 @@ const crash = (page) =>
     if (met.length < 5) throw Error(`only ${met.join()} could be hit`);
     return met.join(', ');
   });
+// Beside a famous place: V held begins its film, any key ends it, and the place is found in the second tab of the pause menu
+async function discover(page) {
+  const run = (n) => page.evaluate(async (n) => {
+      for (let i = 0; i < n; i++) await window.G.step(3, 1 / 30);
+      return { view: window.G.S.view, top: window.G.menus.top };
+    }, n), // prettier-ignore
+    name = await page.evaluate(async () => {
+      const { G } = window,
+        s = G.sights.all[0],
+        [x, z] = s.from?.[0] ?? [s.x, s.z];
+      G.autopilot = null;
+      G.choices.set({ found: [] });
+      await G.travel(
+        { ...G.ground.nearestRoadPoint(x, z, null) },
+        0,
+        G.around.areas.find((a) => a.id === s.area),
+      );
+      G.menus.start('drive');
+      await G.step(3, 1 / 30);
+      return s.en;
+    });
+  await page.keyboard.down('KeyV');
+  const at = await run(12);
+  await page.keyboard.up('KeyV');
+  if (at.view !== 'film') throw Error(`no film at ${name}`);
+  await run(12);
+  await page.keyboard.press('Space');
+  if ((await run(2)).view !== 'drive' || !(await page.evaluate(() => window.G.car.root.visible)))
+    throw Error('the film does not lead back to the car');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('KeyE');
+  const n = await page.evaluate(() => document.querySelectorAll('.found:not([hidden]) .yes').length);
+  if (n !== 1) throw Error(`${n} places found, not 1`);
+  await page.keyboard.press('Escape');
+  return name;
+}
 // Every setting is one line: down goes through all of them, right and left change the value, and nothing else is ever chosen
 async function settings(page) {
   await page.evaluate(() => window.G.menus.start('pause'));

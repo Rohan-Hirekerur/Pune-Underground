@@ -2,7 +2,9 @@
 // and Back always goes one step up: with the button, Escape, circle, or the phone's own Back.
 import { $, both } from './dom.js';
 import { nearest, B, curve } from './pad.js';
-import { hints, reminder } from './keys.js';
+import { hints, reminder, named } from './keys.js';
+import { Pause } from './pause.js';
+import { Tips } from './tips.js';
 import { carById } from '../vehicle/cars.js';
 import { TOUCH } from '../quality.js';
 import { screenful } from '../screen.js';
@@ -53,15 +55,31 @@ const box = (e) => {
 };
 export class Menus {
   // screens: title, atlas, garage, setup, settings. where(): the street or place the car is at. world(view, room): 'menu', 'drive' or 'pause', and whether the garage is open. sound(kind): a small noise
+  // sights: the famous places, film: the screen beside the film of one (sights.js)
   // quit(on): the player leaves the game, or has come back after all
   constructor(
     root,
-    { choices, hud, title, atlas, garage, setup, settings, where, world, sound = () => {}, quit = () => {} },
+    {
+      choices,
+      hud,
+      title,
+      atlas,
+      garage,
+      setup,
+      settings,
+      sights,
+      film,
+      where,
+      world,
+      sound = () => {},
+      quit = () => {},
+    },
   ) {
     Object.assign(this, { choices, hud, where, world, sound, quit });
     this.trail = new Trail();
     this.kind = TOUCH ? 'touch' : 'keys';
     this.memory = new Map();
+    const tips = new Tips(choices, named);
     const plain = (el, more) => ({
       el,
       enter() {
@@ -78,12 +96,7 @@ export class Menus {
       ),
       { hints: ['choose'] },
     );
-    const pause = plain(
-      $(
-        `<section class="screen pause" aria-label="Paused" hidden><div class="acts"><h2><span lang="mr">जरा थांबा</span>Paused</h2><button data-go="drive" class="first">${icon('drive')}Resume</button><button data-go="map">${icon('map')}City map</button><button data-go="setup">${icon('setup')}Handling</button><button data-go="garage">${icon('garage')}Garage</button><button data-go="settings">${icon('settings')}Settings</button><button data-go="home">${icon('home')}Main menu</button></div><div class="board"><span lang="mr"></span><b></b></div><p class="news" role="status" hidden><span></span><button data-raw hidden></button></p></section>`,
-      ),
-      { hints: ['choose', 'map', 'back'] },
-    );
+    const pause = new Pause({ icon, sights, tip: () => tips.next(this.kind) });
     // Nobody in Maharashtra says "I am going" at the door, but "येऊ का?": shall I come? And a guest in Pune has had tea already. No word here says whether a man or a woman plays
     const leave = plain(
         $(
@@ -117,6 +130,7 @@ export class Menus {
       garage,
       setup,
       settings,
+      film,
       drive: { enter: () => hud.show(true), leave: () => hud.show(false) },
     };
     this.foot = $('<p class="hints" aria-hidden="true"></p>');
@@ -130,6 +144,7 @@ export class Menus {
       garage.el,
       setup.el,
       settings.el,
+      film.el,
       atlas.el,
       this.foot,
     );
@@ -199,9 +214,11 @@ export class Menus {
     );
     this.hint();
     this.world(
-      this.base === 'drive' && now !== 'drive'
-        ? 'pause'
-        : ({ drive: 'drive', pause: 'pause', bye: 'pause' }[this.base] ?? 'menu'),
+      now === 'film'
+        ? 'film'
+        : this.base === 'drive' && now !== 'drive'
+          ? 'pause'
+          : ({ drive: 'drive', pause: 'pause', bye: 'pause' }[this.base] ?? 'menu'),
       this.trail.list.includes('garage'),
     );
     if (now === 'drive') {
@@ -327,6 +344,11 @@ export class Menus {
       }
       return;
     }
+    if (top === 'film') {
+      take(); // any key. The one that began the film is still held, and repeats itself
+      if (!e.repeat) this.back();
+      return;
+    }
     if (e.code === 'Escape' || e.code === 'KeyP' || e.code === 'Backspace') {
       take();
       if (!e.repeat) this.back();
@@ -446,6 +468,10 @@ export class PadMenu {
     }
     if (m.top === 'bye') {
       if (p.hit(B.cross)) on(() => m.press());
+      return;
+    }
+    if (m.top === 'film') {
+      if (p.hits.size) on(() => m.back());
       return;
     }
     if (p.hit(B.circle)) return on(() => m.back());

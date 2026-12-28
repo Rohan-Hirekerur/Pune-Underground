@@ -16,6 +16,7 @@ If it is asleep, locked or not connected, say so and go on with work that does n
 | --- | --- |
 | Does everything still work at 60 fps? | `npm run check` (tests, build, three places, a sheet of pictures in `data/check/phone.jpg`) |
 | How does it look, does a button work? | `node tools/phonelook.mjs <out> "area=deccan" "<views>"` |
+| Do the films of the famous places look right? | `node tools/sights.mjs <folder> <ids>` (#100; about a minute for eight places) |
 | Is A cheaper than B? | `node tools/phonebench.mjs variants.json` |
 | Does heat slow it down? | `MINUTES=3 node tools/phonerun.mjs "area=deccan"` |
 | Do the streets arrive in time at top speed, does memory grow? | `FLY=82 LAPS=2 node tools/phonerun.mjs "area=kothrud" "" vanaz` |

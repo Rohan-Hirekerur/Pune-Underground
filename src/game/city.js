@@ -1913,6 +1913,13 @@ export class City {
     }
     for (const t of this.traffic) if (!t.d) this._spawn(t, true);
   }
+  // The car stands where it is, at once. Whoever is too close behind it is taken off the road
+  halt() {
+    const p = this.player.phys,
+      n = p.nitro;
+    this.place(p.x, p.z, p.h, this.world.up);
+    p.nitro = n;
+  }
   respawn(c = this.player) {
     const p = c.phys,
       n = p.nitro,

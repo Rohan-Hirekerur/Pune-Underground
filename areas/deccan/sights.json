@@ -1,0 +1,62 @@
+{
+  "sights": [
+    {
+      "id": "balgandharva", "of": ["balgandharva"], "mr": "बालगंधर्व रंगमंदिर", "en": "Bal Gandharva Ranga Mandir",
+      "x": 252.75, "z": -164.88, "h": -1.83, "r": 100,
+      "say": ["१९६८ पासून मराठी नाटकाचं हक्काचं घर. कल्पनेत पु. ल. देशपांडे यांचाही वाटा.", "The home of Marathi theatre since 1968. The writer P. L. Deshpande had a hand in the idea."],
+      "riddle": ["तिसरी घंटा झाली की दार बंद.", "After the third bell nobody gets in."],
+      "shots": [{ "secs": 6, "d": [74, 58], "a": [-0.14, -0.08], "y": [3.4, 3.4], "up": [8, 7], "fov": 42 }, { "secs": 4.5, "d": [46, 38], "a": [0.5, 0.3], "y": [4.6, 4], "up": [7.5, 8], "fov": 48 }]
+    },
+    {
+      "id": "fergusson", "of": ["fergusson", "fcgate"], "mr": "फर्ग्युसन महाविद्यालय", "en": "Fergusson College",
+      "x": -777.45, "z": -262.5, "h": -1.376, "r": 80, "from": [[-777, -262, 80], [-572, -242, 45]],
+      "say": ["कॉलेज १८८५ चं, ही इमारत १८९५ ची. काही विद्यार्थी अजून कट्ट्यावरून उठलेले नाहीत.", "The college is from 1885, this building from 1895. Some of the students have not left the katta since."],
+      "riddle": ["रस्त्याला नाव दिलं, आणि हजेरी अजून कमीच.", "It gave a whole road its name. Attendance is still low."],
+      "shots": [{ "secs": 9, "d": [32.5, 23.5], "a": [0.62, 0.28], "y": [1.8, 3], "up": [8, 11], "fov": 52 }]
+    },
+    {
+      "id": "goodluck", "of": ["chowk"], "mr": "गुडलक चौक", "en": "Goodluck Chowk",
+      "x": -469.5, "z": 342.8, "h": -2.76, "r": 60,
+      "say": ["कोपऱ्यावरचं इराणी हॉटेल १९३५ पासून बन मस्का देतंय. त्याआधी लोक काय करत होते, कोण जाणे.", "The Irani café on the corner has served bun maska since 1935. What people did before that, nobody knows."],
+      "riddle": ["पत्ता कोणताही असो, सुरुवात इथूनच.", "Wherever you want to go, the directions begin here."],
+      "shots": [{ "secs": 5, "d": [30, 23], "a": [-0.3, 0.25], "y": [1.6, 2.8], "up": [2.8, 3.2], "fov": 48 }, { "secs": 5, "from": [-502.3, 372.6], "to": [-502.3, 372.6], "d": [18, 13], "a": [2.55, 2.15], "y": [1.5, 1.8], "up": [3.2, 3.4], "fov": 48 }]
+    },
+    {
+      "id": "pataleshwar", "of": ["cave"], "mr": "पाताळेश्वर लेणी", "en": "Pataleshwar Caves",
+      "x": 375, "z": -711, "h": 0.3, "r": 95,
+      "say": ["आठव्या शतकात एकाच खडकातून कोरलेलं शिवमंदिर. जंगली महाराज रस्ता बराच नंतर आला.", "A temple to Shiva, cut from one rock in the 8th century. JM Road came a little later."],
+      "riddle": ["रस्त्याच्या खाली, बाराशे वर्षांपूर्वीचा खडक.", "Below the road, one rock and twelve hundred years."],
+      "shots": [{ "secs": 8, "d": [26, 17], "a": [-0.4, 0.6], "y": [5.5, 2.4], "up": [1.5, 2.2], "fov": 48 }]
+    },
+    {
+      "id": "sambhaji", "of": ["statue"], "mr": "छत्रपती संभाजी महाराज", "en": "Chhatrapati Sambhaji Maharaj",
+      "x": -438.4, "z": 529, "h": -0.75, "r": 60,
+      "say": ["स्वराज्याचे दुसरे छत्रपती, आणि संस्कृतात ‘बुधभूषणम्’ लिहिणारे राजे.", "The second Chhatrapati of the Marathas, and a king who wrote a book in Sanskrit, the Budhbhushanam."],
+      "riddle": ["दोन रस्ते भेटतात, आणि एक राजा पाहतो.", "Two famous roads meet, and a king looks on."],
+      "shots": [{ "secs": 8, "d": [18, 12], "a": [-0.7, 0.35], "y": [1.3, 2.6], "up": [4.4, 5], "fov": 46 }]
+    },
+    {
+      "id": "paduka", "of": ["tukaram"], "mr": "संत तुकाराम पादुका मंदिर", "en": "Sant Tukaram Paduka Mandir",
+      "x": -512.45, "z": -446.8, "h": 3.24, "r": 55,
+      "say": ["दरवर्षी आषाढी वारीच्या पालख्या इथून जातात. त्या दिवशी रस्ता टाळ-मृदंगाचा.", "Every year the palkhis of the wari pass here. On that day the road belongs to cymbals and drums."],
+      "riddle": ["वर्षातून एकदा या रस्त्यावर फक्त टाळ-मृदंग.", "Once a year this road is all cymbals and drums."],
+      "shots": [{ "secs": 8, "d": [20, 14], "a": [-0.3, 0.45], "y": [1.6, 2.4], "up": [4, 5], "fov": 52 }]
+    },
+    {
+      "id": "shivdarshan", "of": ["shivdarshan"], "mr": "शिवदर्शन", "en": "Shivdarshan",
+      "x": -439.58, "z": 505.1, "h": 1.815, "r": 45,
+      "say": ["१९५२ ची इमारत, रस्त्याबरोबर वळलेली. वास्तुविशारद: यू. एम. आपटे अँड सन्स.", "A lodging house from 1952 that bends with the road. Architects: U. M. Apte & Sons."],
+      "riddle": ["कोपरा वळला, म्हणून इमारतही वळली.", "The road took a bend, and the house went with it."],
+      "shots": [{ "secs": 8, "d": [34, 28], "a": [0.04, 0.52], "y": [3.2, 2.8], "up": [7, 8], "fov": 50 }]
+    }
+  ],
+  "without": {
+    "station": "The metro has its place at Vanaz, where it begins",
+    "busstand": "Known, but there is little to see",
+    "postoffice": "Nothing checked to say about it yet",
+    "temple": "Stands beside Pataleshwar, which speaks for both",
+    "deccansign": "Lettering, no place",
+    "garware": "The plaque of a small bridge",
+    "jmgate": "The gate of a mandir, seen in passing"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "sights": [
+    {
+      "id": "nalstop", "of": [], "mr": "नळ स्टॉप", "en": "Nal Stop",
+      "x": -1480, "z": 1255, "h": -0.49, "r": 70,
+      "say": ["खाली रस्ता, मध्ये पूल, वर मेट्रो. नळ कुठे होता? तीन जणांना विचारा, चार उत्तरं मिळतील.", "A road, a flyover and a metro, one above the other. Ask three people where the tap was, and get four answers."],
+      "riddle": ["तीन मजली रस्ता, आणि कोंडी तळमजल्यावर.", "A road with three floors, and the jam is on yours."],
+      "shots": [{ "secs": 8.5, "from": [-1425, 1225], "to": [-1440, 1233], "d": [130, 108], "a": [0.052, 0.066], "y": [2.4, 5], "up": [9, 11], "fov": 46 }]
+    },
+    {
+      "id": "dashabhuja", "of": ["dashabhuja"], "mr": "दशभुजा गणपती", "en": "Dashabhuja Ganpati",
+      "x": -2159.2, "z": 1627.1, "h": -1.864, "r": 60,
+      "say": ["नावाप्रमाणे दहा हातांचा गणपती. पौड फाट्यावर गाडी चालवणारे दहाही हातांची मदत मागतात.", "Ganpati with ten arms, as the name says. Whoever drives through Paud Phata asks for the help of all ten."],
+      "riddle": ["दहा हात, आणि तरीही सिग्नल लालच.", "Ten arms, and the signal is still red."],
+      "shots": [{ "secs": 8, "d": [26, 17], "a": [-0.45, 0.35], "y": [1.6, 3], "up": [5, 6], "fov": 50 }]
+    },
+    {
+      "id": "sndt", "of": ["sndthall"], "mr": "एसएनडीटी महिला विद्यापीठ", "en": "S.N.D.T. Women’s University",
+      "x": -1922, "z": 1252, "h": 0, "r": 80,
+      "say": ["भारतातलं पहिलं महिला विद्यापीठ. महर्षी कर्वे यांनी १९१६ साली पाच विद्यार्थिनींसह सुरू केलं.", "India’s first university for women. Maharshi Karve began it in 1916 with five students."],
+      "riddle": ["पाच विद्यार्थिनींपासून झालेलं विद्यापीठ.", "A university that began with five students."],
+      "shots": [{ "secs": 4, "from": [-1879.4, 1251], "to": [-1879.4, 1251], "d": [17, 14], "a": [-0.35, 0.1], "y": [1.5, 1.9], "up": [3.4, 3.8], "fov": 52 }, { "secs": 6, "d": [37, 27], "a": [-0.06, 0.16], "y": [1.8, 3], "up": [4.6, 5], "fov": 42 }]
+    }
+  ],
+  "without": {
+    "station": "The metro has its place at Vanaz, where it begins",
+    "savarkar": "To be decided with the user",
+    "garwareclg": "Nothing checked to say about it yet",
+    "prashala": "Nothing checked to say about it yet",
+    "church": "Nothing checked to say about it yet",
+    "tilaktank": "Nothing checked to say about it yet"
+  }
+}

@@ -12,6 +12,8 @@ description: Bring a finished piece of work home in this project - check, notes,
    - `.claude/rules/`: a trap that belongs to one part of the code;
    - `.claude/skills/` and `.claude/agents/`: a step or an instruction that was wrong or missing;
    - `tools/`: what was done by hand for the third time, or what a check should have caught;
+   - `areas/<id>/sights.json`, when the map changed: new, moved and removed landmarks, and the film of every famous place beside the change (`node tools/sights.mjs <folder> <ids>`; "Famous places to discover" in `areas/README.md`);
+   - `src/game/tips.js`, when players can do something new: one hint for the pause menu, with `fresh: true` (#102). It says only what is true, in one or two sentences, for keys, controller and fingers;
    - the board: what was found or left out on the way gets a card, or a comment on the one it belongs to;
    - `README.md` and `CREDITS.md` with `src/game/credits.js`, if commands or sources changed.
 3. **`npm run check`.** It lays out the changed files, tests, builds, drives a few metres in every part of the city in a Chrome without a window, and drives on the phone when it is free. `git commit` refuses code that has not passed. If the phone was skipped, say so in the report.
@@ -26,6 +28,7 @@ description: Bring a finished piece of work home in this project - check, notes,
    - `README.md`: what the game can do, screens, controls, commands, sizes;
    - `CLAUDE.md`: "Playable now", wishes and rules of the user. Take out what is no longer true;
    - `docs/history.md`: every "still", "not yet" and "waiting for" that is settled by now;
+   - `src/game/tips.js`: hints of the version before lose their `fresh`, and what is no longer true goes;
    - rules, skills and agents: what this work showed to be wrong or missing;
    - the board: each card named in the commits stands in the right column with its boxes ticked, each wish has a card, and each open issue is on the board.
 
