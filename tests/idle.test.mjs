@@ -1,7 +1,7 @@
 // The camera when nobody plays (src/game/idle.js): when it starts and ends, and that no shot stands in something. Without a screen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Idle, SHOTS, WAIT, STILL, placed } from '../src/game/idle.js';
+import { Idle, SHOTS, WAIT, STILL, PATIENCE, placed } from '../src/game/idle.js';
 const CAR = { L: 4.4, W: 1.9, H: 1.85, wheel: [1.35, 0.4, 0.78], x: 100, z: -40, h: 0.7 },
   LOW = { ...CAR, L: 4.35, W: 1.7, H: 1.38 },
   dice = () => {
@@ -38,6 +38,34 @@ test('a car that drives, or another screen, ends it too', () => {
   assert.equal(run(idle, 0.1, false), null);
   assert.equal(idle.on, false);
   assert.equal(run(idle, WAIT - 1), null);
+});
+
+test('whoever stands close to the car drives away first, but nobody holds the shots up for ever', () => {
+  let close = true;
+  const { idle } = made({ crowded: (x) => x === undefined && close });
+  assert.equal(run(idle, WAIT + 5), null);
+  close = false;
+  assert.ok(run(idle, 0.2));
+  const late = made({ crowded: (x) => x === undefined }).idle;
+  assert.equal(run(late, WAIT + PATIENCE - 1), null);
+  assert.ok(run(late, 2));
+});
+
+test('a vehicle that stops before the camera ends the shot, and every jump of the camera is announced', () => {
+  let block = null,
+    cuts = 0;
+  const { idle } = made({
+    crowded: (x, z) => block !== null && Math.hypot(x - block[0], z - block[1]) < 1.5,
+    cut: () => cuts++,
+  });
+  const p = run(idle, WAIT + 1);
+  assert.equal(cuts, 1);
+  const { shot, side } = idle;
+  block = [p.x, p.z];
+  const q = idle.update(0.1, true, CAR);
+  assert.ok(idle.shot !== shot || idle.side !== side);
+  assert.ok(Math.hypot(q.x - p.x, q.z - p.z) > 1.4);
+  assert.equal(cuts, 2);
 });
 
 test('all shots come before one comes again, and never the same twice', () => {

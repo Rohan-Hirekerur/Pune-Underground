@@ -3,6 +3,7 @@
 import { $, both } from './dom.js';
 export const WAIT = 30, // seconds without any input until they begin
   STILL = 300, // seconds of shots until the picture stands still
+  PATIENCE = 20, // seconds more for those who stand close to the car to drive away first
   DIP = 0.28; // the picture is dark for as long as this around a cut
 const mix = (a, b, t) => a + (b - a) * t,
   ease = (t) => mix(t, t * t * (3 - 2 * t), 0.6),
@@ -46,9 +47,19 @@ export const placed = ([x, y, z, lx, ly, lz, fov], { x: X, z: Z, h }, side) => {
 };
 export class Idle {
   // open(x, z, high): the camera may stand there, high: up where the trees have their crowns. sight(x, z): one can look through there. where(): the street, as { mr, en }
+  // crowded(): somebody stands right before or behind the car, crowded(x, z): or between it and a camera there. cut(): the camera is about to jump, and nobody sees who is taken away
   // changed(state): '' the ordinary view, 'shots' or 'still'
-  constructor({ open, sight, where, changed = () => {}, wait = WAIT, random = Math.random }) {
-    Object.assign(this, { open, sight, where, changed, wait, random });
+  constructor({
+    open,
+    sight,
+    where,
+    crowded = () => false,
+    cut = () => {},
+    changed = () => {},
+    wait = WAIT,
+    random = Math.random,
+  }) {
+    Object.assign(this, { open, sight, where, crowded, cut, changed, wait, random });
     this.state = '';
     this.quiet = 0; // seconds since somebody did something
     this.run = 0; // seconds of shots
@@ -120,15 +131,16 @@ export class Idle {
     }
     this.quiet += dt;
     if (!this.on) {
-      if (this.quiet < this.wait || !this.next(car)) return null;
+      if (this.quiet < this.wait || (this.quiet < this.wait + PATIENCE && this.crowded()) || !this.next(car))
+        return null;
       this.turnTo('shots');
     }
     this.run += dt;
     this.t += dt;
     if (this.state === 'shots' && this.run > STILL && this.t > 1 && this.t < this.shot.time - 1) this.turnTo('still');
-    // the next one, also when a bus stops where the camera is
+    // the next one, also when a bus stops where the camera is, or before it
     const now = this.look(car);
-    if (this.t >= this.shot.time || !this.open(now.x, now.z, this.shot.sky)) {
+    if (this.t >= this.shot.time || !this.open(now.x, now.z, this.shot.sky) || this.crowded(now.x, now.z)) {
       if (!this.next(car)) {
         this.stop();
         return null;
@@ -155,6 +167,7 @@ export class Idle {
       for (const side of [first, -first])
         if (this.free(shot, car, side)) {
           Object.assign(this, { shot, side, t: 0 });
+          this.cut();
           return true;
         }
     }
@@ -163,7 +176,7 @@ export class Idle {
   free(shot, car, side) {
     for (let i = 0; i <= 8; i++) {
       const p = placed(shot.at(i / 8, car), car, side);
-      if (!this.open(p.x, p.z, shot.sky)) return false;
+      if (!this.open(p.x, p.z, shot.sky) || this.crowded(p.x, p.z)) return false;
       const d = Math.hypot(car.x - p.x, car.z - p.z),
         n = Math.ceil(d / 0.8);
       for (let k = 1; k < n && d * (1 - k / n) > car.W * 0.6; k++)

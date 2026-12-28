@@ -4,7 +4,6 @@
 export const TIPS = [
   {
     id: 'sights',
-    fresh: true,
     mr: 'पुणे दर्शन',
     say: {
       pad: 'Near a famous place, hold {sight}: the city shows it to you. Progress, one tab further, counts them.',

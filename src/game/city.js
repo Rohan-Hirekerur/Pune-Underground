@@ -738,7 +738,7 @@ const apart = (ax, az, bx, bz, cx, cz, dx, dz) => {
 // Join lane `lat` of road d to the exit lane. Tight corners start earlier and end later, so that nobody turns on the spot. fixed = the vehicle is there, start from here.
 function join(t, d, n, lat, R, fixed) {
   t.out = fixed ? t.s : d.e1;
-  t.in = n.t0;
+  t.in = t.round || n.t0;
   const lo = Math.max(d.t0 + 0.5, t.s, d.stop ? d.stop.line : 0),
     hi = Math.max(n.t0, n.e1 - 1);
   let x, z, ax, az;
@@ -833,7 +833,16 @@ const NEARBY = 120,
   YIELD = 3,
   LEAD = 4,
   END = 5,
-  LEVEL = 3; // metres: vehicles that far above each other are on two roads
+  LEVEL = 3, // metres: vehicles that far above each other are on two roads
+  // a car that stands in the street (#85): after so many seconds the traffic goes round it, and two-wheelers squeeze past
+  PARKED = 6,
+  SQUEEZE = 2,
+  ASIDE = 0.35, // metres between it and whoever passes, and for a two-wheeler
+  THIN = 0.22,
+  TAIL = 5.5, // nobody stops so close behind it, beside it or so close before it, where the slow shots look (idle.js)
+  NOSE = 8,
+  OPEN = { till: 0, due: 0 },
+  OTHERS = 7; // those who come the other way wait so far from it, and as much more as the one is long who passes on their half
 const PX = new Float32Array(MAXP),
   PZ = new Float32Array(MAXP),
   PTX = new Float32Array(MAXP),
@@ -933,6 +942,10 @@ export class City {
     }; // the player as the traffic sees it
     this.sign = { n: null, on: null, t: 0, tick: 0 }; // the street being passed, and the one last announced
     this.horn = 0;
+    this.still = 0; // seconds the player has been standing where nobody would expect it
+    this.stops = 0; // how often it has stopped so far
+    this.jams = new Map(); // the roads it stands on, and what is left of them, worked out when it stood at `at`
+    this.at = { x: 1e9, z: 0 };
     this._fill(Math.round(COUNT * density));
     const p = start ?? this._home();
     this.place(p.x, p.z, p.h ?? 0);
@@ -1038,6 +1051,11 @@ export class City {
       honk: 0,
       cn: 99,
       blocked: 0,
+      rev: 0, // metres it wants to back up, to get round the player's car
+      over: 0, // which stop of the player it uses the other half of the road for
+      cede: 0, // seconds it has let others pass that car
+      told: 0, // which stop of the player it has honked at
+      round: 0, // where it comes out on the other half when it turns round in the middle of a road
       give: 0, // seconds in which it makes room for the player behind it
       reply: 0, // seconds until it honks back
       heed: 0, // seconds in which it takes no more notice
@@ -1060,7 +1078,7 @@ export class City {
       dz = z - oz,
       d = len(dx, dz);
     if (d < 20) return true;
-    if (dx * c + dz * s < d * spread) return false;
+    if (this.still < PARKED && dx * c + dz * s < d * spread) return false; // the camera goes round a car that stands
     let wall = 0;
     for (let a = 10; a < d - 4; a += 2.5) {
       wall = this.map.surface(ox + (dx / d) * a, oz + (dz / d) * a, this.player.y) === 3 ? wall + 1 : 0;
@@ -1087,6 +1105,7 @@ export class City {
           dz = q.z - p.z,
           r = dx * dx + dz * dz;
         if (r < lo || r > hi || (big ? q.d.rest < 160 : !q.d.live || (q.d.slim && !t.k.bike))) continue;
+        if (this.jams.size && this._shut(t, q.d)) continue;
         let w = q.w;
         if (!first) w *= 1 + fast * 2.5 * Math.max(0, (dx * c + dz * s) / Math.sqrt(r));
         sum += w;
@@ -1113,7 +1132,7 @@ export class City {
       t.latV = t.off = t.push = t.back = t.daze = t.wob = t.spin = t.spinV = 0;
       t.P.node = -1;
       t.v = this._pace(t, d) * 0.75;
-      t.stuck = t.wait = t.nudge = t.blocked = t.give = t.reply = t.heed = 0;
+      t.stuck = t.wait = t.nudge = t.blocked = t.give = t.reply = t.heed = t.rev = t.cede = t.over = 0;
       t.cause = t.root = FREE;
       t.lead = null;
       t.go = false;
@@ -1152,7 +1171,18 @@ export class City {
       pick = null;
     for (let i = 0; i < d.turns.length; i++) {
       const q = d.turns[i],
-        w = t.k.big ? (q.d.rest > 0 ? q.w * q.d.rest : 0) : q.d.live ? (q.d.slim && !t.k.bike ? q.w * 0.01 : q.w) : 0;
+        w =
+          this.jams.size && this._shut(t, q.d)
+            ? 0
+            : t.k.big
+              ? q.d.rest > 0
+                ? q.w * q.d.rest
+                : 0
+              : q.d.live
+                ? q.d.slim && !t.k.bike
+                  ? q.w * 0.01
+                  : q.w
+                : 0;
       sum += w;
       if (w > 0 && this.rnd() * sum < w) pick = q;
     }
@@ -1171,7 +1201,7 @@ export class City {
     if (d.one && Math.abs(t.turn) > 0.35) t.home = t.turn > 0 ? L[L.length - 1] : L[0];
     else t.home = t.lat;
     t.go = t.late = false;
-    t.wait = 0;
+    t.wait = t.round = 0;
     this._exit(t, t.lat);
     if (t.n) this._bend(t, t.lat);
   }
@@ -1298,7 +1328,8 @@ export class City {
       T = this.traffic,
       B = this.body,
       room = t.out - t.s;
-    if (t.go || room < (bike ? 2.5 : 7)) return; // its way through the junction is booked
+    const j = this.jams.size && this.still > (bike ? SQUEEZE : PARKED) ? this.jams.get(d) : undefined;
+    if (t.go || room < (bike || j ? 2.5 : 7)) return; // its way through the junction is booked
     // the player in this road's terms
     let ps = 1e9,
       pl = 0;
@@ -1313,6 +1344,8 @@ export class City {
         if (Math.abs(pl) > d.hw + 1) ps = 1e9;
       }
     }
+    const long = j ? (j.b - j.a) / 2 : B.half, // how much of the road it takes, also when it stands across it
+      broad = j ? (j.hi - j.lo) / 2 : B.wide;
     let m = 0;
     for (let j = 0; j <= T.length; j++) {
       const o = j < T.length ? T[j] : B;
@@ -1338,46 +1371,59 @@ export class City {
       }
       NO[m++] = o;
     } // on the next or the last road, but alongside
-    const pass = !d.one && t.blocked > 3 && ps < 1e9 && B.v < 0.6 ? pl + B.wide + t.wide + 0.45 : 1e9;
+    // past a car that stands there: between it and the kerb, or over the other half when nobody comes there. Only where it leaves none of the lanes free
+    let left = 1e9,
+      right = 1e9;
+    if (j && ps < 1e9 && ps > t.s && ps - t.s - t.half - long < 16) {
+      if (!this._free(t, d, j).length) {
+        left = this._past(t.k, d, j, -1);
+        right = this._past(t.k, d, j, 1);
+        const over = (c) => c < 1e9 && d.back && c + t.wide > 0;
+        if ((over(left) || over(right)) && t.over !== this.stops && !this._turnOf(d, j, t)) {
+          if (over(left)) left = 1e9;
+          if (over(right)) right = 1e9;
+          if (t.blocked > 2.5) this._ask(t, d, j);
+        }
+      }
+    }
     // the player behind it has honked or flashed: away from that line, and on a road with a single lane over to the kerb
     const give = t.give > 0 && ps < t.s,
       need = t.wide + B.wide + 0.3,
       spots = L.length + (give ? 1 : 0),
+      n = spots + 2,
       kerb = Math.max(-d.hw + t.wide + 0.4, L[0] - 0.9);
-    let n = spots,
-      best = -1e9,
+    let best = -1e9,
       pick = t.want,
       now = -1e9;
-    if (
-      pass + t.wide < d.hw - 0.1 &&
-      !T.some((o) => o.d === d.back && !o.seg && d.L - o.s > t.s - 6 && d.L - o.s < t.s + 55)
-    )
-      n++; // a car parked in a two-way road is passed on the other side when nothing is coming
     for (let i = 0; i < n; i++) {
-      const c = i < L.length ? L[i] : i < spots ? kerb : pass,
-        still = Math.abs(c - t.want) < 0.25,
+      const c = i < L.length ? L[i] : i < spots ? kerb : i === spots ? left : right;
+      if (c > 1e8) continue;
+      const still = Math.abs(c - t.want) < (i < spots ? 0.25 : 0.02),
         moving = Math.abs(c - t.lat) > 0.3,
         g = c > t.lat ? 1 : -1,
         lo = Math.min(t.lat, c) - t.wide - 0.15,
         hi = Math.max(t.lat, c) + t.wide + 0.15;
       let free = Math.min(45, line),
         ok = true;
-      for (let j = 0; j < m && ok; j++) {
-        const o = NO[j],
-          ds = NS[j],
-          ol = NL[j],
-          both = t.half + o.half;
-        if (ds > 0 && Math.abs(ol - c) < t.wide + o.wide + 0.2) free = Math.min(free, ds - both + o.v * 2);
+      for (let k = 0; k < m && ok; k++) {
+        const o = NO[k],
+          ds = NS[k],
+          ol = NL[k],
+          wide = o.player ? broad : o.wide,
+          both = t.half + (o.player ? long : o.half);
+        if (j && ds < -both && Math.abs(ol - t.lat) < t.wide) continue; // right behind it, and it waits as well
+        if (ds > 0 && Math.abs(ol - c) < t.wide + wide + (!o.player || !j ? 0.2 : bike ? THIN - 0.02 : ASIDE - 0.03))
+          free = Math.min(free, ds - both + o.v * 2);
         if (
           moving &&
-          ol + o.wide > lo &&
-          ol - o.wide < hi &&
+          ol + wide > lo &&
+          ol - wide < hi &&
           ds < both + (still ? 0 : bike ? 0.5 : 1) &&
           ds > -both - (still ? 0.3 + Math.max(0, o.v - t.v) * 0.6 : 0.8 + Math.max(0, o.v - t.v) * 2.2)
         )
           ok = false;
         if (moving && ds > 0) {
-          const w = o.wide + t.wide + 0.15,
+          const w = wide + t.wide + 0.15,
             out = (ol - t.lat) * g + w;
           if (
             out > 0 &&
@@ -1405,6 +1451,259 @@ export class City {
       return;
     } // somebody is alongside: stay put
     if (best > now + (give ? 2 : bike ? 2.5 : 6) || now < -1e8) t.want = pick;
+    if (d.back && t.want + t.wide > 0 && (t.want === right || t.want === left)) t.over = this.stops;
+  }
+
+  // --- a car that stands in the street (#85)
+  // The player stands. After some seconds without a reason the car counts as parked, but never as long as it is part of a queue
+  _stands(dt) {
+    const p = this.player.phys;
+    if (p.speed > 0.5) {
+      this.still = 0;
+      // whoever is passing finishes that, and those who come the other way wait for it
+      if (this.jams.size && ![...this.jams.values()].some((j) => j.turn.till > this.time)) {
+        this.jams.clear();
+        this.at.x = 1e9;
+      }
+      return;
+    }
+    if (len(p.x - this.at.x, p.z - this.at.z) > 0.3) this._jams();
+    const was = this.still;
+    if (was < PARKED && this._queues()) this.still = 0;
+    else {
+      if (!was) this.stops++;
+      this.still += dt;
+    }
+    // those who were about to turn into a road that is closed now look for another
+    if (was < PARKED && this.still >= PARKED)
+      for (const t of this.traffic)
+        if (t.d && !t.seg && !t.go && t.n && t.n !== t.d.back && this._shut(t, t.n)) this._route(t);
+  }
+  // Which roads it stands on: from a to b along each of them and from lo to hi across it, both in the terms of that road
+  _jams() {
+    const p = this.player.phys,
+      J = this.jams;
+    J.clear();
+    this.at = { x: p.x, z: p.z };
+    for (const d of this.net.dirs) {
+      const m = d.n >> 1,
+        r = d.L / 2 + d.hw + 4;
+      if (Math.abs(d.x[m] - p.x) > r || Math.abs(d.z[m] - p.z) > r) continue;
+      let i = 0,
+        best = 1e9;
+      for (let k = 0; k < d.n; k++) {
+        const q = (d.x[k] - p.x) ** 2 + (d.z[k] - p.z) ** 2;
+        if (q < best) [best, i] = [q, k];
+      }
+      const dx = p.x - d.x[i],
+        dz = p.z - d.z[i],
+        s = i * d.ds + dx * d.tx[i] + dz * d.tz[i],
+        lat = dz * d.tx[i] - dx * d.tz[i],
+        c = Math.abs(Math.cos(p.h) * d.tx[i] + Math.sin(p.h) * d.tz[i]),
+        q = Math.sqrt(Math.max(0, 1 - c * c)),
+        along = c * this.body.half + q * this.body.wide,
+        across = q * this.body.half + c * this.body.wide;
+      if (s < -along || s > d.L + along || Math.abs(lat) - across > d.hw) continue;
+      if (Math.abs(this.map.height(p.x, p.z, d.up ? UP : -UP) - this.player.y) > LEVEL) continue;
+      const j = {
+        s,
+        a: s - along,
+        b: s + along,
+        lo: lat - across,
+        hi: lat + across,
+        left: -1e9,
+        right: 1e9,
+        turn: J.get(d.back)?.turn ?? { by: null, till: 0, ask: null, due: 0, far: 11 }, // whose turn it is where only one can pass at a time
+        ahead: Math.cos(p.h) * d.tx[i] + Math.sin(p.h) * d.tz[i] > 0.6,
+      };
+      if (d.tight)
+        for (let k = Math.max(0, Math.floor((j.a - 3) / d.ds)); k < d.n && k * d.ds < j.b + 5; k++) {
+          j.left = Math.max(j.left, d.left[k]);
+          j.right = Math.min(j.right, d.right[k]);
+        }
+      J.set(d, j);
+    }
+  }
+  // Does it wait like everybody else: at a red signal, or behind others who stand?
+  _queues() {
+    for (const [d, j] of this.jams)
+      if (j.ahead && d.stop && phase(d.stop.sig, d.stop.k, this.time)) {
+        const q = d.stop.line - j.b;
+        if (q > -3 && q < 12) return true;
+      }
+    const B = this.body,
+      c = Math.cos(B.h),
+      s = Math.sin(B.h);
+    for (const t of this.traffic) {
+      const dx = t.x - B.x,
+        dz = t.z - B.z,
+        a = dx * c + dz * s - B.half - t.half;
+      if (t.d && t.v < 1.5 && a > -1 && a < 8 && Math.abs(dz * c - dx * s) < 1.8 && t.tx * c + t.tz * s > 0.7)
+        if (t.cause !== PLAYER && t.cause !== END && Math.abs(t.y - B.y) < LEVEL) return true;
+    }
+    return false;
+  }
+  // The line that leads past it on one side (g = 1 right, -1 left), or 1e9 where there is no room
+  _past(k, d, j, g) {
+    const w = (k.bike ? THIN : ASIDE) + k.wide,
+      c = g > 0 ? j.hi + w : j.lo - w;
+    return c * g + k.wide > d.hw + 0.05 || c > j.right || c < j.left ? 1e9 : c;
+  }
+  // The lanes that the parked car leaves free, for this one
+  _free(t, d, j) {
+    const w = t.wide + (t.k.bike ? THIN : ASIDE) - 0.02;
+    return (t.k.bike ? d.narrow : d.lanes).filter((l) => l - w > j.hi || l + w < j.lo);
+  }
+  // how far it has to go sideways to get clear of the parked car: towards a free lane, else on the nearer side where there is room
+  _aside(t, d, j) {
+    const w = t.wide + (t.k.bike ? THIN : ASIDE),
+      free = this._free(t, d, j),
+      open = (g) => (free.length ? free.some((l) => (l - j.lo) * g > 0) : this._past(t.k, d, j, g) < 1e9),
+      m = Math.min(open(-1) ? t.lat - (j.lo - w) : 1e9, open(1) ? j.hi + w - t.lat : 1e9);
+    return m < 1e9 ? Math.max(0, m) : t.wide + 1.15;
+  }
+  // no way past it on that road, for this one
+  _shut(t, d) {
+    if (this.still < PARKED) return false;
+    const j = this.jams.get(d);
+    return !!j && this._past(t.k, d, j, 1) > 1e8 && this._past(t.k, d, j, -1) > 1e8;
+  }
+  // May somebody use the other half of the road, from there on? Not while somebody comes who could no longer stop, and not when they have waited longer there
+  _turnOf(d, j, t, from = t.s - 6) {
+    const q = j?.turn ?? OPEN,
+      end = j ? j.b : t.s + t.half;
+    if (q.till > this.time) return q.by === d && !(q.due > this.time && q.ask !== d);
+    if (q.due > this.time && q.ask !== d) return false;
+    for (const o of this.traffic) {
+      if (!o.d || (o.seg || (o.go && o.d !== d.back) ? o.n : o.d) !== d.back) continue;
+      const at = d.L - (o.d === d.back && !o.seg ? o.s : o.in - o.C.L + (o.seg ? o.u : o.s - o.out));
+      if (at > from && at - o.half < end + OTHERS - 1 + 2 * t.half + (o.v * o.v) / 5) return false;
+    }
+    return true;
+  }
+  _ask(t, d, j) {
+    const q = j.turn;
+    if (q.due > this.time && q.ask !== d) return;
+    q.ask = d;
+    q.due = this.time + 1;
+    q.far = OTHERS + 2 * t.half;
+  }
+  // Does its way through the junction lead into the parked car?
+  _meets(t) {
+    const B = this.body,
+      C = t.C,
+      r = B.half - 0.5,
+      x = Math.cos(B.h) * r,
+      z = Math.sin(B.h) * r,
+      side = t.wide + (t.k.bike ? THIN : ASIDE) - 0.02,
+      w = B.wide + side,
+      j = this.jams.get(t.n);
+    // it stands in that lane, too close behind the junction to change into another one there
+    if (j && t.nlat - side < j.hi && t.nlat + side > j.lo && j.b > t.in && j.a - t.in < 2 * t.half + 5) return true;
+    if (Math.abs(B.x - t.x) + Math.abs(B.z - t.z) > 70 || Math.abs(B.y - t.y) > LEVEL) return false;
+    for (let i = 0; i < M; i++)
+      if (apart(C.x[i], C.z[i], C.x[i + 1], C.z[i + 1], B.x - x, B.z - z, B.x + x, B.z + z) < w * w) return true;
+    return false;
+  }
+  // Another lane to come out in, or another road. False when the car is in the way of all of them
+  _other(t) {
+    const { n, nlat, turn } = t,
+      d = t.d,
+      lanes = (q) => (t.k.bike ? q.narrow : q.lanes),
+      fits = (q, a, l) => {
+        t.n = q;
+        t.turn = a;
+        t.nlat = t.cn = l;
+        this._bend(t, t.lat);
+        return !this._meets(t);
+      },
+      j = this.jams.get(n);
+    for (const l of lanes(n)) if (Math.abs(l - nlat) < 4 && fits(n, turn, l)) return true;
+    if (j)
+      for (const g of [-1, 1]) {
+        const l = this._past(t.k, n, j, g),
+          over = n.back && l + t.wide > 0;
+        if (l > 1e8 || (over && !this._turnOf(n, j, t, 0)) || !fits(n, turn, l)) continue;
+        if (over) {
+          t.over = this.stops;
+          j.turn.by = n;
+          j.turn.till = this.time + 4;
+        }
+        return true;
+      }
+    for (const q of d.turns)
+      if (q.d !== n && (t.k.big ? q.d.rest > 0 : q.d.live && (!q.d.slim || t.k.bike)) && !this._shut(t, q.d))
+        for (const l of lanes(q.d)) if (fits(q.d, q.turn, l)) return true;
+    if (d.back && !t.k.big && fits(d.back, Math.PI, lanes(d.back)[0])) return true;
+    fits(n, turn, nlat);
+    return false;
+  }
+  // On a two-way road one direction at a time gets past: whoever is on the wrong half says so, and those who come towards it wait
+  _cede(t, d, j, dt, hold) {
+    const q = j.turn,
+      w = j.a - q.far - t.s - t.half;
+    if (t.s - t.half > j.b) t.over = 0;
+    if ((t.over || t.lat + t.wide > 0.1) && t.s - t.half < j.b + 1 && (q.till <= this.time || q.by === d)) {
+      q.by = d;
+      q.till = this.time + 0.4;
+      q.far = OTHERS + 2 * t.half;
+    } else if (
+      w > -3 &&
+      ((q.till > this.time && q.by !== d) || (q.due > this.time && q.ask !== d && w > (t.v * t.v) / 6))
+    ) {
+      hold(safe(w, 0), YIELD, null);
+      if (t.v < 0.5 && (t.cede += dt) > 5) this._ask(t, d, j);
+    }
+  }
+  // No way past, or none that it finds: it turns round where it stands
+  _back(t, d, j) {
+    if (!d.back || t.k.big || t.go || t.s < d.t0 || t.s > d.e1 || !this._turnOf(d, j, t)) return;
+    const n = d.back,
+      L = t.k.bike ? n.narrow : n.lanes;
+    t.n = n;
+    t.turn = Math.PI;
+    t.nlat = L[L.length >> 1];
+    t.round = clamp(d.L - t.s, n.t0, n.e1 - 1);
+    t.go = true;
+    this._bend(t, t.lat, true);
+    t.cn = t.nlat;
+  }
+  // For the slow shots: does somebody stand right before or behind the car, or between it and a camera at x, z?
+  crowded(x, z) {
+    const B = this.body,
+      c = Math.cos(B.h),
+      s = Math.sin(B.h);
+    if (x !== undefined)
+      return this.traffic.some(
+        (t) =>
+          t.d &&
+          t.v < 0.5 &&
+          Math.abs(t.y - B.y) < LEVEL &&
+          Math.abs(t.x - x) + Math.abs(t.z - z) < 40 &&
+          apart(
+            t.x - t.tx * (t.half - t.wide),
+            t.z - t.tz * (t.half - t.wide),
+            t.x + t.tx * (t.half - t.wide),
+            t.z + t.tz * (t.half - t.wide),
+            x,
+            z,
+            B.x,
+            B.z,
+          ) <
+            t.wide ** 2,
+      );
+    return this.traffic.some((t) => {
+      const dx = t.x - B.x,
+        dz = t.z - B.z,
+        a = dx * c + dz * s;
+      if (!t.d || t.v > 1 || Math.abs(dz * c - dx * s) > 4.5 || Math.abs(t.y - B.y) > LEVEL) return false;
+      if (t.root === PLAYER && t.stuck > 8) return false; // it has no way out, and is gone when the first shot begins
+      return a > -B.half - t.half - TAIL + 1 && a < B.half + t.half + NOSE - 1;
+    });
+  }
+  // The picture is dark for a moment, or the camera jumps: whoever has no way past the car is taken off the road
+  tidy() {
+    for (const t of this.traffic) if (t.d && t.root === PLAYER && t.v < 0.3 && t.stuck > 8) this._spawn(t, false);
   }
 
   _honk(t) {
@@ -1450,7 +1749,31 @@ export class City {
         lead = o;
       }
     };
+    // the car drives on while somebody is beside it on the wrong half: he hurries, or falls back behind it
+    if (t.over && B.v > 0.5 && !t.seg && d.back && t.lat + t.wide > 0.1 && B.tx * t.tx + B.tz * t.tz > 0.7) {
+      const a = (B.x - t.x) * t.tx + (B.z - t.z) * t.tz;
+      if (a < -0.5 && a > -t.half - B.half - 3) vt = Math.max(vt, Math.min(vt * 1.4, B.v + 3));
+      else if (a > -1 && a < t.half + B.half + 1) hold(Math.max(1, B.v - 2.5), YIELD, null);
+    }
     t.slant = k.bike ? clamp(0.7 - t.v * 0.07, 0.2, 0.7) : 0.2;
+    // on the road where the player's car stands, but not while it is part of a queue: more lock to get round it, and more room to do it in
+    const j = this.jams.size && !t.seg ? this.jams.get(d) : undefined,
+      parked = this.still > (k.bike ? SQUEEZE : PARKED);
+    let berth = k.room,
+      near = 1e9,
+      rear = 1e9;
+    if (j && t.s - t.half < j.b + 12 && t.s + t.half > j.a - 45) {
+      if ((parked || t.over) && !k.bike && t.s + t.half > j.a - 25)
+        t.slant = Math.max(0.2, k.big ? 0.3 : 0.55 - t.v * 0.05);
+      if (this.still > SQUEEZE)
+        berth = Math.max(k.room, this._aside(t, d, j) / (k.bike ? 0.6 : k.big ? 0.3 : 0.5) + 0.5);
+      if (d.back && (this.still > SQUEEZE || j.turn.till > this.time)) this._cede(t, d, j, dt, hold);
+      if (parked && t.told !== this.stops && t.s + t.half > j.a && t.s < j.b) {
+        t.told = this.stops; // some have to say something as they go by, but nobody twice
+        if (this.horn <= 0 && this.rnd() < 0.25) this._honk(t);
+      }
+    }
+    if (t.v > 1) t.cede = 0;
     if (t.nudge > 0) t.nudge -= dt;
     if (t.heed > 0) t.heed -= dt;
     if (t.give > 0) {
@@ -1504,7 +1827,18 @@ export class City {
                   break;
                 }
           } // too late to get across to the turning lane: carry straight on
-          if (f < -0.6 || t.nudge > 0 || ((t.ask -= dt) < 0 && !(t.held = this._grant(t, f)))) t.go = true;
+          const jam = this.jams.size ? this.jams.get(t.n) : undefined,
+            q = jam?.turn;
+          if (
+            q &&
+            jam.a - t.in < q.far &&
+            ((q.till > this.time && q.by !== t.n) || (q.due > this.time && q.ask !== t.n))
+          ) {
+            // somebody passes the parked car right behind the junction, on the half that it would come into
+            hold(safe(f - 0.2, 0), YIELD, null);
+            if (t.v < 0.5 && (t.cede += dt) > 5) this._ask(t, t.n, jam);
+          } else if (this.still > PARKED && this._meets(t) && !this._other(t)) hold(safe(f - 0.2, 0), PLAYER, B);
+          else if (f < -0.6 || t.nudge > 0 || ((t.ask -= dt) < 0 && !(t.held = this._grant(t, f)))) t.go = true;
           else {
             if (t.ask < 0) {
               t.ask = 0.12;
@@ -1532,7 +1866,12 @@ export class City {
       if (phase(n.stop.sig, n.stop.k, this.time)) hold(safe(q - 0.9, 0), RED, null);
     }
     // look along the path: ease off for bends, keep a distance from whatever is on it
-    const look = clamp((t.v * t.v) / 6 + t.v * 0.9 + 5, 8, STEP * (MAXP - 1));
+    const wary = j && parked && t.s + t.half < j.a - TAIL + 0.5 && t.s + t.half > j.a - 25, // about to pass it
+      look = clamp(
+        Math.max((t.v * t.v) / 6 + t.v * 0.9 + 5, wary ? j.b + NOSE + t.half - t.s : 0),
+        8,
+        STEP * (MAXP - 1),
+      );
     let J = 0,
       hx = t.tx,
       hz = t.tz,
@@ -1582,8 +1921,9 @@ export class City {
     let shut = false;
     const merging = t.n && (t.go || t.seg),
       rest = t.C.L + (t.seg ? -t.u : t.out - t.s),
-      all = this.all,
-      reach = look + t.half + 2;
+      all = this.all;
+    let room = line; // how far it could go before it has to stop
+    const reach = look + t.half + 2;
     for (let i = 0; i < all.length; i++) {
       const o = all[i];
       if (o === t || !(o.d || o.player) || Math.abs(o.y - t.y) > LEVEL) continue;
@@ -1607,6 +1947,7 @@ export class City {
         lz = Math.abs(side),
         dir = o.tx * t.tx + o.tz * t.tz,
         both = t.half + o.half;
+      if (t.rev && lx < 0 && lz < t.wide + o.wide + 0.3) rear = Math.min(rear, -lx - both);
       // somebody has come up beside it since it chose that line: it goes no further across
       if (
         side * over > 0 &&
@@ -1640,7 +1981,8 @@ export class City {
         hold(1.5, FREE, null);
         continue;
       }
-      const m = t.wide + (tie ? -0.02 : t.nudge > 0 ? 0 : o.player ? 0.3 : 0.15),
+      const m =
+          t.wide + (tie ? -0.02 : t.nudge > 0 ? 0 : o.player ? (j && parked && k.bike ? THIN - 0.04 : 0.3) : 0.15),
         run = o.player || (o.v > t.v && dir > -0.92 && dir < 0.92) ? o.v * (dir > 0.5 ? 0.5 : 0.25) : 0,
         cx = o.x + o.tx * run,
         cz = o.z + o.tz * run,
@@ -1660,13 +2002,43 @@ export class City {
             ez ? (ez > 0 ? eb + b : eb - b) / Math.abs(ez) : 1e9,
           ),
           gap = j * STEP - Math.min(back, j ? STEP : 3);
-        hold(safe(gap - (tie ? 0 : k.room), Math.max(0, o.v * ex)), o.player ? PLAYER : LEAD, o);
+        hold(
+          safe(gap - (tie ? 0 : o.player ? berth : k.room + o.rev), Math.max(0, o.v * ex)),
+          o.player ? PLAYER : LEAD,
+          o,
+        );
+        if (lead === o) near = gap;
+        if (wary && !o.player && dir > 0 && o.v < 2) room = Math.min(room, gap - k.room);
         break;
       }
     }
+    // it does not stop beside the parked car: where there is no room beyond it, it waits before it
+    if (wary && t.s + t.half + room - 2 * t.half < j.b + NOSE)
+      hold(safe(j.a - TAIL - t.s - t.half, 0), cause === FREE ? LEAD : cause, lead);
     t.cause = cause;
     t.lead = lead;
-    t.root = cause === LEAD ? (lead.cause === LEAD ? lead.root : lead.cause || LEAD) : cause;
+    t.root = cause === LEAD && lead ? (lead.cause === LEAD ? lead.root : lead.cause || LEAD) : cause;
+    // too close behind the parked car to get round it: it backs up, and so do those behind it, the last one first
+    // Out of a junction it backs up to where that begins, and looks for another way through
+    t.rev = 0;
+    if (parked && t.v < 0.6 && t.root === PLAYER) {
+      const own = cause === PLAYER;
+      if (own && t.seg && t.u <= 0) {
+        t.seg = 0;
+        t.s = t.out - 0.01;
+      }
+      if (own && !t.seg) t.go = false;
+      if (!own) t.rev = lead.rev ? Math.max(0, lead.rev + k.room - near) : 0;
+      else if (t.seg) t.rev = t.u + 0.5;
+      else {
+        t.rev = Math.max(0, (j ? berth : 5) - near - 0.1);
+        // the junction is so close that it could not get aside before it
+        const a = j ? this._aside(t, d, j) : 0;
+        if (a > 0.05) t.rev = Math.max(t.rev, 2 * a + 3 - (t.out - t.s));
+      }
+      if (t.rev && rear > 1.1) t.back = Math.max(t.back, 1.2 + SLIDE * dt);
+      if (!t.seg && t.think < 0.1 && (t.stuck > 9 || (j && this._shut(t, d)))) this._back(t, d, j);
+    }
     const v0 = t.v;
     t.v = Math.max(0, t.v + clamp(vt - t.v, -(t.daze > 0 ? SLIDE : 9) * dt, k.acc * dt));
     const slow = (v0 - t.v) / dt;
@@ -1710,7 +2082,8 @@ export class City {
     }
     if (cause === PLAYER && t.v < 1) {
       t.blocked += dt;
-      if (t.blocked > 1.5 && t.blocked > t.honk && this.horn <= 0) {
+      if (t.blocked > 1.5 && t.blocked > t.honk && this.horn <= 0 && !(parked && t.told === this.stops)) {
+        t.told = this.stops; // once is enough when the car simply stands there
         this.horn = 0.8 + this.rnd() * 1.8;
         t.honk = t.blocked + 3 + this.rnd() * 6;
         this._honk(t);
@@ -1719,7 +2092,7 @@ export class City {
       t.blocked = Math.max(0, t.blocked - dt);
       t.honk = 0;
     }
-    t.stuck = t.v < 0.3 && t.root !== RED && t.root !== PLAYER ? t.stuck + dt : t.v > 1 ? 0 : t.stuck;
+    t.stuck = t.v < 0.3 && t.root !== RED && (t.root !== PLAYER || parked) ? t.stuck + dt : t.v > 1 ? 0 : t.stuck;
     this._pose(t, dt);
   }
   _pose(t, dt) {
@@ -1781,7 +2154,7 @@ export class City {
     if (!t.d || r > FAR) return void this._spawn(t, false);
     if (t.v > 0.3 && t.n && (t.d.core || t.k.big)) return;
     if (t.stuck > 8 && r > 45 && !this._seen(t.x, t.z)) return void this._spawn(t, false);
-    if (t.stuck > 8) {
+    if (t.stuck > 8 && (t.root !== PLAYER || this.still < PARKED)) {
       t.nudge = 2.5;
       t.stuck = 5;
     }
@@ -1896,13 +2269,15 @@ export class City {
       p = c.phys,
       moved = len(p.x - x, p.z - z);
     p.reset(x, z, h);
-    c.stuck = 0;
+    c.stuck = this.still = 0;
     c.lift = this.map.lift(x, z, from);
     c.tip = c.bank = 0;
     c.wheels = [c.lift, c.lift, c.lift, c.lift];
     c.y = this.map.height(x, z, from) + c.lift;
     this.world.up = !!this.map.deck(x, z, c.y);
     this._see();
+    this.jams.clear();
+    this.at.x = 1e9;
     this.sign.tick = 0;
     for (const t of this.traffic) {
       const r = t.d ? len(t.x - x, t.z - z) : 1e9;
@@ -1919,6 +2294,8 @@ export class City {
       n = p.nitro;
     this.place(p.x, p.z, p.h, this.world.up);
     p.nitro = n;
+    this.still = PARKED - 0.1; // it stays there for a while
+    this._jams();
   }
   respawn(c = this.player) {
     const p = c.phys,
@@ -1993,6 +2370,7 @@ export class City {
     p.update(dt, input, this.world);
     this._limits(c);
     this._see();
+    this._stands(dt);
     this.horn -= dt;
     {
       const a = Math.abs(p.driftAngle);

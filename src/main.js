@@ -260,6 +260,8 @@ async function boot() {
     where,
     open: (x, z, high) => vacant(x, z, high),
     sight: (x, z) => clear(x, z, ['building', 'wall', 'tree', 'car']),
+    crowded: (x, z) => sim.crowded(x, z),
+    cut: () => sim.tidy(),
     changed: (state) => {
       screenful.awake(state !== 'still'); // a phone that nobody touches may go to sleep then
       if (state) return;
