@@ -502,6 +502,7 @@ a.go:hover {
 .wheel b {
   display: block;
   height: 1em;
+  text-align: center;
 }
 .note {
   color: var(--dim);

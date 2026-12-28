@@ -142,7 +142,10 @@ const COVERS = {
   'parkingcha-powada': 'jam',
   katta: 'donut',
 };
+// Until the first video is on YouTube the page is without its songs (user, 28 December 2026)
+const sung = () => Object.values(VIDEOS).some(Boolean);
 function songs() {
+  if (!sung()) return '';
   const all = [...TRACKS.drive, TRACKS.menu].map((t) => {
       const secs = Math.round(t.loop + (t.intro ?? 0)),
         id = path.basename(t.file, '.mp3');
@@ -157,7 +160,7 @@ ${t.video ? `<a class="cover" href="${film(t)}" target="_blank" rel="noopener" d
   return `<section id="songs" class="songs">
 <div class="lead"><h2><span lang="mr">गाणी.</span> <span class="en">The songs.</span></h2>
 <p class="en">Written for the game, and played while you drive.</p></div>
-<div class="deck"><ol>${all.map((t, i) => `<li><button data-song="${esc(t.id)}" aria-pressed="${!i}" aria-controls="tv-${esc(t.id)}">${name(t)}<span class="time">${t.time}</span></button></li>`).join('')}${LINKS.youtube && all.some((t) => t.video) ? `<li class="more">${watch(LINKS.youtube).replace('Watch on YouTube', 'The channel on YouTube').replace('यूट्यूबवर बघा', 'सगळी गाणी यूट्यूबवर')}</li>` : ''}</ol>
+<div class="deck"><ol>${all.map((t, i) => `<li><button data-song="${esc(t.id)}" aria-pressed="${!i}" aria-controls="tv-${esc(t.id)}">${name(t)}<span class="time">${t.time}</span></button></li>`).join('')}${LINKS.youtube ? `<li class="more">${watch(LINKS.youtube).replace('Watch on YouTube', 'The channel on YouTube').replace('यूट्यूबवर बघा', 'सगळी गाणी यूट्यूबवर')}</li>` : ''}</ol>
 <div class="show" id="show">${all.map(screen).join('')}</div></div>
 </section>`;
 }
@@ -173,7 +176,7 @@ ${soon ? '' : `<div class="last">${play('foot')}</div>`}
 </section>`;
 }
 const bar = (soon) =>
-  `<header class="bar" id="bar"><a class="mark" href="/" aria-label="Pune Underground">${logo()}</a><nav aria-label="Page"><a href="#streets">Streets</a><a href="#sights">Places</a><a href="#garage">Garage</a><a href="#songs">Songs</a><a href="/about">About</a></nav>${soon ? '<a class="go small" href="#teaser"><b lang="mr">टीझर</b></a>' : '<a class="go small" href="/play" data-play="bar"><b lang="mr">सुरू करा</b><span class="en">Play</span></a>'}</header>`;
+  `<header class="bar" id="bar"><a class="mark" href="/" aria-label="Pune Underground">${logo()}</a><nav aria-label="Page"><a href="#streets">Streets</a><a href="#sights">Places</a><a href="#garage">Garage</a>${sung() ? '<a href="#songs">Songs</a>' : ''}<a href="/about">About</a></nav>${soon ? '<a class="go small" href="#teaser"><b lang="mr">टीझर</b></a>' : '<a class="go small" href="/play" data-play="bar"><b lang="mr">सुरू करा</b><span class="en">Play</span></a>'}</header>`;
 // Before the game is public, nothing leads to the code: the whole game can be downloaded there
 export const foot = (soon) =>
   `<footer class="foot"><p class="en">Streets, landmarks and jams are real. Shops are not.</p><nav aria-label="More"><a href="/about">About the game</a><a href="/about#play">Controls</a><a href="/about#licences">Credits</a>${LINKS.instagram ? `<a href="${esc(LINKS.instagram)}" rel="noopener">Instagram</a>` : ''}${LINKS.youtube ? `<a href="${esc(LINKS.youtube)}" rel="noopener">YouTube</a>` : ''}${soon ? '' : `<a href="${LINKS.code}" rel="noopener">Code on GitHub</a>`}</nav></footer>`;
