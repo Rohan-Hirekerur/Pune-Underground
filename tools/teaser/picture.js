@@ -1,5 +1,6 @@
-// Draws one picture of the finished teaser after the other: the shot, the grain, the words. Runs in a browser, called by cut.mjs
-import { BEAT, CUTS, NOTE, TITLE, WORDS } from './edit.mjs';
+// Draws one picture of the finished teaser after the other: the shot, the grain, the words. Runs in a browser, called by cut.mjs.
+// What happens when is in a plan: edit.mjs for the teaser, tools/lyrics/ for the songs. A plan may paint over the picture by itself (paint),
+// with more fonts: FONTS = [[name, file without -devanagari and -latin]]
 // Everything is placed on a picture of 1080 x 1920, or 1920 x 1080, and drawn K times as large. A shadow does not grow with the rest by itself
 const LIME = '#8dff4f',
   clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
@@ -7,12 +8,22 @@ const LIME = '#8dff4f',
 let W = 1080,
   H = 1920,
   K = 1,
+  BEAT,
+  NOTE,
+  TITLE,
   T = 1; // how large the letters are: in landscape there is less room above each other
-export async function film({ look, want, size = 1, wide }, part) {
+export async function film({ look, want, size = 1, wide, plan }, part) {
+  const {
+    CUTS,
+    WORDS = [],
+    MOOD,
+    paint,
+    FONTS = [],
+  } = await import(plan).then((p) => (({ BEAT, NOTE, TITLE } = p), p));
   K = size;
   if (wide) [W, H, T] = [1920, 1080, 0.74];
   const from = `/data/teaser/${wide ? 'wide/' : ''}`;
-  await Promise.all([document.fonts.load('700 100px Big', 'पुणे'), document.fonts.load('700 100px Big', 'Pune')]);
+  await Promise.all([document.fonts.load('700 100px Big', 'पुणे'), document.fonts.load('700 100px Big', 'Pune'), ...FONTS.flatMap(([name, file]) => Object.entries({ devanagari: 'U+900-97F,U+200C-200D', latin: 'U+0-24F,U+2000-206F' }).map(([s, unicodeRange]) => new FontFace(name, `url(/data/models/signs/fonts/${file}-${s}.woff2)`, { unicodeRange }).load().then((f) => document.fonts.add(f))))]); // prettier-ignore
   const list = look ? want : Array.from({ length: want[1] - want[0] + 1 }, (_, i) => want[0] + i),
     c = new OffscreenCanvas(W * K, H * K),
     x = c.getContext('2d', { willReadFrequently: true }),
@@ -48,10 +59,10 @@ export async function film({ look, want, size = 1, wide }, part) {
     x.fillRect(0, 0, W, H);
     if (pic) {
       // each cut lands with a small push, the two drops with a larger one that shakes
-      const drop = start === 24 || start === 64,
-        fast = start >= 24 && start < 88,
+      const drop = MOOD.drops.includes(start),
+        fast = start >= MOOD.fast[0] && start < MOOD.fast[1],
         push = 1 + (drop ? 0.09 : fast ? 0.035 : 0) * Math.exp(-age * 11),
-        kick = b >= 68 && b < 76 ? 0.012 * Math.exp((-(b % 1) * BEAT) / 0.09) : 0,
+        kick = b >= MOOD.pulse[0] && b < MOOD.pulse[1] ? 0.012 * Math.exp((-(b % 1) * BEAT) / 0.09) : 0,
         s = (push + kick) * closer,
         shake = drop ? 16 * Math.exp(-age * 7) : 0;
       x.translate(W / 2 + shake * Math.sin(age * 91), H / 2 + shake * Math.cos(age * 73));
@@ -63,7 +74,7 @@ export async function film({ look, want, size = 1, wide }, part) {
       pic.close();
     }
     // out of the black, into the black, and white on the drops
-    const flash = Math.max(...[[24, 0.85, 9], [64, 0.7, 10], [88, 1, 4.2], [6, 0.35, 12]].map(([at, v, k]) => (b >= at - 0.02 && b < at + 4 ? v * Math.exp(-(b - at) * BEAT * k) : 0))); // prettier-ignore
+    const flash = Math.max(0, ...MOOD.flash.map(([at, v, k]) => (b >= at - 0.02 && b < at + 4 ? v * Math.exp(-(b - at) * BEAT * k) : 0))); // prettier-ignore
     if (flash > 0.01) {
       x.globalAlpha = flash;
       x.fillStyle = '#fff';
@@ -71,8 +82,9 @@ export async function film({ look, want, size = 1, wide }, part) {
       x.globalAlpha = 1;
     }
     for (const w of WORDS) if (b >= w[0] && b < w[1]) words(x, b, ...w);
-    if (b >= NOTE[0] && b < NOTE[1]) note(x, b);
-    if (b >= TITLE[0]) title(x, b);
+    if (NOTE && b >= NOTE[0] && b < NOTE[1]) note(x, b);
+    if (TITLE && b >= TITLE[0]) title(x, b);
+    paint?.(x, b * BEAT, { W, H, K, T });
     if (pic) {
       x.globalCompositeOperation = 'overlay';
       x.globalAlpha = 0.1;

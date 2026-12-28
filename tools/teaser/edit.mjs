@@ -58,5 +58,17 @@ export const TEMPO = 124,
   ],
   TITLE = [88.3, 100],
   // small, at the foot of the picture: that this is no film
-  NOTE = [32, 40, 'सगळं गेममधलंच आहे.', 'All in-game footage'];
+  NOTE = [32, 40, 'सगळं गेममधलंच आहे.', 'All in-game footage'],
+  // where a cut lands hard, between which beats every cut lands at all, where the picture beats along, and flashes of white: [beat, how bright, how fast it goes]
+  MOOD = {
+    drops: [24, 64],
+    fast: [24, 88],
+    pulse: [68, 76],
+    flash: [
+      [24, 0.85, 9],
+      [64, 0.7, 10],
+      [88, 1, 4.2],
+      [6, 0.35, 12],
+    ],
+  };
 export const FRAMES = Math.round(END * BEAT * 30);

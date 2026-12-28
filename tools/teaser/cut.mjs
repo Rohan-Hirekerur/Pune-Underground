@@ -2,14 +2,18 @@
 //   node tools/teaser/cut.mjs                 the whole film in three sizes: data/teaser/teaser-2160.mp4, -1440 and -1080, or another name with NAME=... before it
 //   node tools/teaser/cut.mjs sound           only puts the sound of now under the pictures of the last time
 //   node tools/teaser/cut.mjs look [from to]  one picture for each beat (or half) between two beats, on one sheet: data/teaser/look/cut.jpg
+// PLAN=tools/lyrics/one-to-four.mjs before it: the film of a song instead, planned in that file
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { BEAT, CUTS, END, FRAMES } from './edit.mjs';
 const ROOT = path.join(import.meta.dirname, '../..'),
   WIDE = !!process.env.WIDE,
-  OUT = path.join(ROOT, 'data/teaser', WIDE ? 'wide' : ''),
+  // the shots are always here. Another plan than the teaser's may put its film elsewhere (HOME), over a sound of its own (SOUND)
+  SHOTS = path.join(ROOT, 'data/teaser', WIDE ? 'wide' : ''),
+  PLAN = process.env.PLAN ?? 'tools/teaser/edit.mjs',
+  { BEAT, CUTS, END, FRAMES, HOME, SOUND } = await import(path.join(ROOT, PLAN)),
+  OUT = HOME ? path.join(ROOT, HOME, WIDE ? 'wide' : '') : SHOTS,
   CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   [mode, a = '0', z = String(END)] = process.argv.slice(2),
   look = mode === 'look',
@@ -25,14 +29,15 @@ const ROOT = path.join(import.meta.dirname, '../..'),
 const MBIT = { 2160: 55, 1440: 28, 1080: 16 },
   SIZES = (process.env.SIZES ?? '2160,1440,1080').split(',').map(Number).filter(Boolean),
   finish = () => {
-    for (const w of SIZES) execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', path.join(OUT, 'master.mp4'), '-i', path.join(OUT, 'teaser.wav'), '-map', '0:v', '-map', '1:a', '-vf', `scale=${WIDE ? `-2:${w}` : `${w}:-2`}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'medium', '-threads', '8', '-b:v', `${MBIT[w]}M`, '-maxrate', `${MBIT[w] * 1.6}M`, '-bufsize', `${MBIT[w] * 2}M`, '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-movflags', '+faststart', '-shortest', path.join(OUT, `${NAME}-${w}.mp4`)]); // prettier-ignore
+    for (const w of SIZES) execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', path.join(OUT, 'master.mp4'), '-i', SOUND ? path.join(ROOT, SOUND) : path.join(OUT, 'teaser.wav'), '-map', '0:v', '-map', '1:a', '-vf', `scale=${WIDE ? `-2:${w}` : `${w}:-2`}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'medium', '-threads', '8', '-b:v', `${MBIT[w]}M`, '-maxrate', `${MBIT[w] * 1.6}M`, '-bufsize', `${MBIT[w] * 2}M`, '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-movflags', '+faststart', '-shortest', path.join(OUT, `${NAME}-${w}.mp4`)]); // prettier-ignore
   };
+fs.mkdirSync(path.join(OUT, 'look'), { recursive: true });
 if (mode === 'sound') {
   finish();
   process.exit(0);
 }
 for (const [, name] of CUTS)
-  if (name && !fs.existsSync(path.join(OUT, `${name}.json`))) console.log(`${name} is not filmed yet, black instead`);
+  if (name && !fs.existsSync(path.join(SHOTS, `${name}.json`))) console.log(`${name} is not filmed yet, black instead`);
 const PAGE = `<!doctype html><meta charset="utf-8"><style>
 ${['devanagari', 'latin'].map((s) => `@font-face{font-family:Big;font-weight:700;src:url(/data/models/signs/fonts/khand7-${s}.woff2);${s === 'latin' ? 'unicode-range:U+0-24F,U+2000-206F' : 'unicode-range:U+900-97F,U+200C-200D'}}`).join('\n')}
 </style><script type="module">
@@ -105,7 +110,7 @@ await new Promise((ready) => {
     parts.forEach((p, i) => {
       homes.push(fs.mkdtempSync(path.join(OUT, 'cut-')));
       const want = look ? p.want : [p.want[0], p.want.at(-1)];
-      browsers.push(spawn(CHROME, ['--headless=new', '--no-first-run', '--mute-audio', `--user-data-dir=${homes[i]}`, `http://127.0.0.1:${server.address().port}/?part=${i}&want=${encodeURIComponent(JSON.stringify({ look, want, size: look || process.env.FAST ? 1 : 2, wide: WIDE }))}`], { stdio: 'ignore' })); // prettier-ignore
+      browsers.push(spawn(CHROME, ['--headless=new', '--no-first-run', '--mute-audio', `--user-data-dir=${homes[i]}`, `http://127.0.0.1:${server.address().port}/?part=${i}&want=${encodeURIComponent(JSON.stringify({ look, want, plan: `/${PLAN}`, size: look || process.env.FAST ? 1 : 2, wide: WIDE }))}`], { stdio: 'ignore' })); // prettier-ignore
     }),
   );
 });
