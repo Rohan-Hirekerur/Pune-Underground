@@ -137,7 +137,15 @@ test('the logo stands in both pages, and the icons have the sizes that the manif
 });
 test('until the game is public, nothing on the website leads into it', () => {
   assert.match(home(false), /href="\/play"/);
-  assert.doesNotMatch(home(true) + soon(), /href="\/play/);
+  const f = files(SITE, places(), true),
+    all = home(true) + soon() + Object.values(f).join('');
+  assert.doesNotMatch(all, /\/play\b/);
+  // the code is public, and the whole game can be downloaded beside it
+  assert.doesNotMatch(all, /github\.com\/Rohan/i);
+  assert.match(files(SITE, places(), false)['about.html'], /href="\/play"[\s\S]*Code on GitHub/);
+  for (const n of ['about.html', 'llms.txt'])
+    assert.match(f[n], /Coming soon[\s\S]*Can I play it already\? *(<\/h3>\s*<p>)?Not yet/);
+  assert.equal(structured(SITE, places(), true).offers, undefined);
 });
 test('the picture for shared links is there, in the size the tags say, and light', () => {
   const b = read('public/share.jpg');

@@ -40,9 +40,15 @@ The Wi-Fi address from `npm run phone` cannot do this, because Chrome does not s
 
 ### The website
 
-The website is at the root, the game at `/play`, a page of text at `/about` (#113). All of it is plain files. Cloudflare builds the branch `live` and sends them out; nothing runs there but files. Only a stable release moves that branch (`.github/workflows/release.yml`), so an experimental one never reaches the website.
+<https://puneunderground.com>, on Cloudflare. The website is at the root, the game at `/play`, a page of text at `/about` (#113). All of it is plain files, nothing runs there.
 
-Set up once, in the Cloudflare dashboard, with a free account:
+**Until the game opens there,** `/play` says "coming soon", and the website goes out by hand, after `npx wrangler login`:
+
+```sh
+npm run site      # builds the website without the game and uploads it to the domain
+```
+
+**Once the game opens,** Cloudflare builds the branch `live` and sends it out. Only a stable release moves that branch (`.github/workflows/release.yml`), so an experimental one never reaches the website. Not connected yet. Set up once, in the Cloudflare dashboard, with a free account:
 
 1. Workers & Pages, Create application, connect GitHub, and choose this repository only.
 2. Name `pune-underground`, the same as in `wrangler.jsonc`. Build command `npm run build`, deploy command `npx wrangler deploy`.
@@ -52,7 +58,7 @@ Set up once, in the Cloudflare dashboard, with a free account:
 
 **Two builds, one folder.** `npm run build` makes the game (`play.html`, `vite.config.js`) and then the website into the same `dist/` (`index.html`, `vite.site.js`, `src/site/`, `tools/site/`). So a new word on the website is not a new version of the game, and nobody's stored city is fetched again for it. The front page is written at build time from the game's own lists: areas, famous places, cars, paints, songs. Its garage shows the real cars with the game's own code. What only a person knows stands in `src/site/links.js`: the addresses of the profiles, the page for support, the numbers of the teaser and the lyric videos. Whatever is empty there is left out or says "soon".
 
-**The website without the game:** `npm run build:soon` builds the same website, but `/play` says "coming soon" and the game itself is not in the folder at all. On a host, set `PUNE_PLAY=soon`. It empties `dist/`, so run `npm run build` before anything else that needs the game.
+**The website without the game:** `npm run build:soon` builds the same website, but `/play` says "coming soon" and the game itself is not in the folder at all. On a host, set `PUNE_PLAY=soon`. Nothing on it leads to the code on GitHub either, because the game can be downloaded there. It empties `dist/`, so run `npm run build` before anything else that needs the game.
 
 **Its pictures and films** are in `public/site/`, made by `node tools/site/pictures.mjs` (with `films` for the teaser, too, with `sights` for the famous places on film, which `tools/site/sights.mjs` chooses) and `node tools/intro.mjs site` for the wide film at the top, both from what `tools/teaser/film.mjs` has filmed.
 
@@ -61,12 +67,12 @@ Set up once, in the Cloudflare dashboard, with a free account:
 ```sh
 npm run build
 printf '\n/*\n  X-Robots-Tag: noindex, nofollow\n' >> dist/_headers
-npx wrangler deploy --name pune-underground-dev
+npx wrangler deploy --env dev
 ```
 
 In the first minute after an upload some files are "not found", until Cloudflare has them everywhere. Wait before trying it.
 
-**What search engines, link previews and assistants read** comes from `tools/site.mjs`: the tags in the head of the front page and of `/play`, a page about the game at `/about` in English and Marathi with all credits, the page for a wrong address, `llms.txt`, `robots.txt` and `sitemap.xml`. Every build writes them from the areas, the famous places, the controls and the credits, so they do not go out of date. Once the address of the website is known, write it into `ADDRESS` in that file, or set `PUNE_SITE` in the build settings of the host: until then everything that needs a full address is left out, the preview picture `public/share.jpg` among it. Then tell Google Search Console and Bing Webmaster Tools about `sitemap.xml`.
+**What search engines, link previews and assistants read** comes from `tools/site.mjs`: the tags in the head of the front page and of `/play`, a page about the game at `/about` in English and Marathi with all credits, the page for a wrong address, `llms.txt`, `robots.txt` and `sitemap.xml`. Every build writes them from the areas, the famous places, the controls and the credits, so they do not go out of date. The address of the website stands in `ADDRESS` in that file; `PUNE_SITE` takes its place, and without one everything that needs a full address is left out. Still to do: tell Google Search Console and Bing Webmaster Tools about `sitemap.xml`.
 
 **An update loses nothing,** and `npm run build && node tools/takeover.mjs` proves it in under a minute: it starts one version with a store of December 2026, breaks the download of the next one in the middle, takes the network away, and then lets the next one take over. With `--from=<folder>` the first version is an older build, such as one from before the game moved to `/play`. Run it before a stable release when `public/sw.js`, `src/keep.js` or `src/game/choices.js` have changed.
 

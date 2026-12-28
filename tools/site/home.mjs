@@ -174,10 +174,11 @@ ${soon ? '' : `<div class="last">${play('foot')}</div>`}
 }
 const bar = (soon) =>
   `<header class="bar" id="bar"><a class="mark" href="/" aria-label="Pune Underground">${logo()}</a><nav aria-label="Page"><a href="#streets">Streets</a><a href="#sights">Places</a><a href="#garage">Garage</a><a href="#songs">Songs</a><a href="/about">About</a></nav>${soon ? '<a class="go small" href="#teaser"><b lang="mr">टीझर</b></a>' : '<a class="go small" href="/play" data-play="bar"><b lang="mr">सुरू करा</b><span class="en">Play</span></a>'}</header>`;
-export const foot = () =>
-  `<footer class="foot"><p class="en">Streets, landmarks and jams are real. Shops are not.</p><nav aria-label="More"><a href="/about">About the game</a><a href="/about#play">Controls</a><a href="/about#licences">Credits</a>${LINKS.instagram ? `<a href="${esc(LINKS.instagram)}" rel="noopener">Instagram</a>` : ''}${LINKS.youtube ? `<a href="${esc(LINKS.youtube)}" rel="noopener">YouTube</a>` : ''}<a href="${LINKS.code}" rel="noopener">Code on GitHub</a></nav></footer>`;
+// Before the game is public, nothing leads to the code: the whole game can be downloaded there
+export const foot = (soon) =>
+  `<footer class="foot"><p class="en">Streets, landmarks and jams are real. Shops are not.</p><nav aria-label="More"><a href="/about">About the game</a><a href="/about#play">Controls</a><a href="/about#licences">Credits</a>${LINKS.instagram ? `<a href="${esc(LINKS.instagram)}" rel="noopener">Instagram</a>` : ''}${LINKS.youtube ? `<a href="${esc(LINKS.youtube)}" rel="noopener">YouTube</a>` : ''}${soon ? '' : `<a href="${LINKS.code}" rel="noopener">Code on GitHub</a>`}</nav></footer>`;
 export const home = (soon) =>
-  [bar(soon), '<main>', hero(soon), teaser(), streets(), sights(), shops(), garage(), rules(), songs(), chai(soon), '</main>', foot()].join('\n'); // prettier-ignore
+  [bar(soon), '<main>', hero(soon), teaser(), streets(), sights(), shops(), garage(), rules(), songs(), chai(soon), '</main>', foot(soon)].join('\n'); // prettier-ignore
 
 // What stands at /play until the game is public, and at addresses that do not exist: one notice each, nothing to load but a picture
 const notice = (title, board, lines, picture) => `<!doctype html>

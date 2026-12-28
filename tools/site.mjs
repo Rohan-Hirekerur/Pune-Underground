@@ -13,7 +13,7 @@ export const SOON = process.env.PUNE_PLAY === 'soon';
 
 // The public address of the website, such as https://host.domain without a slash at the end. PUNE_SITE in the environment takes its place.
 // While it is empty, everything that needs a full address is left out: canonical, og:url, og:image, sitemap.xml and the addresses in the structured data.
-export const ADDRESS = '';
+export const ADDRESS = 'https://puneunderground.com';
 export const address = (a = process.env.PUNE_SITE ?? ADDRESS) => {
   if (!a) return '';
   const u = new URL(a);
@@ -52,15 +52,15 @@ export function places(root = ROOT) {
     });
 }
 const list = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : (a[0] ?? ''));
-const summary = (areas) =>
-  `Free night driving game in your browser on the real streets of Pune, just after rain: ${list(areas.filter((a) => a.ready).map((a) => a.title))}. Nothing to install.`;
+const summary = (areas, soon = SOON) =>
+  `${soon ? 'Coming soon: a free' : 'Free'} night driving game in your browser on the real streets of Pune, just after rain: ${list(areas.filter((a) => a.ready).map((a) => a.title))}. Nothing to install.`;
 // the sentence of the credits, word for word
 const NOTICE = /<p>([^<]*Not affiliated with [^<]*)<\/p>/.exec(SOURCES)[1];
 
-export function facts(areas = places()) {
+export function facts(areas = places(), soon = SOON) {
   const sights = areas.reduce((n, a) => n + a.sights.length, 0);
   return {
-    summary: summary(areas),
+    summary: summary(areas, soon),
     what: [
       'Pune Underground is a free-roam night driving game that runs in the browser. The streets are those of Pune, seen just after rain: wet asphalt, neon, shop signs and sodium street lamps.',
       'The city is alive around you, with signals and queues, bikes, rickshaws, buses, carts, dogs and parked scooters. Road boards and name plates are in Marathi first. There are two cars, the Maval 4x4 and the Dakkhan 88, two ways to drive (arcade and realistic), and an automatic or a manual gearbox.',
@@ -82,6 +82,9 @@ export function facts(areas = places()) {
       NOTICE,
     ],
     questions: [
+      ...(soon
+        ? [['Can I play it already?', 'Not yet, but soon. Everything in the teaser is filmed in the game.']]
+        : []),
       ['Is it free?', 'Yes. It runs in the browser, and there is nothing to install.'],
       [
         'Does it work offline?',
@@ -102,7 +105,7 @@ export function facts(areas = places()) {
 }
 
 // The Marathi half of each section of the page: paragraphs, or [question, answer]
-const marathi = (areas) => ({
+const marathi = (areas, soon = SOON) => ({
   header: [
     'पावसाने नुकत्याच भिजलेल्या पुण्याच्या खऱ्या रस्त्यांवर, रात्री गाडी चालवण्याचा मोफत खेळ. ब्राउझरमध्येच चालतो, काहीही इन्स्टॉल करावं लागत नाही.',
   ],
@@ -122,6 +125,7 @@ const marathi = (areas) => ({
   ],
   licences: ['कोणी काय बनवलं याची पूर्ण यादी खाली आहे, आणि खेळात Settings, About इथेही.'],
   questions: [
+    ...(soon ? [['आत्ता खेळता येईल का?', 'अजून नाही, पण लवकरच. टीझरमधलं सगळं खेळातच चित्रित केलेलं आहे.']] : []),
     ['हा खेळ मोफत आहे का?', 'हो. ब्राउझरमध्येच चालतो, काही इन्स्टॉल करावं लागत नाही.'],
     [
       'इंटरनेटशिवाय चालतो का?',
@@ -169,13 +173,13 @@ function tags(site, { title, description, at }) {
 }
 
 // schema.org. No ratings and no reviews: there are none. The credits in the game name no author, so the game stands for itself
-export function structured(site, areas = places()) {
+export function structured(site, areas = places(), soon = SOON) {
   const own = { '@type': 'Organization', name: NAME, ...(site && { url: `${site}/` }) };
   return {
     '@context': 'https://schema.org',
     '@type': ['VideoGame', 'WebApplication'],
     name: NAME,
-    description: summary(areas),
+    description: summary(areas, soon),
     inLanguage: ['en', 'mr'],
     genre: ['Driving', 'Open world'],
     gamePlatform: ['Web browser', 'Android', 'PC'],
@@ -184,7 +188,10 @@ export function structured(site, areas = places()) {
     applicationCategory: 'GameApplication',
     playMode: 'https://schema.org/SinglePlayer',
     isAccessibleForFree: true,
-    offers: { '@type': 'Offer', price: 0, priceCurrency: 'INR' },
+    // nothing is offered before it can be had
+    ...(soon
+      ? { creativeWorkStatus: 'Coming soon' }
+      : { offers: { '@type': 'Offer', price: 0, priceCurrency: 'INR' } }),
     author: own,
     publisher: own,
     ...(site && { url: `${site}/`, image: `${site}/share.jpg`, mainEntityOfPage: `${site}${ABOUT}` }),
@@ -216,9 +223,9 @@ const credit = (line) => {
 };
 
 // Plain HTML, no script. Every section ends with its Marathi half
-export function page(site, areas = places()) {
-  const f = facts(areas),
-    M = marathi(areas),
+export function page(site, areas = places(), soon = SOON) {
+  const f = facts(areas, soon),
+    M = marathi(areas, soon),
     half = (id) =>
       `<div lang="mr">${M[id].map((p) => (Array.isArray(p) ? `<h3>${esc(p[0])}</h3><p>${esc(p[1])}</p>` : `<p>${esc(p)}</p>`)).join('\n')}</div>`,
     section = (id, title, body) => `<section id="${id}">\n<h2>${title}</h2>\n${body}\n${half(id)}\n</section>`;
@@ -238,7 +245,7 @@ ${tags(site, { title: PAGE, description: f.summary, at: ABOUT })}
 <h1>About the game</h1>
 <p>${esc(f.summary)}</p>
 ${half('header')}
-<p><a class="play" href="${PLAY}">${SOON ? 'Coming soon' : 'Play the game'}</a></p>
+<p>${soon ? '<a class="play" href="/#teaser">Watch the teaser</a>' : `<a class="play" href="${PLAY}">Play the game</a>`}</p>
 </header>
 <main>
 ${section('what', 'What it is', paras(f.what))}
@@ -272,18 +279,18 @@ ${section('made', 'How it was made', paras(f.made))}
 ${section('licences', 'Credits and licences', paras(f.licences) + `\n<p><a href="/licences.txt">Licence texts</a></p>\n<details><summary>All ${CREDITS.length} credits</summary>\n${SOURCES}\n<ul class="credits">${CREDITS.map(credit).join('')}</ul></details>`)}
 ${section('questions', 'Questions and answers', f.questions.map(([q, a]) => `<h3>${esc(q)}</h3>\n<p>${esc(a)}</p>`).join('\n'))}
 </main>
-${foot()}
+${foot(soon)}
 </body>
 </html>
 `;
 }
 
-export function llms(site, areas = places()) {
-  const f = facts(areas);
+export function llms(site, areas = places(), soon = SOON) {
+  const f = facts(areas, soon);
   return [
     `# ${NAME}`,
     `> ${f.summary}`,
-    marathi(areas).header[0],
+    marathi(areas, soon).header[0],
     f.what.join('\n\n'),
     '## Places',
     f.intro,
@@ -295,24 +302,24 @@ export function llms(site, areas = places()) {
     '## Questions',
     f.questions.map(([q, a]) => `- ${q} ${a}`).join('\n'),
     '## Links',
-    `- [Website](${site}/)\n- [Play](${site}${PLAY})\n- [About the game](${site}${ABOUT}): controls, how it was made, licences`,
+    `- [Website](${site}/)\n${soon ? '' : `- [Play](${site}${PLAY})\n`}- [About the game](${site}${ABOUT}): controls, how it was made, licences`,
   ]
     .join('\n\n')
     .concat('\n');
 }
 
 export const robots = (site) => `User-agent: *\nAllow: /\n${site ? `\nSitemap: ${site}/sitemap.xml\n` : ''}`;
-export const sitemap = (site) =>
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', ...(SOON ? [] : [PLAY]), ABOUT].map((p) => `<url><loc>${site}${p}</loc></url>\n`).join('')}</urlset>\n`;
+export const sitemap = (site, soon = SOON) =>
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', ...(soon ? [] : [PLAY]), ABOUT].map((p) => `<url><loc>${site}${p}</loc></url>\n`).join('')}</urlset>\n`;
 
 // name -> text of every file that the build adds
-export function files(site, areas = places()) {
+export function files(site, areas = places(), soon = SOON) {
   return {
-    'about.html': page(site, areas),
+    'about.html': page(site, areas, soon),
     '404.html': lost(),
-    'llms.txt': llms(site, areas),
+    'llms.txt': llms(site, areas, soon),
     'robots.txt': robots(site),
-    ...(site && { 'sitemap.xml': sitemap(site) }),
+    ...(site && { 'sitemap.xml': sitemap(site, soon) }),
   };
 }
 

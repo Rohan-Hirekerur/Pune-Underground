@@ -1,10 +1,17 @@
-// The public website: Cloudflare builds the branch `live` with `npm run build` and serves dist/. No program runs there, only files.
-// Every stable release moves `live` forward (.github/workflows/release.yml). How it was set up: README.md, "The website"
+// The website on Cloudflare: it serves dist/. No program runs there, only files. README.md, "The website"
+// npm run site                      the public website, with "coming soon" in place of the game
+// npx wrangler deploy --env dev     the test site, from what `npm run build` has made
 {
   "name": "pune-underground",
   "compatibility_date": "2026-12-01",
-  "workers_dev": true,
+  "workers_dev": false,
   "preview_urls": false,
+  "routes": [
+    { "pattern": "puneunderground.com", "custom_domain": true },
+    { "pattern": "www.puneunderground.com", "custom_domain": true },
+  ],
   // html_handling is the default, written out because public/sw.js and tools/site.mjs rely on it: about.html is served at /about, and /about.html leads there
   "assets": { "directory": "./dist", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" },
+  // the test site must never take the domain, so its routes are empty
+  "env": { "dev": { "name": "pune-underground-dev", "workers_dev": true, "routes": [] } },
 }

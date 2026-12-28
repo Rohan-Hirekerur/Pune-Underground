@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build && vite build --config vite.site.js && node tools/precache.mjs",
     "build:soon": "PUNE_PLAY=soon vite build --config vite.site.js",
+    "site": "npm run build:soon && npx wrangler deploy --env=\"\"",
     "preview": "vite preview",
     "map": "node tools/build-city.mjs && node tools/area/index.mjs && node tools/area/join.mjs",
     "light": "node tools/area/light.mjs",
