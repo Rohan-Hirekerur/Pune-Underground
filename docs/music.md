@@ -831,153 +831,17 @@ WORDS
 
 The music is `tools/teaser/score.mjs`: the group from Thane as in the songs for driving, the tune of "एक ते चार बंद", new for these cuts. Under it lie the engines, tyres and horns that belong to the pictures, from the game's own sound code.
 
-## 8. Second teaser: "घरी आजोबा, रोडवर बाप" (Grandpa at home, boss on the road)
+## 8. Second teaser: our own soundtrack, no words
 
-**Second draft, 28 December 2026, not agreed yet** (#107). The story is the user's: an old man tells his grandson to get in and shows him what Pune Underground is. They drift through the city to a meet, where others show their Dakkhans and Mavals in all colours, his own Dakkhan is purple, and at the end the grandson asks when he can be part of it: "लवकरच".
+**No song and no voices** (user, 28 December 2026, #107): "Chuck this idea. ... we won't be able to add good models for grandpa or grandson either in the teaser. The video is more driving focused than human models". So the music is made like the first time, in `tools/teaser/score.mjs`, with the sounds of the game's own cars over it, and what has to be said stands on the screen. The new outline is being agreed on the card.
 
-**The takes of this message did not turn out well either** (user, the same day): "Dialogs seem like they are force fit into the music... The outline is good, but song maybe a wrong background for it." So the story stays under discussion and the song goes. The user's idea instead: a soundtrack, with the voices and the sounds of the cars laid over it as separate layers. Their doubt: speech from a machine "may not be too natural for marathi". Suggested: real voices recorded with a phone, only where the music stops, and the music from `tools/teaser/score.mjs` like the first time. Everything below is the song as it was sent.
+What was tried that day, and why it failed:
 
-**The first draft** (commit 105ed77) dressed the car as a bride; the crowd asked, a woman answered with one word. The user made a take: "it came out good, but not matching the vibe of the game", "a bit like a training video lyrics or something meant for the school", "the anticipation factor felt like it's missing". What was wrong: question and answer in short, evenly rhymed lines is the rhythm of a classroom, a cheerful tune takes the danger out, and there was no secret to wait for. Wanted instead: "kinda street", trendy, sarcastic, "thrilling and anticipative", for people of 18 to 24 first and 25 to 34 second, and better than the first teaser.
+- **A song in which a crowd asks and a woman answers** (commit 105ed77). "A bit like a training video lyrics or something meant for the school", and no anticipation. Question and answer in short, evenly rhymed lines is the rhythm of a classroom, and there was no secret to wait for.
+- **Street rap with the user's story of a grandfather, his grandson and a car meet** (commit 0262fe3, with the message for Gemini). "Dialogs seem like they are force fit into the music."
+- **The same story with spoken lines over a soundtrack.** No recordings to be had, and no people in the game that stand up to a close look.
 
-| | |
-| --- | --- |
-| Idea | Why do the old men of Pune sleep from one to four in the afternoon? Because of what they do from one to four at night. The people who hang up "do not disturb" are the Underground |
-| Link to the first teaser | It began with that notice and ended with "लवकरच. तोपर्यंत झोपमोड करू नये." Now one learns whose sleep it was |
-| Hook | "घरी आजोबा, रोडवर बाप!" बाप is a father, and in the street the boss of them all. Anybody can put it under a clip of their own grandfather |
-| Anticipation | A question in the first three seconds, a secret, three dead stops before three drops, a reveal in the middle, and an answer that is none |
-| Tempo | 150 beats a minute, felt at half that. A beat is 0.4 s, or exactly 12 pictures at 30 a second, a bar 1.6 s. Slow enough to rap with menace, fast enough for a cut on each beat |
-| Sounds | Street rap of the early 2000s with a gritty bass and guitars; the tasha instead of hi-hats, and a chopped tutari as the riff, so that it stays from here |
-| Voices | Two. The grandson, about 20, raps and asks. The grandfather only speaks, five times, and never hurries |
-| Not | Call and response, a cheerful tune, comedy voices. No child in the car |
-| Form | 42 bars, 1:07. Without the verse (0:11 to 0:24) it is 54 seconds, and the story is still whole |
-
-### Message for Gemini
-
-```
-Create a full song with vocals, 1 minute 7 seconds long, using exactly the lyrics at the end. The language is street Marathi from Pune with a few English words: do not translate it, do not turn it into Hindi. Text in square brackets is direction for you: never sing or speak it. Every line once, in this order, nothing added.
-
-STYLE
-Dark Marathi street rap for the trailer of a night street racing game set in Pune, India. The raw energy of early 2000s street racing game soundtracks, with a modern, heavy low end. 150 BPM, 4/4, felt in half time so heads nod slowly. The tempo never changes. Menacing, cool, expensive. It should sound like a secret.
-
-SOUNDS
-- Distorted, sliding 808 bass and hard, dry drums.
-- The riff: three menacing notes on a tutari (Indian brass war horn), chopped like an old sample. Gritty down-tuned guitar stabs answer it.
-- Fast, real tasha drum patterns take the place of hi-hats. Real, huge dhols join in the hook and the final drop.
-
-VOICES
-- GRANDSON: a man of about 20, low, close to the microphone, relaxed and confident, a little behind the beat, slurred like the street, never over-pronounced. He raps.
-- GRANDFATHER: about 70, very deep, gravelly, calm, slow, like the boss in a crime film. He only speaks, never raps, never hurries.
-- A crew of men doubles the last word of each hook line, rough and short.
-
-MADE FOR FILM CUTS
-Every section begins with one enormous hit on its first beat. The last beat before each drop is completely silent. Sections are cut hard, they never fade into each other.
-
-OUTLINE, 1.6 seconds per bar
-[0:00] Cold open, 5 bars. Two voices, only a very low, quiet drone. Then silence.
-[0:08] Drop, 2 bars, no voice. The riff, full force.
-[0:11] Verse, 8 bars. Bass, drums, tasha. Two bars per line. Tension grows with every line.
-[0:24] Dead stop, 2 bars. No music. Only the grandfather.
-[0:27] Hook, 8 bars. Everything, with dhols. Two bars per line.
-[0:40] Breakdown, 5 bars. Only a deep pulse like a heartbeat. Two voices. Then silence.
-[0:48] Final drop, 8 bars. The biggest moment. 4 bars of riff, dhols and guitars without any voice, then two lines. Cut off dead.
-[1:01] Outro, 4 bars. No music. Two voices, a long pause, one last deep hit. No fade out.
-
-AVOID
-Call and response, nursery-rhyme rhythm, cheerful melody, comedy voices, anything like an advert, a jingle or a school song. Autotune, festival EDM, sitar, tabla, flute, sirens, engine or traffic noise.
-
-LYRICS
-
-[Cold open - grandson, whispering]
-आजोबा... पुणे अंडरग्राउंड म्हणजे मेट्रो ना?
-[long pause - grandfather]
-गाडीत बस.
-[pause - grandfather]
-आजीला सांगू नको.
-
-[Drop - no voice]
-
-[Verse - grandson, rap, two bars per line]
-रात्रीचा दीड, आजी झोपेत, गेटचाही आवाज नाही
-कव्हर निघालं, आत जांभळी दख्खन, मला कसलाच अंदाज नाही
-दिवसा वीसनेच चालवतात, आता आरशात कोणीच नाही
-मी इंजिनिअर आहे, तरी इथे काहीच क्लिअर नाही
-
-[Dead stop - grandfather, amused, no music]
-घाबरलास? ...अजून दुसराच गिअर.
-
-[Hook - grandson, rap, two bars per line]
-घरी आजोबा, रोडवर बाप!
-काचेवर पाऊस, इंजिनला ताप!
-ओल्या डांबरावर टायरची छाप
-आणि सिग्नल होतो हिरवा... आपोआप!
-
-[Breakdown - grandson, spoken, stunned]
-थांबा... हे तर आपल्या सोसायटीचे काका!
-[grandfather, dry]
-मग? दुपारी उगाच झोपतो का आम्ही?
-
-[Final drop - 4 bars, no voice]
-
-[Final drop, last 4 bars - grandson, rap]
-घरी आजोबा, रोडवर बाप!
-ज्याला कळलं, त्याला कळलं... बाकी पुणे चुपचाप.
-
-[Outro - no music, grandson, quietly]
-आजोबा... पुणे अंडरग्राउंडमध्ये मी कधी?
-[very long pause - grandfather]
-लवकरच.
-[one deep hit, end]
-```
-
-### When a take is nearly right
-
-One change at a time.
-
-- Still too nice: "Same song, same words. Darker and rougher. The rapper is relaxed and menacing, not cheerful, and does not pronounce every syllable. More distortion on the bass, no happy melody."
-- Too western: "Same song. The tutari riff leads, and real tasha drums replace the hi-hats."
-- Stops too short: "Same song. At 0:24 and at 1:01 there is no music at all, only the voice."
-- The grandfather raps or sounds funny: "The grandfather only speaks. Very deep, slow and serious, like the boss in a crime film."
-
-If only the grandfather is wrong: his five lines stand where there is no music or hardly any, so a real one can be recorded with a phone and laid over the take.
-
-Listen for: "रोडवर बाप" on the beat and hard; दुसराच clear; a real silence before 0:08, 0:27 and 0:48; ळ in जांभळी and कळलं.
-
-### In English
-
-> Grandpa... Pune Underground, that is the metro, right? ... Get in the car. ... Don't tell grandma.
->
-> Half past one at night, grandma asleep, not even the gate makes a sound. Off comes the cover, a purple Dakkhan, I had no idea at all. By day he drives at twenty, now there is nobody left in the mirror. I am an engineer, and still nothing here is clear.
->
-> Scared? ... This is only second gear.
->
-> Grandpa at home, the boss on the road! Rain on the glass, a fever in the engine! The print of the tyres on wet asphalt, and the signal turns green... by itself!
->
-> Wait... those are the uncles from our housing society! ... So? You think we sleep in the afternoon for nothing?
->
-> Grandpa at home, the boss on the road! Those who know, know... and the rest of Pune keeps quiet.
->
-> Grandpa... Pune Underground, when is it my turn? ... Soon.
-
-Pune's metro does run underground between Shivajinagar and Swargate, so the first question is an honest one.
-
-### What the picture could show
-
-Wishes, not yet tried in the game. Faces stay out of the picture: hands, a Gandhi topi from behind, a silhouette. That is more of a secret, and the figures are not made for close-ups.
-
-| Time | Heard | Picture | The cut into it |
-| --- | --- | --- | --- |
-| 0:00 | "मेट्रो ना?" | The notice of the first teaser, "no noise from one to four", in the dark. Below it something under a cover | From black |
-| 0:07 | Silence | A key, the cluster lights up | |
-| 0:08 | Drop | Lamps on: the purple Dakkhan, low, straight at the camera | White flash of the lamps |
-| 0:11 | Verse | One shot for each bar: lane, gate, chowk, an empty mirror | Whip pan with the car, every 1.6 s, twice as fast in the last two bars |
-| 0:24 | "अजून दुसराच गिअर." | Cockpit, nothing moves but the hand on the lever | Everything freezes; the gear change is the cut |
-| 0:27 | Hook | Drift on Karve Road, rain on the glass, tyre marks, a signal that turns green | On the last word of each line |
-| 0:40 | Heartbeat | Rolling slowly down to Riverside Road, under Lakdi Pul. Pairs of headlamps come on, one after the other | One pair on each beat of the pulse |
-| 0:48 | Final drop | The meet: Mavals and Dakkhans in all seven paints, then all of them out into the city. From straight above: circles in the wet road | A car and a colour on each beat, 0.4 s |
-| 1:01 | "मी कधी?" | The engine is off, rain, two people in the car from behind | Black |
-| 1:05 | "लवकरच." | Title. The notice again | One hit |
-
-**What is missing in the game for this:** several cars of ours standing in one place, a car under a cover, and people around them. Everything else can be filmed with what `tools/teaser/` does today.
+What stays: for people of 18 to 24 first and 25 to 34 second, street, sarcastic, "thrilling and anticipative". The Dakkhan in Paithani purple. A tempo made for cuts: at 150 beats a minute a beat is exactly 12 pictures at 30 a second. A dead stop before each drop. "लवकरच" at the end.
 
 ## What was found (23 December 2026)
 
