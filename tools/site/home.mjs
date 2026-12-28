@@ -70,12 +70,12 @@ ${two(['रात्री पुणे आपलं असतं.', 'At night, 
 function teaser() {
   const img =
       '<img src="/site/teaser.webp" srcset="/site/teaser-small.webp 960w,/site/teaser.webp 1920w" sizes="(min-width:1200px) 1120px,100vw" width="1920" height="1080" loading="lazy" alt="The Maval 4x4 in front of Bal Gandharva Ranga Mandir"><i class="tri"></i>',
-    { views, likes, comments, when } = TEASER;
+    { views, likes, comments } = TEASER;
   return `<section id="teaser" class="teaser">
 <div class="wide">
 ${LINKS.teaser ? `<a class="screen" href="${esc(LINKS.teaser)}" target="_blank" rel="noopener" aria-label="Watch the teaser">${img}</a>` : `<button class="screen" id="screen" aria-label="Play the teaser, with sound, 48 seconds">${img}</button>`}
 <div class="beside"><h2><span lang="mr">टीझर</span> <span class="en">The teaser</span></h2>
-<div class="figures">${figure(views, `वेळा पाहिला, ${when[0]}`, `views ${when[1]}`)}${likes ? figure(likes, 'लाइक', 'likes') : ''}${comments ? figure(comments, 'कमेंट', 'comments') : ''}</div>
+<div class="figures">${figure(views, 'वेळा पाहिला', 'views')}${likes ? figure(likes, 'लाइक्स', 'likes') : ''}${comments ? figure(comments, 'कमेंट', 'comments') : ''}</div>
 <p class="en note">Everything in it is filmed in the game. 48 seconds, best with sound.</p>${LINKS.teaser ? watch(LINKS.teaser) : ''}</div>
 </div></section>`;
 }

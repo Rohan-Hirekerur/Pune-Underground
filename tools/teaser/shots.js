@@ -533,7 +533,8 @@ export const SHOTS = {
     car: 'maval',
     traffic: 0.4,
     cam: (t, k, R) =>
-      R.cam([mix(192, 176, ease(k)), mix(1.2, 2.6, k), mix(169, 160, ease(k))], [100, mix(7, 9, k), 126.5], 58),
+      // right of the lamps, which stand along the middle since the bridge was made anew (#91)
+      R.cam([mix(192.5, 176.5, ease(k)), mix(1.6, 3.1, k), mix(167.9, 158.9, ease(k))], [100, mix(7, 9, k), 126], 58),
   },
   face: {
     secs: beats(4),
