@@ -1839,6 +1839,11 @@ kbd path {
 .city > canvas:active {
   cursor: grabbing;
 }
+/* where the car is: over the pins and signs, and no finger's business */
+.city > canvas.arrow {
+  z-index: 2;
+  pointer-events: none;
+}
 .city .top {
   pointer-events: none;
   background: linear-gradient(180deg, rgba(7, 10, 16, 0.85), rgba(7, 10, 16, 0));
@@ -1871,6 +1876,11 @@ kbd path {
   background: none;
   pointer-events: auto;
   white-space: nowrap;
+  /* a drag or a pinch that begins here is the map's (atlas.js) */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 .pins i {
   flex: none;
@@ -1895,20 +1905,6 @@ kbd path {
 }
 .pins .mute span {
   display: none;
-}
-.pins .me {
-  position: absolute;
-  left: 0;
-  top: 0;
-  z-index: 2;
-  width: 30px;
-  height: 30px;
-  margin: -15px 0 0 -15px;
-  fill: var(--lime);
-  stroke: #05070b;
-  stroke-width: 2.5;
-  stroke-linejoin: round;
-  paint-order: stroke;
 }
 .pins.wide [data-p]:not(.on, .near) {
   pointer-events: none;
@@ -1985,6 +1981,23 @@ kbd path {
 @media (hover: hover) {
   .pins .part:hover {
     background: rgba(35, 43, 56, 0.95);
+  }
+}
+/* a phone held sideways: the signs would hide half the city, so only its names, and smaller */
+@media (max-height: 560px) {
+  .pins .part {
+    min-height: 34px;
+    padding: 1px 7px;
+    border-bottom-width: 2px;
+  }
+  .part b {
+    font-size: 13px;
+  }
+  .part small {
+    font-size: 11px;
+  }
+  .part em {
+    display: none;
   }
 }
 .city nav {

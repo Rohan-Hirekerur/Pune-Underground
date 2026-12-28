@@ -9,6 +9,7 @@ import { garage as store } from '../keep.js';
 import { nearest } from './pad.js';
 import { Room, sides, spread } from './labels.js';
 const ARROW = 'M10 0L-7.500 6.800L-3.500 0L-7.500 -6.800Z',
+  LIME = '#8dff4f', // --lime in style.css
   WAY = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const called = (n) => (n ? { mr: marathi(n), en: n[1] } : { mr: 'गल्ली', en: 'A lane without a name' });
 const works = (a) => (a.ready ? '' : '<i class="works-mark" title="Still being built"></i>');
@@ -20,18 +21,19 @@ export class Atlas {
     this.spots = areas.flatMap((a) => a.places.map((p) => ({ ...p, id: `${a.id}/${p.id}`, own: p.id, area: a })));
     this.el =
       $(`<section class="screen city" aria-label="City map" hidden><canvas aria-hidden="true"></canvas><canvas aria-hidden="true"></canvas><canvas aria-hidden="true"></canvas>
-      <div class="pins" aria-hidden="true">${this.spots.map((p) => `<button tabindex="-1" data-p="${p.id}"><i></i><span lang="mr">${p.mr}</span></button>`).join('')}<div class="mine" hidden><i></i></div>${areas.length > 1 ? areas.map((a) => `<button tabindex="-1" class="part ${a.ready ? '' : 'draft'}" data-area="${a.id}"><b lang="mr">${a.mr ?? a.title}</b><small>${a.mr ? a.title : ''}${a.ready ? '' : '<em>Still being built</em>'}</small></button>`).join('') : ''}<svg class="me" viewBox="-12 -12 24 24"><path d="${ARROW}"/></svg></div>
+      <div class="pins" aria-hidden="true">${this.spots.map((p) => `<button tabindex="-1" data-p="${p.id}"><i></i><span lang="mr">${p.mr}</span></button>`).join('')}<div class="mine" hidden><i></i></div>${areas.length > 1 ? areas.map((a) => `<button tabindex="-1" class="part ${a.ready ? '' : 'draft'}" data-area="${a.id}"><b lang="mr">${a.mr ?? a.title}</b><small>${a.mr ? a.title : ''}${a.ready ? '' : '<em>Still being built</em>'}</small></button>`).join('') : ''}</div><canvas class="arrow" aria-hidden="true"></canvas>
       <header class="top"><button class="back" data-back><i></i>Back</button><div class="tabs" role="group" aria-label="Parts of the city">${areas.map((a) => `<button data-area="${a.id}" aria-pressed="false"><span lang="mr">${a.mr ?? a.title}</span><b>${a.mr ? a.title : ''}${works(a)}</b></button>`).join('')}</div></header>
       <nav><button data-z="1.5" aria-label="Zoom in">+</button><button data-z="0.667" aria-label="Zoom out">−</button><button data-z="me" aria-label="Show my car"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2l8 19-8-5-8 5z" fill="currentColor"/></svg></button>${areas.length > 1 ? '<button data-z="all" aria-label="Show the whole city"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.400"/></svg></button>' : ''}</nav>
       <div class="card"><button data-step="-1" aria-label="Previous place">‹</button><div class="spot" role="status"><div></div><p></p></div><button data-step="1" aria-label="Next place">›</button><button class="there first" disabled></button></div></section>`);
     const f = this.el,
       q = (s) => f.querySelector(s),
-      [cv, sky, ink] = f.querySelectorAll('canvas'),
+      [cv, sky, ink, arrow] = f.querySelectorAll('canvas'),
       V = (this.V = {
         g: cv.getContext('2d'),
         sky: sky.getContext('2d'),
         ink: ink.getContext('2d'),
-        layers: [cv, sky, ink],
+        arrow: arrow.getContext('2d'),
+        layers: [cv, sky, ink, arrow],
         s: 0.5,
         x: 0,
         z: 0,
@@ -45,7 +47,6 @@ export class Atlas {
           const a = areas.find((k) => k.id === b.dataset.area);
           return { b, a, at: bounds(a.play) };
         }),
-        me: q('.me'),
         tabs: [...f.querySelectorAll('.tabs button')],
         head: q('.top'),
         card: q('.card'),
@@ -57,6 +58,7 @@ export class Atlas {
     f.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
+      if (V.box.contains(b) && e.timeStamp - V.dragged < 500) return; // the end of a drag, not a tap on a pin
       const { p, area, z, step } = b.dataset;
       if (b === V.there) this.press();
       else if (p) this.pick(this.spots.find((k) => k.id === p));
@@ -66,24 +68,41 @@ export class Atlas {
       else if (z === 'all') this.glide(...this.middle, 0);
       else if (z) this.glide(V.x, V.z, V.s * z);
     });
-    // one finger or the mouse moves the map, two fingers or the wheel zoom about the point between them, and a tap picks a street
+    // one finger or the mouse moves the map, two fingers or the wheel zoom about the point between them, and a tap picks a street.
+    // Pins and signs lie over the map and only take taps: what moves or has a second finger belongs to the map, wherever it began
     const mid = () => {
-      const [a, b] = [...V.fingers.values()];
-      return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) } : { ...a, d: 0 };
-    };
-    ink.addEventListener('pointerdown', (e) => {
-      ink.setPointerCapture(e.pointerId);
+        const [a, b] = [...V.fingers.values()];
+        return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) } : { ...a, d: 0 };
+      },
+      onMap = (e) => e.target === ink || V.box.contains(e.target),
+      // no longer a tap: the fingers are the map's now, so no pin or sign under them hears of them
+      take = () => {
+        V.tap = null;
+        V.drag = true;
+        for (const id of V.fingers.keys()) ink.setPointerCapture(id);
+      };
+    f.addEventListener('pointerdown', (e) => {
+      if (!onMap(e)) return;
+      if (!V.fingers.size) {
+        V.drag = false;
+        V.dragged = -Infinity;
+      }
       V.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      V.tap = V.fingers.size === 1 ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
+      if (V.fingers.size > 1) take();
+      else {
+        V.tap = { x: e.clientX, y: e.clientY, t: e.timeStamp, pin: e.target !== ink };
+        if (!V.tap.pin) ink.setPointerCapture(e.pointerId); // a pin keeps its finger, or it would get no click
+      }
       V.from = mid();
       cancelAnimationFrame(V.anim);
     });
-    ink.addEventListener('pointermove', (e) => {
+    f.addEventListener('pointermove', (e) => {
       const p = V.fingers.get(e.pointerId);
       if (!p) return;
       if (V.tap) {
-        if (Math.hypot(e.clientX - V.tap.x, e.clientY - V.tap.y) < 9) return;
-        V.tap = null;
+        // a finger trembles more on a button than the tap on a street allows
+        if (Math.hypot(e.clientX - V.tap.x, e.clientY - V.tap.y) < (V.tap.pin ? 12 : 9)) return;
+        take();
         V.from = { ...mid() };
       }
       p.x = e.clientX;
@@ -97,15 +116,17 @@ export class Atlas {
       this.later();
     });
     for (const n of ['pointerup', 'pointercancel'])
-      ink.addEventListener(n, (e) => {
-        V.fingers.delete(e.pointerId);
+      f.addEventListener(n, (e) => {
+        if (!V.fingers.delete(e.pointerId)) return;
         if (V.fingers.size) V.from = mid();
-        else if (V.tap && n === 'pointerup' && e.timeStamp - V.tap.t < 600)
+        else if (V.drag) V.dragged = e.timeStamp;
+        else if (V.tap && !V.tap.pin && n === 'pointerup' && e.timeStamp - V.tap.t < 600)
           this.touch(V.x + (V.tap.x - V.cx) / V.s, V.z + (V.tap.y - V.cy) / V.s);
       });
-    ink.addEventListener(
+    f.addEventListener(
       'wheel',
       (e) => {
+        if (!onMap(e)) return;
         e.preventDefault();
         cancelAnimationFrame(V.anim);
         this.zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)));
@@ -113,12 +134,13 @@ export class Atlas {
       },
       { passive: false },
     );
-    addEventListener('resize', () => {
+    // the screen's own box, not the window's: the two can differ, after turning a phone or with the page zoomed, and then the canvases would be stretched under the pins
+    new ResizeObserver(() => {
       if (!f.hidden) {
         this.size();
-        this.later();
+        this.draw();
       }
-    });
+    }).observe(f);
   }
   // The car has come to another part of the city
   settle(here) {
@@ -356,8 +378,8 @@ export class Atlas {
   // --- moving about. V.w and V.h: the open part of the screen, between the tabs and the card; V.cx, V.cy: its middle; V.x, V.z: what is there; V.s: pixels a metre
   size() {
     const V = this.V,
-      W = innerWidth,
-      H = innerHeight,
+      W = this.el.clientWidth,
+      H = this.el.clientHeight,
       d = Math.min(2, devicePixelRatio || 1),
       A = this.streets.area,
       top = V.head.getBoundingClientRect().bottom,
@@ -515,7 +537,7 @@ export class Atlas {
       g.restore();
     }
     if (!wide) for (const m of C.marks) C.badge(g, m.k, X(m.x), Y(m.z), 10);
-    move(V.me, X(this.at.x), Y(this.at.z), ` rotate(${this.at.h.toFixed(3)}rad)`);
+    this.arrow();
     if (!V.mine.hidden) move(V.mine, X(V.pick.x), Y(V.pick.z));
     V.box.classList.toggle('wide', wide);
     V.pins.forEach((b, i) => {
@@ -531,6 +553,24 @@ export class Atlas {
       b.hidden = !signs[i];
       if (signs[i]) move(b, signs[i].x, signs[i].y, ' translate(-50%,-50%)');
     });
+  }
+  // Where the car is, over the pins. Drawn in the same step as the streets and with their transform, so that the two cannot come apart (#87)
+  arrow() {
+    const V = this.V,
+      { d, s, arrow: g } = V,
+      path = new Path2D(ARROW);
+    g.setTransform(d, 0, 0, d, 0, 0);
+    g.clearRect(0, 0, V.W, V.H);
+    g.setTransform(d * s, 0, 0, d * s, d * (V.cx - V.x * s), d * (V.cy - V.z * s));
+    g.translate(this.at.x, this.at.z);
+    g.rotate(this.at.h);
+    g.scale(1.25 / s, 1.25 / s); // 30 pixels at any zoom
+    g.lineJoin = 'round';
+    g.lineWidth = 2.5;
+    g.strokeStyle = '#05070b';
+    g.stroke(path);
+    g.fillStyle = LIME;
+    g.fill(path);
   }
   // Seen from far away, the places of the part that is looked at keep their names, as long as that part does not wear its sign
   near(i) {

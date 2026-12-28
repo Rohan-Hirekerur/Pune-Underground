@@ -84,7 +84,9 @@ test('a sign that finds its place taken stands beside it, and nowhere when all i
     one = { x: 500, y: 60, w: 100, h: 40 },
     [a, b] = spread([one, one], [], frame);
   assert.deepEqual(a, { x: 350, y: 60 }, 'at the edge, when it wants to be beyond');
-  assert.deepEqual(b, { x: 350, y: 106 }, 'below the first one');
+  assert.deepEqual(b, { x: 244, y: 60 }, 'beside the first one');
+  const wide = { ...one, w: 160 };
+  assert.deepEqual(spread([wide, wide], [], frame)[1], { x: 320, y: 106 }, 'below it, when beside would be too far');
   assert.deepEqual(spread([one], [{ x: 200, y: 100, w: 400, h: 200 }], frame), [null]);
   const half = { x: 300, y: 100, w: 200, h: 200 };
   assert.deepEqual(spread([one], [half], frame), [null], 'free only far from its own place');
