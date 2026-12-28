@@ -647,3 +647,8 @@ Finished work, oldest first, with the measurements behind it. What is still to d
   - **A test looks for the usual slips,** because new tools are copied from old ones.
   - **Not tried:** Linux and Windows themselves. Films, signs, models, trees and the phone tools were changed but not run.
   - **Not done:** `npm run build:soon` sets a variable in a way that works on a Mac and on Linux, but not in a plain Windows window.
+- **The website is on its domain** (28 Dec 2026, #113, #17). The user: "deploy the website we developed to actual domain, but keep the playable game as coming soon". <https://puneunderground.com>, and the same with `www`. 137 files, 78 MB, none of them from the game but the two cars of the garage and the list of areas.
+  - **"Coming soon" was only half true** in the build for it: the page about the game still said that it can be played, search engines were told of a free offer, `llms.txt` had a link to play, and the footer led to the code on GitHub, where the whole game can be downloaded. All of that depends on the same switch now, and a test looks for it.
+  - **The first teaser stays on the page,** although it had been decided the other way that morning: the numbers beside it are from Instagram, and would not fit to a video on YouTube.
+  - **The test site has settings of its own** in `wrangler.jsonc`. With the domain in the common part, a test upload could have taken it.
+  - **A name that was asked for too early is remembered as missing.** The laptop had looked for the domain before it existed and could not open it for a while, although it was there for everybody else.
