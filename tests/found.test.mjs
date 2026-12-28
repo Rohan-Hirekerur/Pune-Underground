@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { APART, address, files, head, page, places, start, structured } from '../tools/site.mjs';
+import { LINKS, VIDEOS } from '../src/site/links.js';
 import { home, soon } from '../tools/site/home.mjs';
 const SITE = 'https://example.invalid', // a name that can never exist
   read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url));
@@ -85,7 +86,7 @@ test('website and game have the place for the head, and no second title', () => 
 });
 test('the front page shows only pictures and films that are there, and leads nowhere that is empty', () => {
   for (const html of [home(false), home(true), soon(), files('')['404.html']]) {
-    for (const [, u] of html.matchAll(/(?:src|srcset|poster|data-wide|data-song)="([^"]+)"/g))
+    for (const [, u] of html.matchAll(/(?:src|srcset|poster|data-wide)="([^"]+)"/g))
       for (const one of u.split(','))
         assert.ok(fs.existsSync(new URL(`../public${one.trim().split(' ')[0]}`, import.meta.url)), one);
     assert.doesNotMatch(html, /href=""|href="undefined|>undefined</);
@@ -98,6 +99,41 @@ test('every famous place is a riddle on the front page', () => {
     sights = JSON.parse(read('public/areas/index.json')).flatMap((a) => a.sights);
   assert.equal(html.match(/class="pin"/g).length, sights.length);
   for (const s of sights) assert.ok(html.includes(`data-id="${s.id}"`), s.id);
+});
+test('the famous places on film are there, for wide and upright screens, and small enough for the host', () => {
+  const ids = [...home(false).matchAll(/class="reel[^"]*" data-id="([\w-]+)"/g)].map((m) => m[1]);
+  assert.ok(ids.length >= 3);
+  for (const id of ids)
+    for (const f of [`${id}.mp4`, `${id}-tall.mp4`]) {
+      const { size } = fs.statSync(new URL(`../public/site/sights/${f}`, import.meta.url));
+      assert.ok(size > 2e5 && size < 6e6, `${f}: ${size} bytes`); // on a phone, all of them are fetched on the way through the page
+    }
+});
+test('once they are on YouTube, the teaser and the songs lead there', () => {
+  assert.doesNotMatch(home(false), /youtube\.com\/watch/);
+  const was = { ...LINKS },
+    songs = { ...VIDEOS };
+  try {
+    LINKS.teaser = 'https://youtu.be/abc';
+    LINKS.youtube = 'https://www.youtube.com/@somebody';
+    for (const k in VIDEOS) VIDEOS[k] = `id-${k}`;
+    const html = home(false);
+    assert.equal(html.match(/href="https:\/\/youtu\.be\/abc"/g).length, 3); // first screen, picture, button
+    assert.doesNotMatch(html, /id="screen"|href="#teaser"/);
+    for (const k in VIDEOS) assert.ok(html.includes(`href="https://www.youtube.com/watch?v=id-${k}"`) && html.includes(`data-song="${k}"`), k); // prettier-ignore
+    assert.doesNotMatch(html, /soon, on YouTube/);
+  } finally {
+    Object.assign(LINKS, was);
+    Object.assign(VIDEOS, songs);
+  }
+});
+test('the logo stands in both pages, and the icons have the sizes that the manifest says', () => {
+  assert.equal(read('play.html').toString().split('<!--logo-->').length, 2);
+  assert.ok(home(false).match(/class="wordmark"/g).length >= 2);
+  for (const { src, sizes } of JSON.parse(read('public/manifest.webmanifest')).icons) {
+    const b = read(`public${src}`);
+    assert.equal(`${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`, sizes, src);
+  }
 });
 test('until the game is public, nothing on the website leads into it', () => {
   assert.match(home(false), /href="\/play"/);

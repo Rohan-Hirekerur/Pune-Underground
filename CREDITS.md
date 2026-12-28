@@ -142,7 +142,7 @@ These were rendered to pictures (`public/tex/rooms.webp`). The models are not sh
 
 ## Fonts
 
-Under the SIL Open Font License 1.1. In the game they are only drawn into pictures and shapes. The website ships two of them as files, Khand Bold and Mukta (`public/site/fonts/`, only the letters for Marathi and English), with their licence in `public/licences.txt`.
+Under the SIL Open Font License 1.1. In the game they are only drawn into pictures and shapes. The website ships two of them as files, Khand Bold and Mukta (`public/site/fonts/`, only the letters for Marathi and English), with their licence in `public/licences.txt`. The logo (`src/logo.js`) is drawn as shapes after Avenir Next Condensed.
 
 | Font | Designers |
 | --- | --- |

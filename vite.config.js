@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { logo } from './src/logo.js';
 import { roll } from './src/roll.js';
 import { watch } from './src/start.js';
 import { found } from './tools/site.mjs';
@@ -27,6 +28,7 @@ const start = {
     handler: (html) =>
       html
         .replace('<!--start-->', () => `<script>(${watch})(window)</script>`)
+        .replace('<!--logo-->', () => logo())
         .replace(
           '<!--reel-->',
           () =>

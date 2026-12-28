@@ -7,7 +7,7 @@ import { found, SOON } from './tools/site.mjs';
 import { soon } from './tools/site/home.mjs';
 const OUT = path.join(import.meta.dirname, 'dist'),
   // of public/, what the page itself uses
-  NEEDS = ['_headers', 'licences.txt', 'share.jpg', 'icons', 'site', 'intro', 'music', 'car/maval.glb', 'car/retro.glb', 'areas/index.json']; // prettier-ignore
+  NEEDS = ['_headers', 'licences.txt', 'share.jpg', 'icons', 'site', 'intro', 'car/maval.glb', 'car/retro.glb', 'areas/index.json']; // prettier-ignore
 const alone = {
   name: 'alone',
   writeBundle() {

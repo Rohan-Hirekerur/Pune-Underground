@@ -1,5 +1,6 @@
 // The screens and the way between them. Three starting points: the main menu, the car, and pause. The city map, the garage and the settings open on top of any of them,
 // and Back always goes one step up: with the button, Escape, circle, or the phone's own Back.
+import { logo } from '../logo.js';
 import { $, both } from './dom.js';
 import { nearest, B, curve } from './pad.js';
 import { hints, reminder, named } from './keys.js';
@@ -92,7 +93,7 @@ export class Menus {
     });
     const home = plain(
       $(
-        `<section class="screen home" aria-label="Main menu" hidden><header class="logo"><h1>PUNE<span>UNDERGROUND</span></h1></header><div class="corner"><p class="news" role="status" hidden><span></span><button data-raw hidden></button></p><button class="exit" data-go="leave" aria-label="Leave the game" title="Leave the game">${icon('leave')}</button></div><nav class="tiles" aria-label="Main menu">${tile('drive', 'चला', 'Drive')}${tile('map', 'नकाशा', 'City map')}${tile('garage', 'गॅरेज', 'Garage')}${tile('settings', 'सेटिंग्ज', 'Settings')}</nav></section>`,
+        `<section class="screen home" aria-label="Main menu" hidden><header class="logo"><h1>${logo()}</h1></header><div class="corner"><p class="news" role="status" hidden><span></span><button data-raw hidden></button></p><button class="exit" data-go="leave" aria-label="Leave the game" title="Leave the game">${icon('leave')}</button></div><nav class="tiles" aria-label="Main menu">${tile('drive', 'चला', 'Drive')}${tile('map', 'नकाशा', 'City map')}${tile('garage', 'गॅरेज', 'Garage')}${tile('settings', 'सेटिंग्ज', 'Settings')}</nav></section>`,
       ),
       { hints: ['choose'] },
     );

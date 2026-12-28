@@ -54,7 +54,7 @@ Set up once, in the Cloudflare dashboard, with a free account:
 
 **The website without the game:** `npm run build:soon` builds the same website, but `/play` says "coming soon" and the game itself is not in the folder at all. On a host, set `PUNE_PLAY=soon`. It empties `dist/`, so run `npm run build` before anything else that needs the game.
 
-**Its pictures and films** are in `public/site/`, made by `node tools/site/pictures.mjs` (with `films` for the teaser, too) and `node tools/intro.mjs site` for the wide film at the top, both from what `tools/teaser/film.mjs` has filmed.
+**Its pictures and films** are in `public/site/`, made by `node tools/site/pictures.mjs` (with `films` for the teaser, too, with `sights` for the famous places on film, which `tools/site/sights.mjs` chooses) and `node tools/intro.mjs site` for the wide film at the top, both from what `tools/teaser/film.mjs` has filmed.
 
 **The test site** is a second, separate one, `pune-underground-dev`, on a free address of Cloudflare that is in its dashboard under Workers & Pages. It is for trying a version on real devices before it goes to `live`, and the public website knows nothing of it. Anyone who has the address can play, search engines are told to stay away. After `npx wrangler login`:
 
@@ -188,7 +188,8 @@ The figures in the garage are measured with the driving model, so they are true 
 | `public/areas/` | The drafts as the game loads them, and `index.json`: every part of the city, finished or not, for the menu and the city map. Written by the script |
 | `src/areas.js`, `src/keep.js`, `src/game/clouds.js` | Which part of the city opens, choices that outlive a reload, and the clouds on the city map (`tools/build-clouds.mjs` paints them) |
 | `src/roll.js`, `src/game/reel.js`, `tools/intro.mjs` | The film on the first screen while the city loads: what starts it, its scenes and words, and the tool that cuts it out of the shots of the teaser into `public/intro/` (needs ffmpeg) |
-| `index.html`, `src/site/`, `tools/site/`, `tools/site.mjs`, `vite.site.js` | The website: `home.mjs` writes the front page, `map.js` draws the streets with the riddles, `garage.js` shows the cars, `boards.mjs` says which shop boards hang there, `links.js` holds addresses and numbers |
+| `index.html`, `src/site/`, `tools/site/`, `tools/site.mjs`, `vite.site.js` | The website: `home.mjs` writes the front page, `map.js` draws the streets with the riddles, `garage.js` shows the cars, `boards.mjs` says which shop boards hang there, `links.js` holds addresses and numbers, `count.js` lets figures roll into place, `sights.js` plays the films of famous places |
+| `src/logo.js`, `tools/icons.mjs` | The logo as shapes, for website, first screen, main menu and icons, and the tool that draws the icons and the picture for shared links from it |
 | `src/inside.js` | Notices when a link was opened inside Instagram or another app, and offers the real browser before the game is fetched |
 | `src/game/menus.js` | The screens, the way between them, and moving about with keys or a controller. Each screen has its own file: `title.js`, `atlas.js` (city map), `bay.js` (garage), `setup.js` (handling), `settings.js` |
 | `src/game/choices.js`, `src/screen.js` | What the player chose, kept on the device, and full screen |

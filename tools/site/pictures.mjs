@@ -1,13 +1,15 @@
 // Makes the pictures and films of the website, public/site/: stills and the teaser out of what tools/teaser/ has filmed (data/teaser/, not in git), and shop boards
 // cut out of the sheet that hangs in the game. Run it again when a shot, a board or the list below changes.
 //   node tools/site/pictures.mjs           pictures, some seconds (needs Chrome)
-//   node tools/site/pictures.mjs films     the films too, about a minute (needs ffmpeg)
+//   node tools/site/pictures.mjs films     the teaser too, about a minute (needs ffmpeg)
+//   node tools/site/pictures.mjs sights    only the films of the famous places and their pictures (sights.mjs, needs ffmpeg)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
 import { BOARDS } from './boards.mjs';
+import { SIGHTS } from './sights.mjs';
 const ROOT = path.join(import.meta.dirname, '../..'),
   OUT = path.join(ROOT, 'public/site'),
   // name -> [shot, picture of it, 'tall' for the upright version]
@@ -76,6 +78,33 @@ if (import.meta.main) {
     return b.length;
   };
   let bytes = 0;
+  // Famous places: 16:9 for a wide screen, and for a phone an upright piece of it, 9:14
+  if (process.argv[2] === 'sights') {
+    fs.mkdirSync(path.join(OUT, 'sights'), { recursive: true });
+    const w = (1080 * 9) / 14;
+    for (const [id, shot, middle, end = 210] of SIGHTS) {
+      const from = path.join('data/teaser/wide', shot),
+        x = Math.round(Math.max(0, Math.min(1920 - w, middle * 1920 - w / 2)) / 2) * 2,
+        first = path.join(from, '0001.jpg');
+      if (!fs.existsSync(path.join(ROOT, from, '0210.jpg')))
+        throw Error(`${shot} is not filmed yet: tools/site/sights.mjs says how`);
+      await draw(`sights/${id}`, first, 1600);
+      await draw(`sights/${id}-tall`, first, 694, { cut: [x / 1920, 0, w / 1920, 1] });
+      for (const [name, crop, rate, n] of [
+        [id, 'null', '3400k', 210],
+        [`${id}-tall`, `crop=694:1080:${x}:0`, '1700k', end],
+      ])
+        // prettier-ignore
+        await new Promise((yes, no) =>
+          spawn('ffmpeg', ['-y', '-v', 'error', '-framerate', '30', '-i', path.join(ROOT, from, '%04d.jpg'), '-frames:v', String(n), '-vf', `${crop},format=yuv420p`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-maxrate', rate, '-bufsize', '5M', '-threads', '4', '-movflags', '+faststart', path.join(OUT, 'sights', `${name}.mp4`)], { stdio: 'inherit' }) // prettier-ignore
+            .on('close', (code) => (code ? no(Error(`ffmpeg stopped with ${code}`)) : yes())),
+        );
+    }
+    for (const f of fs.readdirSync(path.join(OUT, 'sights'))) console.log(f, `${(fs.statSync(path.join(OUT, 'sights', f)).size / 1e6).toFixed(2)} MB`); // prettier-ignore
+    await browser.close();
+    server.close();
+    process.exit();
+  }
   for (const [name, s] of Object.entries(STILLS)) {
     const tall = s[2] === 'tall';
     bytes += await draw(name, still(s), tall ? 1080 : 1920);

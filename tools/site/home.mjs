@@ -5,10 +5,11 @@ import path from 'node:path';
 import { CARS, COLOURS } from '../../src/vehicle/cars.js';
 import { TRACKS } from '../../src/game/music.js';
 import { SCENES } from '../../src/game/reel.js';
+import { logo } from '../../src/logo.js';
 import { LINKS, TEASER, VIDEOS } from '../../src/site/links.js';
 import { VIEW } from '../../src/site/view.js';
 import { BOARDS } from './boards.mjs';
-import { WORDMARK } from './wordmark.mjs';
+import { SIGHTS } from './sights.mjs';
 const ROOT = path.join(import.meta.dirname, '../..'),
   esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
   nagari = (n) => Number(n).toLocaleString('mr-IN-u-nu-deva'),
@@ -16,8 +17,17 @@ const ROOT = path.join(import.meta.dirname, '../..'),
   // Marathi first, English second
   two = ([mr, en], tag = 'p', cls = '') =>
     `<${tag}${cls && ` class="${cls}"`}><span lang="mr">${esc(mr)}</span> <span class="en">${esc(en)}</span></${tag}>`;
-export const wordmark = (id = '') =>
-  `<svg class="wordmark"${id && ` id="${id}"`} viewBox="0 0 964 380" role="img" aria-label="Pune Underground"><path d="${WORDMARK[0]}" fill="#fff"/><path d="${WORDMARK[1]}" fill="#8dff4f"/></svg>`;
+// A figure that rolls into place (src/site/count.js), with what it counts
+const figure = (n, mr, en) =>
+  `<p class="figure"><b data-count="${n}">${plain(n)}</b><span lang="mr">${esc(mr)}</span><span class="en">${esc(en)}</span></p>`;
+// A link to a page somewhere else, by its name in both languages
+const WHERE = [[/youtu\.?be/, 'यूट्यूब', 'YouTube'], [/instagram/, 'इन्स्टाग्राम', 'Instagram']]; // prettier-ignore
+const watch = (href, cls = 'see') => {
+  const [, mr, en] = WHERE.find(([re]) => re.test(href)) ?? [];
+  return `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener"><b lang="mr">${mr ? `${mr}वर बघा` : 'इथे बघा'}</b><span class="en">Watch on ${en ?? 'its page'}</span></a>`;
+};
+// How long all streets and lanes of the game are, in kilometres, rounded down to ten
+const length = (list) => Math.floor(list.flatMap((a) => a.roads).reduce((sum, [, ...p]) => { for (let i = 2; i < p.length; i += 2) sum += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); return sum; }, 0) / 1e4) * 10; // prettier-ignore
 const areas = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'public/areas/index.json'), 'utf8'));
 
 // What the game can do, as the notices that hang on Pune's gates. [style of the board, Marathi, English, what is behind it]
@@ -48,22 +58,27 @@ function hero(soon) {
 <picture><source media="(orientation:portrait)" srcset="/site/hero-tall.webp"><img src="/site/hero.webp" srcset="/site/hero-small.webp 960w,/site/hero.webp 1920w" sizes="100vw" width="1920" height="1080" alt="A white car slides past Karve Putala in Kothrud at night, mirrored in the wet road" fetchpriority="high"></picture>
 <video id="reel" muted loop playsinline disablepictureinpicture preload="none" tabindex="-1" aria-hidden="true" data-wide="/site/wide.mp4"></video>
 <div class="front">
-<h1>${wordmark()}</h1>
+<h1>${logo()}</h1>
 ${two(['रात्री पुणे आपलं असतं.', 'At night, Pune is ours.'], 'p', 'say')}
 <p class="what">A free driving game on the real streets of Pune, just after the rain. It runs in your browser. Nothing to install.</p>
-<div class="acts">${arrive(soon)}<a class="see" href="#teaser"><b lang="mr">टीझर बघा</b><span class="en">Watch the teaser</span></a></div>
+<div class="acts">${arrive(soon)}<a class="see" ${LINKS.teaser ? `href="${esc(LINKS.teaser)}" target="_blank" rel="noopener"` : 'href="#teaser"'}><b lang="mr">टीझर बघा</b><span class="en">Watch the teaser</span></a></div>
 <p class="fits" id="fits">For computers and Android, in Chrome or Edge.</p>
 </div>
 <p class="plate" id="plate" aria-hidden="true"><b lang="mr">${esc(mr)}</b><span>${esc(en)}</span></p>
 </section>`;
 }
-const teaser = () => `<section id="teaser" class="teaser">
+function teaser() {
+  const img =
+      '<img src="/site/teaser.webp" srcset="/site/teaser-small.webp 960w,/site/teaser.webp 1920w" sizes="(min-width:1200px) 1120px,100vw" width="1920" height="1080" loading="lazy" alt="The Maval 4x4 in front of Bal Gandharva Ranga Mandir"><i class="tri"></i>',
+    { views, likes, comments, when } = TEASER;
+  return `<section id="teaser" class="teaser">
 <div class="wide">
-<button class="screen" id="screen" aria-label="Play the teaser, with sound, 48 seconds"><img src="/site/teaser.webp" srcset="/site/teaser-small.webp 960w,/site/teaser.webp 1920w" sizes="(min-width:1200px) 1120px,100vw" width="1920" height="1080" loading="lazy" alt="The Maval 4x4 in front of Bal Gandharva Ranga Mandir"><i class="tri"></i></button>
+${LINKS.teaser ? `<a class="screen" href="${esc(LINKS.teaser)}" target="_blank" rel="noopener" aria-label="Watch the teaser">${img}</a>` : `<button class="screen" id="screen" aria-label="Play the teaser, with sound, 48 seconds">${img}</button>`}
 <div class="beside"><h2><span lang="mr">टीझर</span> <span class="en">The teaser</span></h2>
-<p class="count" id="views"><b>${plain(TEASER.views)}</b><span class="en">views ${esc(TEASER.when[1])}</span><span lang="mr">${esc(TEASER.when[0])} ${nagari(TEASER.views)} वेळा पाहिला</span></p>
-<p class="en note">Everything in it is filmed in the game. 48 seconds, best with sound.</p></div>
+<div class="figures">${figure(views, `वेळा पाहिला, ${when[0]}`, `views ${when[1]}`)}${likes ? figure(likes, 'लाइक', 'likes') : ''}${comments ? figure(comments, 'कमेंट', 'comments') : ''}</div>
+<p class="en note">Everything in it is filmed in the game. 48 seconds, best with sound.</p>${LINKS.teaser ? watch(LINKS.teaser) : ''}</div>
 </div></section>`;
+}
 
 function streets() {
   const all = areas().flatMap((a) => a.sights),
@@ -75,11 +90,26 @@ function streets() {
       .join('');
   return `<section id="streets" class="streets">
 <div class="lead"><h2><span lang="mr">खरे रस्ते.</span> <span class="en">Real streets.</span></h2>
-<p class="en">Deccan, JM Road, FC Road, Karve Road, Kothrud and the Peths, joined into one city. ${all.length} famous places are hidden in it. The map only gives riddles. How well do you know Pune?</p></div>
+<p class="en">Deccan, JM Road, FC Road, Karve Road, Kothrud and the Peths, joined into one city. The famous places are hidden in it, and the map only gives riddles. How well do you know Pune?</p>
+<div class="figures">${figure(all.length, 'प्रसिद्ध ठिकाणं', 'famous places')}${figure(length(areas()), 'कि.मी. रस्ते आणि गल्ल्या', 'km of streets and lanes')}</div></div>
 <div class="table"><div class="pan" id="pan"><div class="map" id="map" style="aspect-ratio:${VIEW.wide} / ${VIEW.high}"><canvas aria-hidden="true"></canvas>${pins}</div></div>
 <img class="nomap" src="/site/patya-map.webp" width="384" height="256" loading="lazy" alt="येथे पत्ता विचारू नये. आम्ही नकाशा नाही. Do not ask for directions here. We are not a map.">
 <div class="riddle" id="riddle" aria-live="polite"></div></div>
 <p class="source">Streets: © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a>, ODbL</p>
+</section>`;
+}
+// Some of the famous places, filmed in the game. Names and lines are those that the game shows beside its own film of them
+function sights() {
+  const all = areas().flatMap((a) => a.sights),
+    reel = ([id], i) => {
+      const s = all.find((q) => q.id === id);
+      return `<article class="reel${i ? '' : ' on'}" data-id="${id}"><button aria-expanded="${!i}" aria-label="${esc(s.en)}"><picture><source media="(max-width:800px)" srcset="/site/sights/${id}-tall.webp"><img src="/site/sights/${id}.webp" width="1920" height="1080" loading="lazy" alt="${esc(s.en)} at night, in the game"></picture><video muted playsinline disablepictureinpicture preload="none" tabindex="-1" aria-hidden="true"></video></button>
+<div class="tale"><h3><span lang="mr">${esc(s.mr)}</span> <span class="en">${esc(s.en)}</span></h3><div class="told"><p lang="mr">${esc(s.say[0])}</p><p class="en">${esc(s.say[1])}</p></div></div></article>`;
+    };
+  return `<section id="sights" class="sights">
+<div class="lead"><h2><span lang="mr">ओळखलंत का?</span> <span class="en">Do you know them?</span></h2>
+<p class="en">Drive up to a famous place, hold the button, and the game films it for you. Here are ${SIGHTS.length} of the ${all.length}. The others you find yourself.</p></div>
+<div class="reels" id="reels">${SIGHTS.map(reel).join('')}</div>
 </section>`;
 }
 function shops() {
@@ -104,20 +134,33 @@ const rules = () => `<section id="rules" class="rules">
 <div class="lead"><h2><span lang="mr">सूचना.</span> <span class="en">House rules.</span></h2></div>
 <ul>${RULES.map(([style, mr, en, more]) => `<li><div class="patya ${style}"><p lang="mr">${esc(mr)}</p><p class="en">${esc(en)}</p></div><p class="more en">${esc(more)}</p></li>`).join('')}</ul>
 </section>`;
-const songs =
-  () => `<section id="songs" class="songs"><img src="/site/cockpit.webp" srcset="/site/cockpit-small.webp 960w,/site/cockpit.webp 1920w" sizes="80vw" width="1920" height="1080" loading="lazy" alt="">
+// What stands on the screen beside the list: a picture from the game, until the lyric video of the song is on YouTube
+const COVERS = {
+  'one-to-four': 'asleep',
+  'dipper-maar': 'flash',
+  'awaaz-yetoy-ka': 'cockpit',
+  'parkingcha-powada': 'jam',
+  katta: 'donut',
+};
+function songs() {
+  const all = [...TRACKS.drive, TRACKS.menu].map((t) => {
+      const secs = Math.round(t.loop + (t.intro ?? 0)),
+        id = path.basename(t.file, '.mp3');
+      return { ...t, id, video: VIDEOS[id], cover: COVERS[id] ?? 'rain', time: `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` }; // prettier-ignore
+    }),
+    name = (t) => `<b lang="mr">${esc(t.mr)}</b><span class="en">${esc(t.en)}</span>`,
+    film = (t) => `https://www.youtube.com/watch?v=${encodeURIComponent(t.video)}`,
+    img = (t) => `<img src="/site/${t.cover}.webp" srcset="/site/${t.cover}-small.webp 960w,/site/${t.cover}.webp 1920w" sizes="(min-width:900px) 62vw,100vw" width="1920" height="1080" loading="lazy" alt="">`, // prettier-ignore
+    screen = (t, i) => `<article class="tv" id="tv-${esc(t.id)}"${i ? ' hidden' : ''}>
+${t.video ? `<a class="cover" href="${film(t)}" target="_blank" rel="noopener" data-video="${esc(t.video)}" aria-label="Play the lyric video of ${esc(t.en)}">${img(t)}<i class="tri"></i><p class="big" lang="mr">${esc(t.mr)}</p></a>` : `<div class="cover">${img(t)}<p class="big" lang="mr">${esc(t.mr)}</p><p class="none"><b lang="mr">व्हिडिओ लवकरच, यूट्यूबवर</b><span class="en">Lyric video soon, on YouTube</span></p></div>`}
+<div class="under"><p class="en">${esc(SAYS[t.id] ?? '')}</p>${t.video ? watch(film(t)) : ''}</div></article>`;
+  return `<section id="songs" class="songs">
 <div class="lead"><h2><span lang="mr">गाणी.</span> <span class="en">The songs.</span></h2>
-<p class="en">Written for the game, and played while you drive. Lyric videos with shots from the game are on their way to YouTube.</p></div>
-<ol>${[...TRACKS.drive, TRACKS.menu]
-    .map((t) => {
-      const id = path.basename(t.file, '.mp3'),
-        v = VIDEOS[id],
-        secs = Math.round(t.loop + (t.intro ?? 0));
-      return `<li data-song="${esc(t.file)}"><button class="tap" aria-label="Play ${esc(t.en)}"><i></i></button><p class="name"><b lang="mr">${esc(t.mr)}</b><span class="en">${esc(t.en)}</span></p><p class="about en">${esc(SAYS[id] ?? '')}</p><p class="time en">${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</p>${v ? `<button class="film" data-video="${esc(v)}"><b lang="mr">व्हिडिओ</b><span class="en">Lyric video</span></button>` : '<p class="film none"><b lang="mr">व्हिडिओ लवकरच</b><span class="en">Video soon</span></p>'}<span class="far" aria-hidden="true"></span></li>`;
-    })
-    .join('')}</ol>
-<div class="video" id="video" hidden></div>
+<p class="en">Written for the game, and played while you drive.</p></div>
+<div class="deck"><ol>${all.map((t, i) => `<li><button data-song="${esc(t.id)}" aria-pressed="${!i}" aria-controls="tv-${esc(t.id)}">${name(t)}<span class="time">${t.time}</span></button></li>`).join('')}${LINKS.youtube ? `<li class="more">${watch(LINKS.youtube).replace('Watch on YouTube', 'The channel on YouTube').replace('यूट्यूबवर बघा', 'सगळी गाणी यूट्यूबवर')}</li>` : ''}</ol>
+<div class="show" id="show">${all.map(screen).join('')}</div></div>
 </section>`;
+}
 function chai(soon) {
   const outside = (href, cls, mr, en) =>
       href ? `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener"><b lang="mr">${mr}</b><span class="en">${en}</span></a>` : '', // prettier-ignore
@@ -130,11 +173,11 @@ ${soon ? '' : `<div class="last">${play('foot')}</div>`}
 </section>`;
 }
 const bar = (soon) =>
-  `<header class="bar" id="bar"><a class="mark" href="/" aria-label="Pune Underground">${wordmark()}</a><nav aria-label="Page"><a href="#streets">Streets</a><a href="#garage">Garage</a><a href="#songs">Songs</a><a href="/about">About</a></nav>${soon ? '<a class="go small" href="#teaser"><b lang="mr">टीझर</b></a>' : '<a class="go small" href="/play" data-play="bar"><b lang="mr">सुरू करा</b><span class="en">Play</span></a>'}</header>`;
+  `<header class="bar" id="bar"><a class="mark" href="/" aria-label="Pune Underground">${logo()}</a><nav aria-label="Page"><a href="#streets">Streets</a><a href="#sights">Places</a><a href="#garage">Garage</a><a href="#songs">Songs</a><a href="/about">About</a></nav>${soon ? '<a class="go small" href="#teaser"><b lang="mr">टीझर</b></a>' : '<a class="go small" href="/play" data-play="bar"><b lang="mr">सुरू करा</b><span class="en">Play</span></a>'}</header>`;
 export const foot = () =>
   `<footer class="foot"><p class="en">Streets, landmarks and jams are real. Shops are not.</p><nav aria-label="More"><a href="/about">About the game</a><a href="/about#play">Controls</a><a href="/about#licences">Credits</a>${LINKS.instagram ? `<a href="${esc(LINKS.instagram)}" rel="noopener">Instagram</a>` : ''}${LINKS.youtube ? `<a href="${esc(LINKS.youtube)}" rel="noopener">YouTube</a>` : ''}<a href="${LINKS.code}" rel="noopener">Code on GitHub</a></nav></footer>`;
 export const home = (soon) =>
-  [bar(soon), '<main>', hero(soon), teaser(), streets(), shops(), garage(), rules(), songs(), chai(soon), '</main>', foot()].join('\n'); // prettier-ignore
+  [bar(soon), '<main>', hero(soon), teaser(), streets(), sights(), shops(), garage(), rules(), songs(), chai(soon), '</main>', foot()].join('\n'); // prettier-ignore
 
 // What stands at /play until the game is public, and at addresses that do not exist: one notice each, nothing to load but a picture
 const notice = (title, board, lines, picture) => `<!doctype html>

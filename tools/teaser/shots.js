@@ -1,4 +1,5 @@
 // What the teaser shows, shot by shot. Lengths are in beats of the music (score.mjs).
+import { placed } from '../../src/game/sights.js';
 import { clamp, curve, ease, mix, wrap } from './rig.js';
 const BEAT = 60 / 124,
   beats = (n) => n * BEAT + 0.2, // a little more than is needed, to cut where the beat is really heard
@@ -54,6 +55,25 @@ const board = ([x, z, f], far = 9, side = 2, fov = 42) => ({
       y = R.y(x + c * 1.5, z + s * 1.5);
     R.cam([x + c * d - s * q, y + 1.5, z + s * d + c * q], [x, y + 3.3, z], fov);
   },
+});
+// A famous place for the website, filmed along the same path as in the game (areas/<id>/sights.json, shot n). at: where the car stands, out of the picture
+const sight = (area, id, n, secs, at, more = {}) => ({
+  wide: 1,
+  secs,
+  area,
+  at,
+  car: 'maval',
+  traffic: 0.35,
+  lamps: 0,
+  sub: 4,
+  drive: () => ({ handbrake: 1 }),
+  cam: (t, k, R) => {
+    const s = R.areas.find((a) => a.id === area).sights.find((q) => q.id === id),
+      p = placed(s, s.shots[n], mix(k, ease(k), 0.4)),
+      foot = s.foot ?? R.y(s.x, s.z);
+    R.cam([p.x, p.y + foot, p.z], [p.lx, p.ly + foot, p.lz], p.fov);
+  },
+  ...more,
 });
 export const SHOTS = {
   patya: {
@@ -560,4 +580,8 @@ export const SHOTS = {
     drive: (t, R, s) => s.go(t),
     cam: (t, k, R) => sees(R, [mix(6.6, 5.2, k), 0.55, mix(-1.9, 1.2, k)], [0, 0.75, 0], 54, 0.05),
   },
+  sbalg: sight('deccan', 'balgandharva', 0, 7, [214, -290, -1.2], { wide: 0.72 }),
+  sferg: sight('deccan', 'fergusson', 0, 7, [-560, -300, -1.7]),
+  skarve: sight('kothrud', 'karve', 0, 7, [-3220, 2030, 3.1]),
+  stanp: sight('shivajinagar', 'tanpura', 1, 7, [346, 103.9, -1.718]),
 };

@@ -2,6 +2,7 @@
 // node tools/teaser/film.mjs [shot,shot...] [look]      look: eight pictures of each shot on one sheet, quickly
 //   WIDE=1 before it: in landscape, into data/teaser/wide/. The same word before sound.mjs, mix.mjs and cut.mjs
 //   FAST=1 before it: fewer exposures for each picture, in less than half the time. Fast things leave double edges
+//   DPR=1 before it: 1080p instead of 4K, in about a quarter of the time. Enough for the website (tools/site/pictures.mjs)
 //   SEED=5 before it: with other traffic. The number of the best one goes into shots.js
 // Writes data/teaser/<shot>/0001.jpg ..., and <shot>.json with what the car did, for the sound. A shot that is there is kept: name it to film it again.
 import { spawn } from 'node:child_process';
@@ -66,7 +67,7 @@ page.on('console', (m) => m.type() === 'error' && console.log('!', m.text().slic
 page.on('pageerror', (e) => console.log('!!', String(e.stack).slice(0, 500)));
 await page.setViewportSize(WIDE ? { width: 1920, height: 1080 } : { width: 1080, height: 1920 });
 // Ultra, and dpr=2: without it the game draws the city in 2160 x 3840 too, but gives away a picture of half that
-const GAME = `?hold=1&touch=0&gfx=ultra&dpr=2&area=deccan&${WIDE ? 'wide' : 'tall'}`;
+const GAME = `?hold=1&touch=0&gfx=ultra&dpr=${process.env.DPR ?? 2}&area=deccan&${WIDE ? 'wide' : 'tall'}`;
 if (!(await page.evaluate((q) => !!window.G?.ready && location.search === q, GAME).catch(() => false))) {
   await page.goto(`http://localhost:${PORT}/play${GAME}`);
   await page.waitForFunction(() => window.G?.ready);

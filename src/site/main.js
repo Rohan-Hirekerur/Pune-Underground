@@ -1,7 +1,9 @@
-// What moves on the website (tools/site/home.mjs wrote the page itself): the film at the top, the teaser, songs, and, once they are near, the map and the garage.
+// What moves on the website (tools/site/home.mjs wrote the page itself): the film at the top, figures, famous places, songs, and, once they are near, the map and the garage.
 import { roll } from '../roll.js';
 import { words } from '../game/reel.js';
 import { inside, chrome } from '../inside.js';
+import { counters } from './count.js';
+import { sights } from './sights.js';
 import { play } from './sound.js';
 const $ = (id) => document.getElementById(id),
   // The game was at this address until 28 December 2026. A link or bookmark with one of its options goes on to it
@@ -47,8 +49,11 @@ if (apple) {
     '<b lang="mr">आयफोनवर अजून नीट चालत नाही.</b> <span class="en">On an iPhone or iPad the picture can still freeze. We are on it. A computer or an Android phone works.</span>';
 }
 
-// --- the teaser
-$('screen').addEventListener('click', () => {
+// --- figures roll into place
+counters();
+
+// --- the teaser, as long as it is not on YouTube (links.js)
+$('screen')?.addEventListener('click', () => {
   const tall = matchMedia('(orientation:portrait) and (max-width:700px)').matches,
     video = Object.assign(document.createElement('video'), { controls: true, playsInline: true, poster: '/site/teaser.webp' }); // prettier-ignore
   video.className = tall ? 'screen tall' : 'screen';
@@ -57,39 +62,35 @@ $('screen').addEventListener('click', () => {
   play(video, tall ? '/site/teaser-tall.mp4' : '/site/teaser.mp4');
 });
 
-// --- the songs
-const radio = new Audio();
-radio.preload = 'none';
-let row = null;
-const quiet = () => row?.classList.remove('on');
-for (const li of document.querySelectorAll('[data-song]')) {
-  li.querySelector('.tap').addEventListener('click', () => {
-    if (row === li && !radio.paused) return radio.pause();
-    quiet();
-    row = li;
-    li.classList.add('on');
-    play(radio, li.dataset.song, () => row === li && quiet());
+// --- the songs: the list, and the video of the chosen one beside it. It is YouTube's own player, and nothing is asked of YouTube before somebody has chosen
+const list = [...document.querySelectorAll('[data-song]')];
+function show(cover) {
+  if (!cover) return;
+  const frame = Object.assign(document.createElement('iframe'), {
+    src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(cover.dataset.video)}?autoplay=1&rel=0`,
+    title: cover.getAttribute('aria-label'),
+    allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture',
   });
-  li.querySelector('[data-video]')?.addEventListener('click', (e) => {
-    // Nothing is asked of YouTube before somebody wants to see it
-    radio.pause();
-    const frame = Object.assign(document.createElement('iframe'), {
-      src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(e.currentTarget.dataset.video)}?autoplay=1`,
-      title: li.querySelector('.name .en').textContent,
-      allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture',
-    });
-    $('video').replaceChildren(frame);
-    $('video').hidden = false;
-    $('video').scrollIntoView({ block: 'center' });
-  });
+  frame.was = cover;
+  cover.replaceWith(frame);
 }
-radio.addEventListener('timeupdate', () =>
-  row?.style.setProperty('--far', radio.currentTime / (radio.duration || 1e9)),
-);
-radio.addEventListener('ended', () => {
-  const all = [...document.querySelectorAll('[data-song]')];
-  all[(all.indexOf(row) + 1) % all.length].querySelector('.tap').click();
-});
+for (const b of list)
+  b.addEventListener('click', () => {
+    for (const frame of document.querySelectorAll('.tv iframe')) frame.replaceWith(frame.was); // the one before stops
+    for (const o of list) {
+      o.setAttribute('aria-pressed', o === b);
+      $(`tv-${o.dataset.song}`).hidden = o !== b;
+    }
+    const tv = $(`tv-${b.dataset.song}`);
+    show(tv.querySelector('[data-video]'));
+    if ($('show').getBoundingClientRect().top < 0) $('show').scrollIntoView({ block: 'start' }); // on a phone it stands above the list
+  });
+for (const cover of document.querySelectorAll('.tv [data-video]'))
+  cover.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey) return;
+    e.preventDefault();
+    show(cover);
+  });
 
 // --- what is large is fetched when it is nearly on the screen
 const near = (id, load, margin = '60%') =>
@@ -102,6 +103,7 @@ const near = (id, load, margin = '60%') =>
     { rootMargin: `${margin} 0px` },
   ).observe($(id));
 if (!old) {
+  sights();
   near('streets', async () => (await import('./map.js')).map());
   if (!navigator.connection?.saveData)
     near('garage', async () => (await import('./garage.js')).garage({ apple }), '5%'); // some megabytes: only for who gets there

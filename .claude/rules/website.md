@@ -7,6 +7,8 @@ paths:
   - "tools/site.mjs"
   - "public/site/**"
   - "public/_headers"
+  - "src/logo.js"
+  - "tools/icons.mjs"
   - "wrangler.jsonc"
 ---
 
@@ -18,6 +20,9 @@ paths:
 - **Only what is true** (user's page, but also the law of advertising): numbers with the day they were true, no invented players or likes, and no shot that the game does not look like. Whatever has no address yet is left out or says "soon"; `tests/found.test.mjs` looks for links that lead nowhere.
 - **The page must be whole without its script:** the text is in the HTML, and `map.js` and `garage.js` are loaded when they are nearly on the screen. The garage falls back to pictures on an iPhone, on an iPad, and wherever three dimensions fail.
 - **The host hands out no parts of a file,** and Safari plays no film then. Films and songs go through `src/site/sound.js` or `src/roll.js`, which fetch the file whole in that case. No file may be larger than 25 MB.
+- **Films with sound belong on YouTube** (user, 28 Dec 2026): the teaser and the songs lead there, "so that we get some traction there as well". The addresses go into `src/site/links.js`. The video of the chosen song is YouTube's own player beside the list, and nothing is asked of YouTube before somebody has chosen. Silent pictures of the city, such as the famous places, stay on the page.
+- **Figures roll** (`data-count`, `src/site/count.js`) to what is true today. Once one is live, `el.show(n)` lets it roll on from where it stands.
+- **The logo is one drawing,** `src/logo.js`, flush on both sides. After a change there run `node tools/icons.mjs`, or icons and the picture for shared links show the old one.
 - **`npm run build:soon` empties `dist/`.** Run `npm run build` afterwards, before the phone or a release gets anything from there.
 - **Private:** the address of the test site and the bought domain stay out of the code, the notes and the cards until the user makes them public.
-- **Look at it at 1440 x 860 and at 390 x 780,** upright: most visitors come from Instagram on a phone. This page may be checked on the laptop; speed and touch on the phone as always.
+- **Look at it upright on a phone first,** 390 x 780, then 320 x 568, 844 x 390 and 1440 x 860: "first visit will most likely be on phone in portrait orientation" (user). Play has to be on the first screen in each of them. This page may be checked on the laptop; speed and touch on the phone as always.

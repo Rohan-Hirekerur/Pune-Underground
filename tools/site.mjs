@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { KEYS, PAD, THUMBS } from '../src/game/keys.js';
 import { CREDITS, SOURCES } from '../src/game/credits.js';
-import { foot, home, lost, soon, wordmark } from './site/home.mjs';
+import { logo } from '../src/logo.js';
+import { foot, home, lost, soon } from './site/home.mjs';
 
 // The website goes out before the game does: /play says that it is coming (npm run build:soon)
 export const SOON = process.env.PUNE_PLAY === 'soon';
@@ -232,7 +233,7 @@ ${tags(site, { title: PAGE, description: f.summary, at: ABOUT })}
 <style>${STYLE}</style>
 </head>
 <body>
-<nav class="top"><a href="/" aria-label="${NAME}, home">${wordmark()}</a></nav>
+<nav class="top"><a href="/" aria-label="${NAME}, home">${logo()}</a></nav>
 <header>
 <h1>About the game</h1>
 <p>${esc(f.summary)}</p>
