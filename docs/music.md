@@ -831,6 +831,147 @@ WORDS
 
 The music is `tools/teaser/score.mjs`: the group from Thane as in the songs for driving, the tune of "एक ते चार बंद", new for these cuts. Under it lie the engines, tyres and horns that belong to the pictures, from the game's own sound code.
 
+## 8. Second teaser: "लवकरच!" (Soon!)
+
+**A draft of 28 December 2026, not agreed yet** (#107). The user wants "another teaser, this time with lyrics for song", which picks up the first one ("Kai punekar, kai mhantay... Pune underground pahije? Lavkar?"), shows "car customization or drive tuning", is "anticipative" and "puneri at heart", and repeats none of the earlier references. "Paithani purple is something I like in car colors."
+
+| | |
+| --- | --- |
+| Idea | The car is dressed for its wedding. The paints of the garage are a bride's things already: haldi, kumkum, Paithani, pearl. Everybody asks for the muhurta, the auspicious hour, which is the release. The answer is always "लवकरच" |
+| Link to the first teaser | That one ended with "लवकरच. तोपर्यंत झोपमोड करू नये." Now people stand before the shutter and ask for it early. She corrects their grammar: "लवकरच" was said, not "लवकर" |
+| Hook | One syllable. च at the end of a word means "that and nothing else". The crowd asks, she answers with one word, and each answer ends in च |
+| Why these words fit pictures | Section 7: jokes want a picture each, and then the game illustrates the song. So here nearly every word is something the player does in the game: a paint, a switch in the handling panel, a street. The drop has no words |
+| Tempo | 120 beats a minute: a bar is 2 seconds, a beat 15 pictures at 30 a second |
+| Sounds | The brass band of a wedding procession, new for us, with dhol-tasha and a deep bass. A lone sanai before the drop |
+| Voices | Only two, because Gemini mixes up roles: a dry young woman who owns the garage, and the crowd. The crowd always asks, she always answers |
+| Not | Names of gods or lines of prayer. Speed on a real road: "ड्रिफ्ट? गेममध्येच!" says it with a joke |
+| Form | 36 bars, 1:12. Cut of 48 seconds, as long as the first teaser: 0:00 to 0:12, 0:28 to 0:48, 0:56 to the end |
+
+### Message for Gemini
+
+```
+Create a full song with vocals, 1 minute 12 seconds long, using exactly the lyrics at the end. The language is Marathi: do not translate it, do not turn it into Hindi. Text in square brackets is direction for you: never sing or speak it. Words in round brackets are shouted by the crowd. Everything else is one woman alone. Every line once, in this order, nothing added.
+
+STYLE
+A Marathi wedding procession takes over a night club. Teaser song for a night driving game set in Pune, India. 120 BPM, 4/4, the tempo never changes. Festive, cheeky, a little dangerous.
+
+HOOK
+The crowd asks, she answers with one single word. Every answer ends in the short syllable च, spoken like the "ts" in "cats", hard and dry, exactly on the beat, like a clap. Then a tiny gap. The same rhythm every time.
+
+SOUNDS
+- Lead riff: a real Indian wedding brass band, trumpets and clarinet, loud and slightly rough. Five notes, easy to hum.
+- A real dhol-tasha street group carries the beat, with a hard kick and very deep bass underneath.
+- A lone sanai (shehnai), only before the drop.
+
+VOICES
+- Lead: a young woman from Pune, close to the microphone, dry, unhurried, amused. She speaks and raps, she never croons.
+- Crowd: thirty impatient wedding guests, all together.
+
+OUTLINE, 2 seconds per bar
+[0:00] Intro, 6 bars. Only voices, no music.
+[0:12] Verse, 8 bars. Kick, bass and light tasha, one line per bar.
+[0:28] Build, 6 bars. The bass leaves, the tasha gets faster, one question and answer per bar. In the last 2 bars the drums stop: only the sanai and her long notes, then everybody shouts one word.
+[0:40] Drop, 4 bars, no voice. The biggest moment: brass band, dhol-tasha, bass.
+[0:48] Chorus, 8 bars. Everything keeps playing, one question and answer per bar. Stops dead after the last word.
+[1:04] Outro, 4 bars. Only voices, then one single dhol hit. No fade out.
+
+AVOID
+Autotune, trap hi-hats, film-song crooning, sitar, tabla, flute, sirens, engine or traffic noise.
+
+LYRICS
+
+[Intro - woman, spoken, bored, no music]
+काय पुणेकर, काय म्हणताय?
+पुणे अंडरग्राउंड पाहिजे? (हो!)
+लवकर? (हो! हो!)
+[short pause, very dry]
+लवकरच म्हटलं होतं. लवकर नाही.
+झोपमोड केलीच आहे, तर या आत.
+चपला बाहेर.
+
+[Verse - woman, rap, one line per bar]
+हळद पिवळी, कुंकू लाल
+आज गाडीची बघा चाल
+लक्ष्मी रोडची पैठणी जांभळी
+मावळ नटली, या मंडळी!
+दिव्यांचा काठ, काचेवर पाणी
+दख्खन जुनी, पण अजून राणी
+पकड हवी की घसरगुंडी?
+टायर गरम, हवेत थंडी
+
+[Build - crowd asks, woman answers]
+(ट्रॅक्शन कंट्रोल?) नकोच!
+(गिअर?) हातानेच!
+(स्टिअरिंग?) चपळच!
+(ड्रिफ्ट?) गेममध्येच!
+[drums stop, sanai alone, she sings two long notes]
+शुभ... मंगल...
+[silence, then everybody]
+(सावधान!)
+
+[Drop - no voice]
+
+[Chorus - crowd asks, woman answers, one line per bar]
+(गाडी कुठली?) मावळच!
+(रंग कुठला?) पैठणीच!
+(एवढा थाट?) हवाच!
+(मुहूर्त कधी?) लवकरच!
+(शहर कुठलं?) पुणेच!
+(रात्र कुणाची?) आपलीच!
+(उशीर झाला?) होणारच!
+(मुहूर्त कधी?) लवकरच!
+
+[Outro - music has stopped, woman, spoken, as if reading a wedding card]
+हेच आमंत्रण समजावे. आहेर आणू नये.
+[crowd, worried]
+(अहो, आमच्या चपला?)
+[long pause, woman]
+लवकरच.
+[one dhol hit, end]
+```
+
+### When a take is nearly right
+
+- Roles mixed up: "Same song. The crowd shouts only the words in round brackets. The woman alone gives every answer, with no crowd on it."
+- The hook is soft: "Same song. The last syllable of every answer is short and hard, a 'ts' like in 'cats', exactly on the beat, followed by a tiny gap."
+- Too western: "Same song, same words. Take out the synths. A real wedding brass band plays the riff, and a real dhol-tasha group carries the beat."
+- No drop: "At 0:36 all drums stop. Only a sanai and her two long notes, then the crowd shouts सावधान, and at 0:40 everything comes in at once, without any voice, for 8 seconds."
+
+Listen for: ळ in पिवळी, जांभळी, मंडळी, मावळ and चपळ; लवकर and लवकरच clearly different in the intro, or the joke is gone; silence around the last word.
+
+### In English
+
+> So, Punekar, what do you say? You want Pune Underground? *(Yes!)* Early? *(Yes! Yes!)* "Soon" is what we said. Not "early". Well, you have disturbed our sleep already, so come in. Slippers stay outside.
+>
+> Haldi yellow, kumkum red, look how the car walks today. A purple Paithani from Laxmi Road, the Maval is all dressed up, come, everybody! A border of lamps, water on the glass, the Dakkhan is old but still a queen. Do you want grip, or a slide? The tyres are warm, there is a chill in the air.
+>
+> *(Traction control?)* Certainly not! *(Gears?)* By hand, of course! *(Steering?)* Quick, what else! *(Drifting?)* Only in the game! Shubh... mangal... *(Savdhan!)*
+>
+> *(Which car?)* The Maval! *(Which colour?)* Paithani! *(All this pomp?)* Required! *(When is the muhurta?)* Soon! *(Which city?)* Pune, what else! *(Whose night?)* Ours! *(Running late?)* Bound to! *(When is the muhurta?)* Soon!
+>
+> Kindly consider this your invitation. No gifts, please. *(Excuse me, our slippers?)* ... Soon.
+
+"शुभ मंगल सावधान" is the moment of every Marathi wedding at which the rice is thrown and the band breaks loose, so the drop is where everybody expects it. सावधान also means "watch out", and traction control has just been switched off. "हेच आमंत्रण समजावे" and "आहेर आणू नये" stand on wedding cards; "no gifts" says that the game is free. "चपला बाहेर" hangs over a shoe shop in Kothrud. पकड and घसरगुंडी (a children's slide) are the two ends of a slider in the handling panel.
+
+Should "शुभ मंगल सावधान" be too close to a ceremony for some, this fits in its place: "एक... दोन... (साडेमाडे तीन!)", the way children count before a race.
+
+### What the picture could show
+
+Wishes, not yet tried in the game.
+
+| Time | Heard | Picture |
+| --- | --- | --- |
+| 0:00 | "काय पुणेकर?" | A closed shutter, wet lane, the last words of the first teaser as a notice on it. On "या आत" it flies up: the garage, one car in the dark |
+| 0:12 | Verse | One paint on each beat, camera still: haldi, kumkum, then the long look at Paithani purple, with the street lamps running over it as its golden border. Both cars, wheel and cluster close up |
+| 0:28 | Questions | The handling panel, large. Each answer moves a switch, with half a second of what it does: spinning wheel, gear lever, hands on the wheel, slide |
+| 0:36 | "शुभ मंगल" | Bonnet to bonnet with the dark street. Lamps come on |
+| 0:40 | Drop | The purple Maval through the city, no words. From straight above: a circle in the wet road of a chowk, like a rangoli before the door (the shot from high up of #107) |
+| 0:48 | Chorus | The question: driving. The answer: a cut on the word. "पुणेच!": a famous place. "उशीर झाला?": the jam |
+| 1:04 | Invitation | A wedding card in purple and gold: title, "हेच आमंत्रण समजावे. आहेर आणू नये." |
+| 1:10 | "लवकरच." | A row of slippers before the shutter, which falls. From here it can begin again |
+
+**What is missing:** filming in the garage, and the two panels as a picture of their own. No rims, spoilers or engine parts may be shown or sung: they do not exist yet (#21).
+
 ## What was found (23 December 2026)
 
 **Marathi or Hindi rap with an open licence:** none that can be trusted. What calls itself public domain is mostly uploaded by someone else than the musicians. So the driving song has to be made.
