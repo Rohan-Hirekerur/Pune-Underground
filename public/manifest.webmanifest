@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Pune Underground",
   "short_name": "Pune UG",
-  "description": "A night street racer on the real streets of Pune.",
+  "description": "Drive the real streets of Pune at night, after the rain.",
   "lang": "en",
   "start_url": "/?app",
   "scope": "/",

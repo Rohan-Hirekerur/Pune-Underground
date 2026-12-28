@@ -3,11 +3,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { APART } from './site.mjs';
 const out = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, '../dist')),
   worker = path.join(out, 'sw.js'),
   MARK = /const VERSION = '[^']*'/,
-  // _headers is for the web host and cannot be fetched. The upright film is only for the first visit: a stored game opens sideways
-  SKIP = new Set(['sw.js', 'precache.json', '_headers', 'intro/tall.mp4']);
+  // _headers is for the web host and cannot be fetched. The upright film is only for the first visit: a stored game opens sideways.
+  // APART: the pages about the game, which are not part of it
+  SKIP = new Set(['sw.js', 'precache.json', '_headers', 'intro/tall.mp4', ...APART]);
 if (!fs.existsSync(path.join(out, 'index.html')) || !fs.existsSync(worker)) {
   console.error(`No built game in ${out}. Run: npm run build`);
   process.exit(1);

@@ -36,9 +36,18 @@ else {
   self.addEventListener('fetch', (e) => { const u = new URL(e.request.url); if (e.request.method === 'GET' && u.href.startsWith(SCOPE)) e.respondWith(serve(e.request, u)); }); // anything that is not a GET, such as a timing report, goes straight out
 }
 
+// The pages about the game (tools/site.mjs) are not the game: always from the network, or a stored game would answer them with itself
+const APART = /^(about(\.html)?\/?|llms\.txt|robots\.txt|sitemap\.xml|share\.jpg)$/, WAIT = 10000;
+const AWAY = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Pune Underground</title><style>html{background:#05060a;color:#d8d6d0;font:1rem/1.6 system-ui,sans-serif}a{color:#ffb347}</style><p>This page needs a network. The game does not.</p><p><a href="./">Play the game</a></p>`;
+async function apart(q, nav) {
+  if (!nav) return fetch(q); let timer; // a line that is there but says nothing must not keep the player waiting for ever
+  try { return await Promise.race([fetch(q), new Promise((_, no) => (timer = setTimeout(no, WAIT)))]); } catch { return new Response(AWAY, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8' } }); } finally { clearTimeout(timer); }
+}
+
 async function serve(q, u) {
-  const nav = q.mode === 'navigate'; if (nav && !offered && self.registration.waiting && (await self.clients.matchAll({ type: 'window' })).length <= (q.isReloadNavigation ? 1 : 0)) { offered = true; return new Response(SWITCH, { headers: { 'content-type': 'text/html; charset=utf-8' } }); }
   let name; try { name = decodeURIComponent(u.pathname.slice(BASE.length)); } catch { name = ''; }
+  const nav = q.mode === 'navigate'; if (APART.test(name)) return apart(q, nav);
+  if (nav && !offered && self.registration.waiting && (await self.clients.matchAll({ type: 'window' })).length <= (q.isReloadNavigation ? 1 : 0)) { offered = true; return new Response(SWITCH, { headers: { 'content-type': 'text/html; charset=utf-8' } }); }
   const map = await names(), f = map.get(name) ?? (nav ? map.get('index.html') : null); if (!f) return fetch(q); // addresses carry options such as ?gfx=light, so only the path counts
   const store = await caches.open(FILES); let hit = await store.match(fileKey(f[2])); if (!hit) { hit = await download(f).catch(() => null); if (!hit) return fetch(q); await store.put(fileKey(f[2]), hit.clone()).catch(() => {}); }
   return q.headers.has('range') ? part(hit, q.headers.get('range')) : hit;

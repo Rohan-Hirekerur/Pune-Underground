@@ -50,6 +50,8 @@ Set up once, in the Cloudflare dashboard, with a free account:
 
 `public/_headers` tells the host to send maps and models packed. A first visit then fetches about 27 MB before the first metre, instead of 42. After that the game stores the whole city on the device, except on mobile data: there it asks first (`src/offline.js`).
 
+**What search engines, link previews and assistants read** comes from `tools/site.mjs`: the tags in the head of the first page, a page about the game at `/about` in English and Marathi, `llms.txt`, `robots.txt` and `sitemap.xml`. Every build writes them from the areas, the famous places, the controls and the credits, so they do not go out of date. Once the address of the website is known, write it into `ADDRESS` in that file, or set `PUNE_SITE` in the build settings of the host: until then everything that needs a full address is left out, the preview picture `public/share.jpg` among it. Then tell Google Search Console and Bing Webmaster Tools about `sitemap.xml`.
+
 ### One file for a tablet or another computer
 
 ```sh
