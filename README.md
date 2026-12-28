@@ -142,7 +142,7 @@ While the city loads, the title shows a film of it, except in the one-file versi
 - **Drive** starts where the car stands.
 - **City map** has the parts of the city as tabs, and one card for the chosen place. Go through the places with the arrows, or tap any street to start right there.
 - **Garage** is a room of its own: all cars, their figures, and the paint. Drag to walk around the car. **Rev** lets its engine be heard.
-- **Settings** has tabs for display, game, sound, controls and about, where the credits are. Your car, the music of the menus and the music while driving have a volume of their own. The version of the game is under About, and on the title.
+- **Settings** has tabs for display, game, sound, controls and about, where the credits are. **Save my progress**, under About, writes your cars, settings and famous places into a small file, and **Load my progress** reads it, on another device too. Your car, the music of the menus and the music while driving have a volume of their own. The version of the game is under About, and on the title.
 
 The button at the top right of the main menu leaves the game. When nobody plays for half a minute, with the car standing or in the main menu, the camera goes round the car; the first press after that only wakes the game.
 
