@@ -2762,6 +2762,15 @@ kbd path {
 }
 /* upright or narrow */
 @media (max-width: 760px) and (orientation: portrait) {
+  /* below the name of the game, not on it */
+  .corner .news {
+    position: absolute;
+    top: calc(100% + 14px);
+    right: 0;
+    max-width: calc(100vw - var(--sx) - var(--sr));
+    padding: 8px 12px;
+    background: rgba(4, 5, 9, 0.78); /* the boards of the shops are right behind it */
+  }
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

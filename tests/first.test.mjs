@@ -26,7 +26,13 @@ test('the words change with the scene, and begin again with the film', () => {
   assert.equal(words(0)[1], SCENES[0][3]);
   assert.equal(words(SCENES[0][1] + 0.05)[1], SCENES[1][3]);
   assert.equal(words(LENGTH - 0.05)[1], SCENES.at(-1)[3]);
-  assert.deepEqual(words(LENGTH + 0.1), words(0.1));
+  assert.deepEqual(words(LENGTH + 0.1).slice(0, 2), words(0.1).slice(0, 2));
+  for (let t = 0.05; t < LENGTH; t += 0.1) {
+    const [, en, secs] = words(t);
+    assert.ok(secs > 0 && t + secs < LENGTH + 1e-6);
+    assert.equal(words(t + secs - 0.01)[1], en, 'they hold as long as they say');
+    if (t + secs < LENGTH - 0.01) assert.notEqual(words(t + secs + 0.01)[1], en, 'and no longer');
+  }
   const shops = SCENES.findIndex(([s]) => s === 'starpaisa'),
     at = SCENES.slice(0, shops).reduce((s, q) => s + q[1], 0);
   assert.equal(words(at + 0.1)[1], 'Real streets. Fake shops.');

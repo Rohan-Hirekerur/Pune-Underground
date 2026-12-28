@@ -25,15 +25,17 @@ export const SCENES = [
   ['hero', 5, 'रात्री पुणे आपलं असतं.', 'At night, Pune is ours.'],
 ];
 export const LENGTH = SCENES.reduce((s, [, secs]) => s + secs, 0);
-// The words that belong to a moment of the film, in seconds: [Marathi, English]
+// The words that belong to a moment of the film, in seconds: [Marathi, English, how long they still hold]
 export function words(t) {
-  let end = 0,
+  let start = 0,
     say = ['', ''];
   const at = ((t % LENGTH) + LENGTH) % LENGTH;
   for (const [, secs, mr, en] of SCENES) {
-    if (en) say = [mr, en];
-    end += secs;
-    if (at < end - 1e-6) return say;
+    if (en) {
+      if (at < start - 1e-6) return [...say, start - at];
+      say = [mr, en];
+    }
+    start += secs;
   }
-  return say;
+  return [...say, LENGTH - at];
 }

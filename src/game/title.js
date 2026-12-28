@@ -89,7 +89,14 @@ export class Title {
   // The words that belong to the scene of now
   say() {
     if (!this.film) return; // its last message comes after it has gone
-    const [mr, en] = words(this.film.currentTime);
+    const [mr, en, secs] = words(this.film.currentTime);
+    // While the shaders are built nothing here runs for seconds, but the film goes on. So the words get their end beforehand, which the browser keeps by itself
+    this.fade?.cancel();
+    this.fade = this.scene.animate?.([{ opacity: 1 }, { opacity: 0 }], {
+      delay: secs * 1000,
+      duration: 100,
+      fill: 'forwards',
+    });
     if (en === this.said) return;
     this.said = en;
     this.scene.firstElementChild.textContent = mr;
