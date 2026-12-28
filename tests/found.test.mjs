@@ -111,6 +111,7 @@ test('the famous places on film are there, for wide and upright screens, and sma
 });
 test('once they are on YouTube, the teaser and the songs lead there', () => {
   assert.doesNotMatch(home(false), /youtube\.com\/watch/);
+  assert.doesNotMatch(home(false), /The channel on YouTube/, 'no song is there yet');
   const was = { ...LINKS },
     songs = { ...VIDEOS };
   try {
@@ -122,6 +123,7 @@ test('once they are on YouTube, the teaser and the songs lead there', () => {
     assert.doesNotMatch(html, /id="screen"|href="#teaser"/);
     for (const k in VIDEOS) assert.ok(html.includes(`href="https://www.youtube.com/watch?v=id-${k}"`) && html.includes(`data-song="${k}"`), k); // prettier-ignore
     assert.doesNotMatch(html, /soon, on YouTube/);
+    assert.match(html, /The channel on YouTube/);
   } finally {
     Object.assign(LINKS, was);
     Object.assign(VIDEOS, songs);

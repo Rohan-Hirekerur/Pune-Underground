@@ -1,8 +1,8 @@
 // What the website links to and counts. Whatever is empty is left out of the page or says "soon", so nothing on it leads nowhere. After a change: npm run build
 export const LINKS = {
-    instagram: '', // the full address of the profile
-    youtube: '', // the full address of the channel
-    teaser: '', // the teaser on YouTube. While it is empty, the teaser plays on the page
+    instagram: 'https://www.instagram.com/rohan_hirekerur/', // the full address of the profile
+    youtube: 'https://www.youtube.com/@youthful96', // the full address of the channel
+    teaser: '', // a teaser on YouTube. Empty for the first one: it plays on the page, because its numbers are from Instagram
     support: '', // the page where somebody can pay for a cutting chai (#105)
     code: 'https://github.com/Rohan-Hirekerur/Pune-Underground',
   },

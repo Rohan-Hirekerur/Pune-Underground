@@ -157,7 +157,7 @@ ${t.video ? `<a class="cover" href="${film(t)}" target="_blank" rel="noopener" d
   return `<section id="songs" class="songs">
 <div class="lead"><h2><span lang="mr">गाणी.</span> <span class="en">The songs.</span></h2>
 <p class="en">Written for the game, and played while you drive.</p></div>
-<div class="deck"><ol>${all.map((t, i) => `<li><button data-song="${esc(t.id)}" aria-pressed="${!i}" aria-controls="tv-${esc(t.id)}">${name(t)}<span class="time">${t.time}</span></button></li>`).join('')}${LINKS.youtube ? `<li class="more">${watch(LINKS.youtube).replace('Watch on YouTube', 'The channel on YouTube').replace('यूट्यूबवर बघा', 'सगळी गाणी यूट्यूबवर')}</li>` : ''}</ol>
+<div class="deck"><ol>${all.map((t, i) => `<li><button data-song="${esc(t.id)}" aria-pressed="${!i}" aria-controls="tv-${esc(t.id)}">${name(t)}<span class="time">${t.time}</span></button></li>`).join('')}${LINKS.youtube && all.some((t) => t.video) ? `<li class="more">${watch(LINKS.youtube).replace('Watch on YouTube', 'The channel on YouTube').replace('यूट्यूबवर बघा', 'सगळी गाणी यूट्यूबवर')}</li>` : ''}</ol>
 <div class="show" id="show">${all.map(screen).join('')}</div></div>
 </section>`;
 }
