@@ -1,5 +1,6 @@
 // In the page of the running game: what a film needs that a player does not. A car that follows real streets, cameras that go anywhere, time that can be slowed down, and pictures with the blur of a real shutter.
 // Loaded by tools/teaser/film.mjs through the dev server. The shots themselves are in shots.js.
+import { smoke } from './smoke.js';
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
   clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)),
   mix = (a, b, t) => a + (b - a) * t,
@@ -226,12 +227,6 @@ export async function rig(G) {
     if (slip) Object.assign(P, slip(when, R, R.now));
     return r;
   };
-  // Smoke where a shot wants it: metres ahead of the middle of the car, to its right, how fast it drifts, how thick
-  R.puff = (ahead, side, drift = 1, thick = 0.3, up = 0.25) => {
-    const [x, y, z] = R.at([ahead, up, side]),
-      any = () => (Math.random() - 0.5) * 2 * drift;
-    Object.assign(G.fx.puffs[G.fx.pi++ % G.fx.S], { t: 0, x, y, z, vx: any(), vz: any(), s: 0.8, a: thick });
-  };
   // A road board as they stand all over the game (tools/build-signs.mjs), but sharp enough to fill the picture, with one of our own above the other.
   // list: [Marathi, English, how high in metres, size of the letters], the uppermost first. facing: where the one who reads it stands
   R.board = async (x, z, facing, list) => {
@@ -451,7 +446,7 @@ export async function rig(G) {
     };
   }
   // shot: { area, at: [x, z, h], car, paint, traffic, rain, before: seconds, set(R), drive(t, R), cam(t, k, R), light, rate: how fast time goes, secs, tick, seed: which traffic, wide: the lens in landscape, 1 is as upright, sub: exposures for each picture,
-  // seat: the lens is in the cabin (view 3, R.inside), second: { car, at, paint, lamps } another of our cars in the picture, driven by R.second.input, slip(t, R): see above, manual: gears by hand (P.wish = 1 is one up), fog and far: how thick the haze is and how far one sees where much of it moves, revs: for the ear only, see sound.mjs fast: with 8 the blur falls apart into lines at 4K }. Gives a line of what the car did for every picture, for the sound
+  // seat: the lens is in the cabin (view 3, R.inside), second: { car, at, paint, lamps } another of our cars in the picture, driven by R.second.input, slip(t, R): see above, manual: gears by hand (P.wish = 1 is one up), fog and far: how thick the haze is and how far one sees where much of it moves, revs: for the ear only, see sound.mjs, smoke: { many, a, lit, dark } the tyre smoke of smoke.js instead of the game's. fast: with 8 the blur falls apart into lines at 4K }. Gives a line of what the car did for every picture, for the sound
   R.film = async (shot, { fps = 30, sub = 4, every = 1, send, seed, only, secs = shot.secs }) => {
     const area = areas.find((a) => a.id === shot.area);
     G.choices.drizzle = shot.rain ? 'on' : 'off';
@@ -494,6 +489,8 @@ export async function rig(G) {
     }
     await shot.set?.(R, state);
     slip = shot.slip ?? null;
+    if (shot.smoke) smoke(G).set(shot.smoke);
+    else G.fx.film?.away();
     const step = 1 / 120;
     for (let t = -(shot.before ?? 0.5); t < -1e-6; t += step) {
       input = shot.drive?.(t, R, state) ?? {};

@@ -71,14 +71,14 @@ const raised = (R, x, z, h, side = 0) => {
   R.G.sim.player.y = R.G.ground.height(q.x, q.z, 30);
   return line;
 };
-// Both cars on the street that the purple one stands on. lead, side: where the Maval is, metres ahead and to the right. v, v2: how fast each of them goes
-const two = ({ lead = 0, side = 3.2, v = 34, v2 = v, gear = 4, up, revs2, ...more }) =>
+// Both cars on the street that the purple one stands on. lead, side: where the Maval is, metres ahead and to the right. v, v2: how fast each of them goes. lamps2: the headlamps of the Maval
+const two = ({ lead = 0, side = 3.2, v = 34, v2 = v, gear = 4, up, revs2, lamps2 = 0.5, ...more }) =>
   star({
     sub: 14,
     at: [231.6, -306.2, 2.081],
     before: 0.6,
     lamps: 0.55,
-    second: { car: 'maval', at: [0, 0, 0], lamps: 0.5, revs: revs2 },
+    second: { car: 'maval', at: [0, 0, 0], lamps: lamps2, revs: revs2 },
     set: (R, s) => {
       const l = up ? raised(R, ...up) : R.ahead(),
         [x, , z] = R.at([lead, 0, side]);
@@ -115,6 +115,7 @@ export const SHOTS = {
   }),
   // silence, and the car comes past the lens to the statue. After two seconds its tail breaks out, and the music drops
   come: star({
+    smoke: { many: 110, a: 0.2, wild: 1.8 },
     sub: 14,
     secs: beats(8),
     at: [-404.6, 495, 2.3],
@@ -136,6 +137,7 @@ export const SHOTS = {
   }),
   // and from straight above, while it draws its ring round him
   ring: star({
+    smoke: { many: 170, a: 0.13, wild: 2.6, carry: 0.3 },
     sub: 14,
     secs: beats(8),
     at: [-404.6, 495, 2.3],
@@ -194,10 +196,7 @@ export const SHOTS = {
       s.p ??= R.at([-2.9, 0.34, 2.1]);
       R.cam(s.p, R.at([mix(0.9, 0.2, k), 0.62, 0.55]), 62, 0.05);
     },
-    tick: (t, k, R) => {
-      if (t > 0.45 && t < GO + 0.5)
-        for (const side of [-0.7, 0.7]) if (Math.random() < 0.5) R.puff(-1.5, side, 1.6, 0.34);
-    },
+    smoke: { many: 60, a: 0.2, wild: 1.1 },
   }),
   // both cars from the statue to Fergusson College, and the camera only turns. It comes to rest on a board by the road, and goes there
   race: star({
@@ -276,7 +275,7 @@ export const SHOTS = {
       if (t > 0.3 && !s.up) s.up = R.P.wish = 1;
       return { throttle: 1 };
     },
-    light: () => 1.5,
+    light: () => 3,
     cam: (t, k, R) => R.cam(R.inside([-0.02, 0.98, 0.2]), R.inside([0.4, 0.62, 0.1]), 58, -0.04),
   }),
   stop: star({
@@ -389,6 +388,7 @@ export const SHOTS = {
     at: [-385, 700, 0.92],
     fog: 0.002,
     far: 900,
+    light: () => 1.6,
     before: 0.6,
     set: (R, s) => {
       const l = raised(R, -384, 701, 0.92);
@@ -444,9 +444,7 @@ export const SHOTS = {
       s.p ??= R.at([-4.6, 0.5, 1.7]);
       R.cam(s.p, [mix(R.P.x, R.second.P.x, 0.5), s.p[1] + 0.35, mix(R.P.z, R.second.P.z, 0.5)], 64);
     },
-    tick: (t, k, R) => {
-      if (t < 0.8) for (const side of [-0.7, 0.7]) if (Math.random() < 0.5) R.puff(-1.5, side, 1.6, 0.3);
-    },
+    smoke: { many: 60, a: 0.045, wild: 1.3 },
   }),
   front: two({
     secs: beats(4),
@@ -454,7 +452,8 @@ export const SHOTS = {
     revs2: [[0, 3100], [1.4, 4300], [2.2, 4500]], // prettier-ignore
     lead: -1.2,
     side: 3.1,
-    lamps: 0.4,
+    lamps: 0.16, // or they burn a white patch into the wet road
+    lamps2: 0.16,
     cam: (t, k, R) => sees(R, [mix(8.4, 7.2, k), 0.34, mix(0.4, 1.9, k)], [0, 0.95, 1.5], 56, -0.05),
   }),
   flank: two({
