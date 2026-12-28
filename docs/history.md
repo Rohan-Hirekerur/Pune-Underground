@@ -569,3 +569,4 @@ Finished work, oldest first, with the measurements behind it. What is still to d
   - **Camera paths:** several of the first ones had a wall, a trunk or a parked car in front of them. The test finds a camera that runs into something, and did so once, but what stands in front of it only a picture shows: `node tools/sights.mjs`.
   - **It has to grow with the map,** so whatever stands only once in the city has to be in the list, or left out with a reason: `tests/sights.test.mjs`, and a step of its own in the skills `new-area`, `add-landmark` and `finish-change`.
   - **Hints** (`src/game/tips.js`): eleven, for keys, touch and controllers in their own words. New ones first, then the others in turn, and which were shown is remembered. "Street credit" is not among them, because it does not exist.
+  - Published on 28 December 2026 as an experimental version, and installed on the phone, for the user to try.
