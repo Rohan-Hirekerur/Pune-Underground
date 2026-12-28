@@ -375,17 +375,31 @@ export class Menus {
     }
   }
   // Takes what src/offline.js reports, plus its `install` and `update`. Both must run inside a tap, so they are called straight from the button. The settings show everything, the main menu only what matters now, and the pause screen only a new version or a fault.
-  offline({ state, why, done = 0, total = 0, bytes = 0, size = 0, updating, installable, install, update } = {}) {
+  offline({
+    state,
+    why,
+    done = 0,
+    total = 0,
+    bytes = 0,
+    size = 0,
+    updating,
+    installable,
+    install,
+    update,
+    store,
+  } = {}) {
     const part = size ? bytes / size : total ? done / total : 0,
       pc = `${Math.floor(Math.max(0, Math.min(1, part)) * 100)}%`,
       newer = state === 'update' && update,
-      act = newer ? () => update() : installable && install ? () => install() : null,
-      label = newer ? 'Restart to update' : 'Add to home screen';
+      later = state === 'waiting' && store,
+      act = newer ? () => update() : later ? () => store() : installable && install ? () => install() : null,
+      label = newer ? 'Restart to update' : later ? 'Save it now' : 'Add to home screen';
     const text =
       {
         saving: updating
           ? `Saving a new version, ${pc}`
           : `Saving for offline play, ${pc}${size ? ` of ${Math.round(size / 1e6)} MB` : ''}`,
+        waiting: 'On mobile data, so the whole city is not saved for offline play yet',
         ready: 'Ready to play without internet',
         update: 'A new version is ready',
         error:

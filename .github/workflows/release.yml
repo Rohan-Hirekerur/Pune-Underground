@@ -24,3 +24,7 @@ jobs:
           kind=--latest; title="Pune Underground ${GITHUB_REF_NAME#v}"
           case "$GITHUB_REF_NAME" in *-experimental) kind=--prerelease; title="${title%-experimental} (experimental)";; esac
           gh release create "$GITHUB_REF_NAME" release/Pune-Underground.html --verify-tag "$kind" --title "$title" --notes-file notes.md
+      # The website is built from the branch `live` (wrangler.jsonc), so only stable versions reach it
+      - name: Website
+        if: ${{ !endsWith(github.ref_name, '-experimental') }}
+        run: git push --force origin "$GITHUB_REF_NAME^{commit}:refs/heads/live"

@@ -57,7 +57,7 @@ dd {
   outline-offset: 3px;
 }
 
-/* title: a picture of the game, one tap, and a notice to read while the streets are laid */
+/* title: a film of the city while its streets are laid, and one tap. Where it cannot play, a painted picture and a notice to read (.rolling: it plays) */
 #boot {
   position: fixed;
   inset: 0;
@@ -98,6 +98,100 @@ dd {
   left: var(--sx);
   bottom: clamp(74px, 19vh, 190px);
 }
+#reel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.rolling #reel {
+  opacity: 1;
+}
+.rolling::after {
+  background:
+    linear-gradient(180deg, rgba(4, 5, 9, 0.62), rgba(4, 5, 9, 0) 30%),
+    linear-gradient(0deg, rgba(4, 5, 9, 0.88), rgba(4, 5, 9, 0) 42%);
+}
+.rolling .front {
+  top: max(var(--t), 5vh);
+  bottom: auto;
+}
+#boot.rolling h1 {
+  font-size: clamp(38px, 5.4vw, 88px);
+}
+.rolling .notice {
+  display: none;
+}
+/* opened inside another app (src/inside.js) */
+.outside {
+  position: absolute;
+  z-index: 2;
+  left: var(--sx);
+  right: var(--sr);
+  bottom: 46px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 14px 18px;
+  border-radius: 8px;
+  background: var(--panel);
+  cursor: default;
+}
+.outside p {
+  flex: 1 1 260px;
+}
+.outside :is(b, span) {
+  display: block;
+}
+.outside b {
+  font-size: 22px;
+  color: var(--lime);
+}
+.outside :is(a, button) {
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--ink);
+}
+.outside a {
+  background: var(--lime);
+  color: #0a1204;
+}
+#boot.app :is(.scene, .load) {
+  display: none;
+}
+/* what the scene shows */
+.scene {
+  position: absolute;
+  z-index: 1;
+  left: var(--sx);
+  right: calc(var(--sr) + 240px); /* beside the button */
+  bottom: 46px;
+  display: none;
+  text-shadow: 0 1px 10px #000;
+}
+.rolling .scene {
+  display: block;
+}
+.scene :is(b, span) {
+  display: block;
+}
+.scene b {
+  font-size: clamp(24px, 2.7vw, 46px);
+  line-height: 1.3;
+}
+.scene span {
+  font-size: clamp(16px, 1.4vw, 24px);
+  color: var(--lime);
+}
 #boot h1,
 .logo h1 {
   font-size: clamp(52px, 11vw, 168px);
@@ -116,23 +210,33 @@ dd {
   margin-top: 0.16em;
 }
 .ask {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  margin-top: clamp(12px, 3.5vh, 34px);
-  font-size: clamp(21px, 2.4vw, 34px);
-  font-weight: 700;
-  font-style: italic;
-  text-shadow: 0 1px 8px #000;
-  animation: ask 1.7s ease-in-out infinite;
+  position: absolute;
+  z-index: 1;
+  right: var(--sr);
+  bottom: 46px;
+  display: grid;
+  justify-items: center;
+  min-width: 200px;
+  padding: 9px 30px 10px;
+  border-radius: 6px;
+  background: var(--lime);
+  color: #0a1204;
+  line-height: 1.25;
+  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.5);
+}
+.ask b {
+  font-size: clamp(21px, 1.9vw, 30px);
 }
 .ask span {
-  font-style: normal;
-  color: var(--lime);
+  font-size: clamp(15px, 1.2vw, 18px);
+  font-weight: 600;
+}
+.ready .ask {
+  animation: ask 1.7s ease-in-out infinite;
 }
 @keyframes ask {
   50% {
-    opacity: 0.45;
+    transform: scale(1.06);
   }
 }
 .build {
@@ -178,7 +282,7 @@ dd {
 .halted {
   cursor: default;
 }
-.halted :is(.ask, .notice, .load) {
+.halted :is(.ask, .notice, .load, .scene, #reel) {
   display: none;
 }
 .halt {
@@ -2682,6 +2786,19 @@ kbd path {
   }
   .front {
     bottom: 44%;
+  }
+  .rolling .front {
+    bottom: auto;
+  }
+  #boot.rolling h1 {
+    font-size: 15vw;
+  }
+  .scene {
+    right: var(--sr);
+    bottom: 142px;
+  }
+  .ask {
+    left: var(--sx);
   }
   .figures {
     top: auto;

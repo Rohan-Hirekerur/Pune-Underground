@@ -80,7 +80,8 @@ const fail = (t, error = t, kind) => {
   else document.getElementById('bootmsg').textContent = t;
   startWatch.fail(error, kind);
 };
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
+const START = 42e6, // bytes, unpacked, that arrive before the first metre can be driven: measured, and only for the bar
+  clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
   calm = matchMedia('(prefers-reduced-motion: reduce)'),
   get = (u, kind) =>
@@ -110,6 +111,11 @@ async function boot() {
   const early = setInterval(() => {
     if (pad.poll() && pad.hits.size) title.press();
   }, 60); // a controller can start the game too
+  {
+    const waits = setInterval(() => startWatch.alive(), 5000); // it is the player who takes the time here
+    await title.outside();
+    clearInterval(waits);
+  }
   const loaded = await loadAreas(get),
     { areas } = loaded,
     next = baton.take(), // next: what the player was doing before the page had to be loaded again
@@ -277,7 +283,19 @@ async function boot() {
     setTimeout(() => menus.top === 'bye' && window.close(), 1600); // long enough to read it
   }
   mark('menu');
-  title.progress(0.02, 'Laying the roads');
+  // The bar follows what has really arrived. A copy that brings its files with it has nothing to wait for but the unpacking
+  const laid = { bytes: 0, streets: 0, far: 0 },
+    lay = () => {
+      const share = globalThis.PUNE_FILE ? laid.streets : 0.8 * Math.min(1, laid.bytes / START) + 0.2 * laid.streets;
+      laid.far = Math.max(laid.far, share);
+      title.progress(0.02 + laid.far * 0.6, 'Laying the roads');
+    },
+    arrivals = new PerformanceObserver((l) => {
+      for (const e of l.getEntries()) if (!e.name.includes('/intro/')) laid.bytes += e.decodedBodySize;
+      lay();
+    });
+  arrivals.observe({ type: 'resource', buffered: true });
+  lay();
   await new Promise((r) => setTimeout(r, 30));
   const renderer = new THREE.WebGPURenderer({
       canvas: document.getElementById('view'),
@@ -433,7 +451,8 @@ async function boot() {
   {
     let far = 0;
     const more = (f) => {
-      title.progress(0.04 + f * 0.36);
+      laid.streets = f;
+      lay();
       if (f > far) startWatch.alive();
       far = Math.max(far, f);
     };
@@ -441,6 +460,7 @@ async function boot() {
     await startWatch.wait('/tex/ boards', city.parts.get(here.id).painted);
     await startWatch.wait('/tex/tree_shapes.bin', city.trees.there);
   }
+  arrivals.disconnect();
   mark('streets');
   {
     const e = await env;
@@ -1315,7 +1335,7 @@ async function boot() {
       }
   const from = performance.now(),
     tick = setInterval(
-      () => title.progress(0.42 + 0.55 * (1 - Math.exp(-(performance.now() - from) / 9000)), 'Lighting the street'),
+      () => title.progress(0.62 + 0.36 * (1 - Math.exp(-(performance.now() - from) / 9000)), 'Lighting the street'),
       200,
     );
   await pipe.scenePass.compileAsync(renderer);

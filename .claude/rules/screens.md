@@ -1,9 +1,9 @@
 ---
 paths:
-  - "src/game/{menus,lines,settings,setup,atlas,labels,update,prompt,bay,title,hud,pad,trigger,input,keys,touch,signals,horn,dom,choices,audio,music,roar,squeal,voices}.js"
+  - "src/game/{menus,lines,settings,setup,atlas,labels,update,prompt,bay,title,reel,hud,pad,trigger,input,keys,touch,signals,horn,dom,choices,audio,music,roar,squeal,voices}.js"
   - "tools/sound/*.mjs"
   - "src/style.css"
-  - "src/{keep,offline,screen,main,start}.js"
+  - "src/{keep,offline,screen,main,start,roll,inside}.js"
   - "vite.config.js"
   - "public/sw.js"
   - "tools/single-file.mjs"
@@ -18,6 +18,9 @@ paths:
 - **After leaving, nothing may make a sound** until the player comes back: every way to wake the sound goes through `wake` in `src/game/audio.js`.
 - **Settings and Handling are lines, one below the other** (user, 24 Dec 2026): up and down choose the line, left and right change the value (`src/game/lines.js`). A new setting is one `row(...)` with `data-line`, and its buttons get `tabindex="-1"`: a line only presses them, so finger, mouse, keys and controller do the same. `tools/drive.mjs` goes through every line in the check.
 - **Full screen and sound start only inside a tap, a click or a button press,** and asking for full screen uses that tap up. Buttons that need the tap for something else, such as installing, carry `data-raw`.
+- **The film on the first screen is only a picture** (`src/roll.js`): nothing may wait for it, and it has no sound, or no browser would start it. It is written into the page as text, like the watcher of the start. The web host hands out no parts of a file, so jumping to a moment does not work there, and Safari gets the film whole. A new order of the scenes in `src/game/reel.js` needs `node tools/intro.mjs`, or the words no longer fit.
+- **A tap before everything is loaded only brings sound and full screen,** and the button says so. The game then goes on by itself.
+- **Nobody pays for the whole city unasked:** on mobile data `src/offline.js` waits for a tap. `localhost` is exempt, or `npm run phone:install` would store nothing on a phone that is on mobile data.
 - **Another graphics level reloads the page:** `baton` in `src/keep.js` carries over what the player was doing. Another part of the city does not (`travel` in `src/main.js`), so nothing on a screen may remember the first one: `arrive` tells every screen where the car is now, after a jump and when the car drives across.
 - **Both maps draw every part that is open** (`parts` in `src/game/streetmap.js`). A street belongs to one part only, and a barricade counts only while nothing is open behind it.
 - **Whatever is written on the city map asks for room first** (`Room` in `src/game/labels.js`, used by `letter` in `src/game/atlas.js`), or names cover each other again. What is most important asks first. The signs of the parts are placed on the screen instead (`signs`), because from far away they keep to its edge. Look at a map on the phone as well: a whole part fits a computer at a zoom that has names, and a phone only at one that has not.

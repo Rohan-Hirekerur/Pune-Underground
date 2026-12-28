@@ -242,7 +242,11 @@ test('it stands in the page before everything that could hold it up', () => {
   const html = vite.plugins[0].transformIndexHtml.handler(fs.readFileSync('index.html', 'utf8')),
     at = (t) => html.indexOf(t);
   assert.ok(at('charset') < at('startWatch') && at('startWatch') < at('<link'));
-  assert.equal(html.match(/<\/script>/g).length, 2, 'nothing in it may close its script early');
+  assert.equal(
+    html.match(/<\/script>/g).length,
+    3,
+    'the watcher, the film and the game: nothing in them may close a script early',
+  );
   const code = /<script>([\s\S]+?)<\/script>/.exec(html)[1],
     p = page();
   delete p.win.startWatch;

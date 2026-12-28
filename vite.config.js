@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { roll } from './src/roll.js';
 import { watch } from './src/start.js';
 // Which build this is (src/game/update.js). On GitHub GITHUB_REF_NAME is the tag of a release (.github/workflows/release.yml); elsewhere it is missing or the
 // name of a branch, and then the game goes by the day and the commit and never asks for a newer version
@@ -21,7 +22,14 @@ const start = {
   name: 'start',
   transformIndexHtml: {
     order: 'pre',
-    handler: (html) => html.replace('<!--start-->', () => `<script>(${watch})(window)</script>`),
+    handler: (html) =>
+      html
+        .replace('<!--start-->', () => `<script>(${watch})(window)</script>`)
+        .replace(
+          '<!--reel-->',
+          () =>
+            `<video id="reel" muted loop playsinline disablepictureinpicture preload="auto" tabindex="-1" aria-hidden="true"></video><script>(${roll})(window)</script>`,
+        ),
   },
 };
 export default {

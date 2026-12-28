@@ -21,6 +21,7 @@ const SKIP = (n) =>
     n === css ||
     n.startsWith('icons/') ||
     n.endsWith('.webmanifest') ||
+    n.startsWith('intro/') ||
     n === 'map/jm.json',
   pack = names.filter((n) => !SKIP(n)); // the last one is only for tests
 const TYPE = {
@@ -120,6 +121,7 @@ const fd = fs.openSync(out, 'w'),
 put(
   html
     .replace(/\s*<script type="module"[^>]*><\/script>/, '')
+    .replace(/<video id="reel"[\s\S]*?<\/script>/, '') // starts within seconds, so no film: the painted title stays
     .replace(/\s*<link rel="(stylesheet|manifest|icon|apple-touch-icon)"[^>]*>/g, '')
     .replace(
       '</head>',

@@ -6,7 +6,8 @@ import { createHash } from 'node:crypto';
 const out = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, '../dist')),
   worker = path.join(out, 'sw.js'),
   MARK = /const VERSION = '[^']*'/,
-  SKIP = new Set(['sw.js', 'precache.json']);
+  // _headers is for the web host and cannot be fetched. The upright film is only for the first visit: a stored game opens sideways
+  SKIP = new Set(['sw.js', 'precache.json', '_headers', 'intro/tall.mp4']);
 if (!fs.existsSync(path.join(out, 'index.html')) || !fs.existsSync(worker)) {
   console.error(`No built game in ${out}. Run: npm run build`);
   process.exit(1);

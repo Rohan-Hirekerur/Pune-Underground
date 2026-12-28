@@ -1,0 +1,12 @@
+# Read by the web host (Cloudflare, wrangler.jsonc), never sent to a player.
+# The host packs only kinds of files that it knows, and the maps, models and the night sky are none of them. Under this name it packs them, to about half.
+# The game does not look at the name: it reads the bytes.
+/*.bin
+  Content-Type: application/wasm
+/*.glb
+  Content-Type: application/wasm
+/*.hdr
+  Content-Type: application/wasm
+# their names change with what is in them
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

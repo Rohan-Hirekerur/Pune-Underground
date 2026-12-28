@@ -38,6 +38,18 @@ To update, connect the phone and run the same command. Only changed files are se
 
 The Wi-Fi address from `npm run phone` cannot do this, because Chrome does not store games from an address with a home-made certificate. A public https website can: the first visit stores the game, and later visits work offline.
 
+### The website
+
+The game is made to be served as plain files. Cloudflare builds the branch `live` and sends them out; nothing runs there but files. Only a stable release moves that branch (`.github/workflows/release.yml`), so an experimental one never reaches the website.
+
+Set up once, in the Cloudflare dashboard, with a free account:
+
+1. Workers & Pages, Create application, connect GitHub, and choose this repository only.
+2. Name `pune-underground`, the same as in `wrangler.jsonc`. Build command `npm run build`, deploy command `npx wrangler deploy`.
+3. Settings, Build, Branch control: production branch `live`, builds for other branches off.
+
+`public/_headers` tells the host to send maps and models packed. A first visit then fetches about 27 MB before the first metre, instead of 42. After that the game stores the whole city on the device, except on mobile data: there it asks first (`src/offline.js`).
+
 ### One file for a tablet or another computer
 
 ```sh
@@ -144,6 +156,8 @@ The figures in the garage are measured with the driving model, so they are true 
 | `areas/`, `tools/area.mjs`, `tools/area/` | Settings and to-do list of each part of the city, and the script that drafts a new one: see [areas/README.md](areas/README.md) |
 | `public/areas/` | The drafts as the game loads them, and `index.json`: every part of the city, finished or not, for the menu and the city map. Written by the script |
 | `src/areas.js`, `src/keep.js`, `src/game/clouds.js` | Which part of the city opens, choices that outlive a reload, and the clouds on the city map (`tools/build-clouds.mjs` paints them) |
+| `src/roll.js`, `src/game/reel.js`, `tools/intro.mjs` | The film on the first screen while the city loads: what starts it, its scenes and words, and the tool that cuts it out of the shots of the teaser into `public/intro/` (needs ffmpeg) |
+| `src/inside.js` | Notices when a link was opened inside Instagram or another app, and offers the real browser before the game is fetched |
 | `src/game/menus.js` | The screens, the way between them, and moving about with keys or a controller. Each screen has its own file: `title.js`, `atlas.js` (city map), `bay.js` (garage), `setup.js` (handling), `settings.js` |
 | `src/game/choices.js`, `src/screen.js` | What the player chose, kept on the device, and full screen |
 | `src/world/garage.js` | The garage itself, built like a square of the city, 600 m beyond the edge of the map |

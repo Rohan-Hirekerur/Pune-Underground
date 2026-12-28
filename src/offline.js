@@ -2,12 +2,18 @@
 // onState({ state, why, done, total, bytes, size, updating, installable, installed, kept, install, update }):
 //   unavailable  why: 'development' | 'address' (page is not secure) | 'browser' | 'certificate' | 'file' (the whole game is this one file)
 //   saving       done of total files, bytes of size; updating = true when an older version already works offline
+//   waiting      nothing is stored yet, because the player is on mobile data; store() does it anyway. Starts by itself on Wi-Fi
 //   ready        everything is stored; kept = the browser promised not to clear it by itself
 //   update       a newer version is stored; it starts the next time the game opens, or at once with update()
 //   error        first download failed, why: 'network' | 'space', message; tries again by itself and carries on from the files it has
 const nav = globalThis.navigator,
   sw = nav?.serviceWorker,
+  line = nav?.connection,
   WAIT = [5, 20, 60, 300]; // seconds between tries
+// The whole city is more than twice what the start needs. Nobody should pay for that without being asked. An iPhone does not tell, so there it is stored.
+// What comes over a cable (npm run phone:install) costs nothing, although the phone may be on mobile data at that moment
+export const costly = (c = line, host = globalThis.location?.hostname) =>
+  !!c && !/^(localhost|127\.|\[::1\])/.test(host ?? '') && (c.saveData === true || c.type === 'cellular');
 let prompt = null,
   installed = false,
   emit = () => {};
@@ -44,7 +50,8 @@ export function setupOffline(onState = () => {}) {
     reg = null,
     tries = 0,
     timer = 0,
-    switching = false;
+    switching = false,
+    wanted = false; // the player asked for it, whatever the line costs
   const set = (o) => {
       s = { ...s, why: undefined, ...o };
       emit();
@@ -58,6 +65,7 @@ export function setupOffline(onState = () => {}) {
       kept,
       install: api.install,
       update: api.update,
+      store: api.store,
     });
   emit = () => s.state && onState(view()); // silent until the first answer is known
   const api = {
@@ -81,6 +89,11 @@ export function setupOffline(onState = () => {}) {
       switching = true;
       reg.waiting.postMessage({ t: 'skip' });
       return true;
+    },
+    // Stores the game although the line may cost money
+    store: () => {
+      wanted = true;
+      start();
     },
     get state() {
       return view();
@@ -146,10 +159,14 @@ export function setupOffline(onState = () => {}) {
   addEventListener('online', () => {
     if (timer) start();
   });
+  line?.addEventListener?.('change', () => {
+    if (s.state === 'waiting' && !costly()) start();
+  });
   async function start() {
     clearTimeout(timer);
     timer = 0;
     try {
+      if (!wanted && !reg && costly() && !(await sw.getRegistration())) return void set({ state: 'waiting' });
       if (reg?.active) await reg.update();
       else {
         reg = await sw.register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: 'none' });
