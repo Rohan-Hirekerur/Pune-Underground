@@ -833,47 +833,52 @@ The music is `tools/teaser/score.mjs`: the group from Thane as in the songs for 
 
 ## 8. Second teaser: our own soundtrack, no words
 
-**No song and no voices** (user, 28 December 2026, #107): "Chuck this idea. ... we won't be able to add good models for grandpa or grandson either in the teaser. The video is more driving focused than human models". So the music is made like the first time, in `tools/teaser/score.mjs`, with the sounds of the game's own cars over it, and what has to be said stands on the screen. The plan is below.
+**No song, no people and no voice but one** (user, 28 December 2026, #107): "Chuck this idea. ... we won't be able to add good models for grandpa or grandson either in the teaser. The video is more driving focused than human models". So the sound is made like the first time, by script, with the sounds of the game's own cars: `tools/teaser/mix2.mjs`. The plan is `edit2.mjs`, the shots are in `shots2.js`.
 
 What was tried that day, and why it failed:
 
 - **A song in which a crowd asks and a woman answers** (commit 105ed77). "A bit like a training video lyrics or something meant for the school", and no anticipation. Question and answer in short, evenly rhymed lines is the rhythm of a classroom, and there was no secret to wait for.
 - **Street rap with the user's story of a grandfather, his grandson and a car meet** (commit 0262fe3, with the message for Gemini). "Dialogs seem like they are force fit into the music."
 - **The same story with spoken lines over a soundtrack.** No recordings to be had, and no people in the game that stand up to a close look.
+- **Messages on the screen** ("५ मिनिटात आलो"): "still not sold on the dialogs".
 
 What stays: for people of 18 to 24 first and 25 to 34 second, street, sarcastic, "thrilling and anticipative". The Dakkhan in Paithani purple. "लवकरच" at the end.
 
-**The opening is the user's** (28 December 2026): black, and the old man from the end of "एक ते चार बंद" says "आवाज कमी करा. एक वाजलाय." Then shots with nothing but the sound of the car, each cut off to black and silence, shorter and shorter: ignition, the car pulling away from low on its right, JM Road from a drone. A single stroke of the tasha ends each black. The music drops with a drift of 270 degrees round the statue of Sambhaji Maharaj. A version with messages on the screen ("५ मिनिटात आलो") was turned down: "still not sold on the dialogs".
+**The opening is the user's:** black, and the old man from the end of "एक ते चार बंद" says "आवाज कमी करा. एक वाजलाय." ("perfect"). Then shots with nothing but the sound of the car, each cut off to black and silence. The blacks begin "slightly longer and can end with no black gaps", and a single stroke of the tasha ends each. "Let the tyres screech while car revs for first time." "While shooting keep no traffic on the roads." The music drops with a drift of 270 degrees round the statue of Sambhaji Maharaj.
 
-Found out for it:
+**The ending is the user's too:** both cars race on FC Road, seen from one place by a camera that only turns, "like f1 shots", from the left, where the statue is, towards Fergusson College. They leave the picture, and the camera zooms onto a blue road board that stands there in the street: the lens, not the board. It says "लवकरच". No second "आवाज कमी करा", "because reel will loop from there anyways": one last stroke and a fade to black, which is the black of the beginning.
 
-- The line stands alone in `public/music/one-to-four.mp3`, from 136.9 to 139.5 s, without music under it.
-- 270 degrees round the statue, with the island on the right as traffic goes, lead from JM Road straight into FC Road. The road there is 7 m wide at its narrowest, north of the island, and up to 20 m elsewhere. A line 12 m from the statue is 56 m long.
-- 120 beats a minute instead of 150: the recording of the group from Thane was made at 119, and a beat is exactly 15 pictures at 30 a second.
-- The game has no sound of a starter motor. In the first teaser every shot rang on for 0.12 s after its cut; here silence has to be silence.
-- The first teaser had its drop on a drift round a statue too, that of Maharshi Karve, seen from low down. So this one has to look different.
+**The middle is ours,** and the user agreed: engine off, rain, and the white lamps of the Maval come on behind the purple Dakkhan. The Dakkhan starts its engine, and that is the answer.
 
-**The ending is the user's too** (the same day): both cars race on FC Road, seen from one place by a camera that only turns, "like f1 shots". A fast pan follows them from the left, where the statue is, towards Fergusson College. They leave the picture, the camera zooms onto one of the blue road boards of the game, and instead of a place it says "लवकरच".
-
-**The plan,** about 52 seconds. Agreed are the opening and the ending, the middle is our proposal:
+**The plan,** 57 seconds at 120 beats a minute:
 
 | From | Picture | Sound |
 | --- | --- | --- |
-| 0:00 | Black, the line on the screen | The line, then silence |
-| 0:03.5 | Ignition, low right side, drone over JM Road, then three glimpses, with black after each: 1.5 s, 1 s, 0.5 s, 0.25 s | Only the car. One stroke of the tasha ends each black, each heavier than the one before; the last ones become a roll that is cut off |
-| 0:15.5 | Black | Nothing for a second, then tyres |
-| 0:17.5 | 270 degrees round the statue in one shot, from high above, coming down. Then other streets, not FC Road, which is kept for the end | The drop: half as many kicks for the turn, then the street runs |
-| 0:29 | Black once more, engine off, rain; the lamps of the Maval come on behind | Strokes with the lamps |
-| 0:33 | Purple Dakkhan against black Maval, a cut on every beat | Second drop |
-| 0:43.5 | FC Road, the pan | The music stops with one stroke. Two engines come, pass and go |
-| 0:48 | The empty road, then the board | "आवाज कमी करा.", quiet, and the last stroke when the zoom stops |
+| 0:00 | Black | The line, then silence |
+| 0:04 | Ignition, 2.5 s | Starter, the engine catches, one short rev |
+| 0:06.5 | Black, 2 s | Silence, and a stroke at its end, as after every black |
+| 0:08.5 | From low on the right, the car pulls away, 3 s | Tyres screech, bangs in the exhaust |
+| 0:11.5 | Black, 1.5 s; JM Road from a drone, 2 s; black, 1 s; the gear lever, 1 s; black, half a second; the needle; black, a quarter | Only the car |
+| 0:18.2 | No black any more: brake lamp, tyre, nose, needle, tyre | A stroke on every cut, faster and faster |
+| 0:20 | The Dakkhan comes to the statue | Hush, then the tyres |
+| 0:22 | 270 degrees round the statue, from high above, coming down | The drop: half as many kicks for the turn, then the street runs |
+| 0:27 | Z bridge, arches, neon, nose, gear | Bell, bass, the group from Thane |
+| 0:34 | Black, rain, two cars | The band stops like a tape. A key, metal cooling down, lamps, a starter |
+| 0:38 | Purple Dakkhan against black Maval | Second drop |
+| 0:48 | FC Road, the pan, the board | Two engines come, pass and go. A last stroke when the zoom stops |
 
-**A sketch of the sound** with the opening, four bars of the drop and the ending, 34 s, waits for the user's ears: `data/teaser/two/sketch.mp4`, with shots of the first teaser as stand-ins, and its scripts in `src/` beside it (not in git, a draft). What it showed:
+What was learned:
 
-- The cars need no film. Revs, gear, foot and slip drawn by hand go through the game's own sound code, and eight sounds are ready in four seconds. So the sound can be made first and the shots filmed to it.
-- **Starter motor:** cranking from [a Volvo 245](https://freesound.org/s/322974/) by nissse (26.0 to 27.0 s, very quiet), the moment it catches from [a Mini](https://freesound.org/s/572307/) by Urkki69 (1.6 s), both CC0, then our own Dakkhan. Only the listening copies are there. Into `CREDITS.md` when they are used.
-- The pass on FC Road is computed: 55 m/s, 7 m from the camera, each moment heard as late as its way is long. The pitch falls by itself.
-- The line is 9 dB too quiet beside the cars and has to be brought closer.
+- The line stands alone in `public/music/one-to-four.mp3`, from 136.9 to 139.5 s, without music under it. It is 9 dB too quiet beside the cars and has to be brought closer.
+- 270 degrees round the statue, with the island on the right as traffic goes, lead from JM Road straight into FC Road. The road there is 7 m wide at its narrowest, north of the island, and up to 20 m elsewhere. The car never touches the island, and that shot has no words and no joke.
+- 120 beats a minute instead of 150: the recording of the group from Thane was made at 119, and a beat is exactly 15 pictures at 30 a second.
+- **The tune** is a bell of two square waves with a ratio of 1.48, in Bhairavi over D, with a sliding low bass: "Bell tune is fine."
+- **Starter motor:** the game has none. Two recordings from Freesound, both CC0, are kept beside the scripts: `starter.mp3` and `catch.mp3` (`CREDITS.md`). The engine that follows is our own Dakkhan.
+- **The cars need no film,** and the ear may hear other revs than the ones that were driven. A car that is filmed at an even speed hums at one note. `revs` in a shot draws the climb up to the red line and the change of gear, for the sound only.
+- **The pass on FC Road is computed:** each moment is heard as late as its way to the camera is long. The pitch falls by itself.
+- In the first teaser every shot rang on for 0.12 s after its cut. Here silence has to be silence.
+- **A phone has no low notes.** The idle of the Maval is almost nothing else, so its overtones are brought out.
+- The first mix was pressed to -8.4 LUFS. The first teaser has -13, and the breath between loud and quiet is what this one lives from.
 - Black pictures and pictures from JPG have different ranges of brightness. Put together without care, black becomes dark grey.
 - The board carries two signs, as at a crossing: the name of the game above, "लवकरच" below. Otherwise the name would be nowhere in the film.
 

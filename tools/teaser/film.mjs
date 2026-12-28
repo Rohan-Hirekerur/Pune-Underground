@@ -1,9 +1,10 @@
 // Films the shots of the teaser in the running game, picture by picture on Ultra, however long each one takes.
-// node tools/teaser/film.mjs [shot,shot...] [look]      look: eight pictures of each shot on one sheet, quickly
+// node tools/teaser/film.mjs [shot,shot...] [look | log]      look: eight pictures of each shot on one sheet, quickly. log: only what the cars did, for the sound, and no pictures
 //   WIDE=1 before it: in landscape, into data/teaser/wide/. The same word before sound.mjs, mix.mjs and cut.mjs
 //   FAST=1 before it: fewer exposures for each picture, in less than half the time. Fast things leave double edges
 //   DPR=1 before it: 1080p instead of 4K, in about a quarter of the time. Enough for the website (tools/site/pictures.mjs)
 //   SEED=5 before it: with other traffic. The number of the best one goes into shots.js
+//   PLAN=tools/teaser/edit2.mjs before it: the shots of the second teaser (shots2.js). The same word before sound.mjs and cut.mjs
 // Writes data/teaser/<shot>/0001.jpg ..., and <shot>.json with what the car did, for the sound. A shot that is there is kept: name it to film it again.
 import { spawn } from 'node:child_process';
 import { execFileSync } from 'node:child_process';
@@ -11,15 +12,23 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
+import { pathToFileURL } from 'node:url';
 import { find, launch } from '../programs.mjs';
-import { BEAT, CUTS, END } from './edit.mjs';
 const ROOT = path.join(import.meta.dirname, '../..'),
+  // SCENES: the file with the shots of a plan, if it has its own
+  {
+    BEAT,
+    CUTS,
+    END,
+    SCENES = 'tools/teaser/shots.js',
+  } = await import(pathToFileURL(path.join(ROOT, process.env.PLAN ?? 'tools/teaser/edit.mjs')).href),
   WIDE = !!process.env.WIDE,
   OUT = path.join(ROOT, 'data/teaser', WIDE ? 'wide' : ''),
   PORT = 5299,
   words = process.argv.slice(2),
   look = words.includes('look'),
-  names = (words.find((w) => w !== 'look') ?? '').split(',').filter(Boolean),
+  dry = words.includes('log'),
+  names = (words.find((w) => w !== 'look' && w !== 'log') ?? '').split(',').filter(Boolean),
   up = (url) =>
     fetch(url).then(
       () => true,
@@ -77,13 +86,13 @@ if (!(await page.evaluate((q) => !!window.G?.ready && location.search === q, GAM
 }
 const begin = async () => {
     await page.waitForFunction(() => window.G?.ready);
-    return page.evaluate(async () => {
+    return page.evaluate(async (scenes) => {
       const v = `?${Date.now()}`,
         { rig } = await import(`/tools/teaser/rig.js${v}`);
       window.R = await rig(window.G);
-      window.SHOTS = (await import(`/tools/teaser/shots.js${v}`)).SHOTS;
+      window.SHOTS = (await import(`/${scenes}${v}`)).SHOTS;
       return Object.entries(window.SHOTS).map(([k, s]) => [k, s.secs]);
-    });
+    }, SCENES);
   },
   list = await begin();
 console.log(
@@ -96,10 +105,12 @@ console.log(
 for (const [name, secs] of list) {
   folder = path.join(OUT, look ? 'look' : name);
   if (!names.length && !CUTS.some((c) => c[1] === name)) continue;
-  if (names.length ? !names.includes(name) : !look && fs.existsSync(path.join(OUT, `${name}.json`))) continue;
+  if (names.length ? !names.includes(name) : !look && !dry && fs.existsSync(path.join(OUT, `${name}.json`))) continue;
   if (!(await page.evaluate(() => !!window.R && !!window.G?.ready).catch(() => false))) await begin();
-  if (!look) fs.rmSync(folder, { recursive: true, force: true });
+  if (!look && !dry) fs.rmSync(folder, { recursive: true, force: true });
   fs.mkdirSync(folder, { recursive: true });
+  // pictures of an earlier take, kept with KEEP=1, would get between the new ones
+  if (look) for (const f of fs.readdirSync(folder)) if (f.startsWith(name + '-')) fs.rmSync(path.join(folder, f));
   const T = Date.now(),
     all = await page
       .evaluate(
@@ -128,7 +139,7 @@ for (const [name, secs] of list) {
           name,
           look,
           process.env.SEED ? +process.env.SEED : undefined,
-          used(name, Math.round(secs * 30)),
+          dry ? [] : used(name, Math.round(secs * 30)),
           !!process.env.FAST,
         ],
       )

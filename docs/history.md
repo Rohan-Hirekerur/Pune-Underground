@@ -655,3 +655,13 @@ Finished work, oldest first, with the measurements behind it. What is still to d
   - **A name that was asked for too early is remembered as missing.** The laptop had looked for the domain before it existed and could not open it for a while, although it was there for everybody else.
   - **One lakh views** (the evening of 28 December 2026): 1,01,466 views and 5,577 likes on Instagram, after 85,748 and 4,588 earlier that day. The user: "Yaay! we crossed 5k likes and 1 Lakh views!!!" With a 1 in it the rolling figure had gaps, because each wheel was as wide as its widest figure. Now it is as wide as the one that it stops at.
   - **The songs are off the page** until the first video is on YouTube. The section comes back by itself with the first entry in `VIDEOS` (`src/site/links.js`).
+- **The second teaser: two of our cars in one picture, and sound without a song** (29 Dec 2026, #107, `docs/music.md`, section 8). 57 s, 23 shots, opening and ending by the user. What the tools can do since:
+  - **A second car of our own** (`shot.second` in `tools/teaser/rig.js`): the game has only one, and the one chosen before stays in the scene, hidden. It gets physics of its own on the same streets. Its sound is rendered by itself, so the mix can put each car where it is.
+  - **Things that the physics would not do** (`slip`): tyres that scream while the brakes hold the car, an engine that dies.
+  - **A road board that fills the picture** (`R.board`), painted for the shot, because the boards of the game are too coarse for a zoom.
+  - **Only the log** (`film.mjs <shot> log`): what the cars do, in one second instead of a minute, when only the sound needs it.
+  - **An even speed is a dull sound.** In the race both cars were at 130 km/h and at 4,700 revs, a hum. The ear gets other revs than the ones that were driven (`revs`).
+  - **A black car at night from above is nothing.** It needed more light in the shot, and its lamps, which flash twice.
+  - **JM Road from a drone is mostly crowns.** Only one gap of some 25 m, before the second crossing, shows the road. At 22 m/s the car is in it for more than a second, at 31 it was gone before one had seen it.
+  - **`sed` on a Mac does not know `\b`,** says nothing and changes nothing. The mix stayed as loud as before, and only measuring it again showed why.
+  - **The sound of a shot is never the same twice,** because the noise of the tyres is random: up to 0.7 dB in a tenth of a second between two runs of the same tool. So files cannot be compared byte for byte to see whether a change did harm.

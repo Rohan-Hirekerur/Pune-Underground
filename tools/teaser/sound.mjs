@@ -1,11 +1,17 @@
 // What the cars and the street sound like in the shots: film.mjs wrote down everything the game wanted to be heard, and here the game's own sound code plays it, without a loudspeaker.
-//   node tools/teaser/sound.mjs [shot,shot...]      writes data/teaser/<shot>.wav for each shot of the cut
+//   node tools/teaser/sound.mjs [shot,shot...]      writes data/teaser/<shot>.wav for each shot of the cut, and <shot>-2.wav for the other car in it
+//   PLAN=tools/teaser/edit2.mjs before it: the second teaser. For the shots that a plan names in APART, engine and tyres come one by one as well: <shot>-engine.wav, <shot>-tyres.wav
 import { browse } from '../programs.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { CUTS } from './edit.mjs';
+import { pathToFileURL } from 'node:url';
 const ROOT = path.join(import.meta.dirname, '../..'),
+  {
+    APART = [],
+    CUTS,
+    SCENES = 'tools/teaser/shots.js',
+  } = await import(pathToFileURL(path.join(ROOT, process.env.PLAN ?? 'tools/teaser/edit.mjs')).href),
   WIDE = !!process.env.WIDE,
   OUT = path.join(ROOT, 'data/teaser', WIDE ? 'wide' : ''),
   only = process.argv[2]?.split(','),
@@ -13,29 +19,35 @@ const ROOT = path.join(import.meta.dirname, '../..'),
     (n) => n && (!only || only.includes(n)) && fs.existsSync(path.join(OUT, `${n}.json`)),
   ),
   TYPE = { '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.json': 'application/json' };
+// A shot that lasts two seconds cruises in one gear. revs: [[second, rpm], ...] lets the engine climb and change gear instead, for the ear only; second.revs for the other car
 const PAGE = `<!doctype html><script type="module">
 import { Audio } from '/src/game/audio.js';
-import { SHOTS } from '/tools/teaser/shots.js';
+import { SHOTS } from '/${SCENES}';
 const say = (u, b) => fetch(u, { method: 'POST', body: b });
+const at = (l, t) => { let i = 0; while (i < l.length - 2 && t >= l[i + 1][0]) i++; const [[a, v], [z, w]] = [l[i], l[i + 1]]; return v + (w - v) * Math.min(1, Math.max(0, (t - a) / (z - a))); };
 try {
-  for (const name of ${JSON.stringify(names)}) {
-    const { log, calls, moves } = await (await fetch('/data/teaser/${WIDE ? 'wide/' : ''}' + name + '.json')).json(), shot = SHOTS[name], SR = 44100,
+  const APART = ${JSON.stringify(APART)};
+  for (const [name, part] of ${JSON.stringify(names)}.flatMap((n) => [[n, ''], ...(SHOTS[n].second ? [[n, '-2']] : []), ...(APART.includes(n) ? [[n, '-engine'], [n, '-tyres']] : [])])) {
+    const { log, calls, moves } = await (await fetch('/data/teaser/${WIDE ? 'wide/' : ''}' + name + '.json')).json(), shot = SHOTS[name], second = part === '-2', car = second ? shot.second.car : shot.car, revs = second ? shot.second.revs : shot.revs, SR = 44100,
       c = new OfflineAudioContext(2, Math.round((log.length / 30) * SR), SR), a = new Audio();
-    a.music.start = () => {}; a.volume(1); a.voice(shot.car); a.start(c); a.inside(shot.view === 3);
-    await a.roar.bank[shot.car]; await a.squeal.ready; await a.hooter.ready; await a.clatter.ready; await new Promise((r) => setTimeout(r, 30));
-    const at = Object.keys(moves).map(Number).sort((p, q) => p - q);
+    a.music.start = () => {}; a.volume(1); a.voice(car); a.start(c); a.inside(!second && shot.view === 3);
+    if (part === '-engine') a.squeal.update = () => {};
+    if (part === '-tyres') a.roar.update = () => {};
+    await a.roar.bank[car]; await a.squeal.ready; await a.hooter.ready; await a.clatter.ready; await new Promise((r) => setTimeout(r, 30));
+    const times = Object.keys(moves).map(Number).sort((p, q) => p - q);
     let i = 0, k = 0;
     const act = (t) => {
-      while (i < at.length - 1 && at[i + 1] <= t * 1000 + 1) i++;
-      const p = { ...moves[at[i]], k: { id: shot.car } };
+      while (i < times.length - 1 && times[i + 1] <= t * 1000 + 1) i++;
+      const m = moves[times[i]], p = { ...(second ? m.other : m), k: { id: car } };
+      if (revs) { p.rpm = at(revs, t); p.foot = at(revs, t + 0.02) < p.rpm - 60 ? 0 : 1; } // the foot is off the pedal while the gear changes
       a.update(p, true, p.foot);
-      for (; k < calls.length && calls[k][0] <= t + 1e-3; k++) { const [, what, ...rest] = calls[k]; if (what !== 'update') a[what](...rest); }
+      for (; !second && k < calls.length && calls[k][0] <= t + 1e-3; k++) { const [, what, ...rest] = calls[k]; if (what !== 'update') a[what](...rest); }
     };
     act(0);
     for (let f = 1; f < log.length; f++) c.suspend(f / 30).then(() => { act(f / 30); c.resume(); });
     const b = await c.startRendering(), l = b.getChannelData(0), r = b.getChannelData(1), both = new Float32Array(l.length * 2);
     for (let q = 0; q < l.length; q++) { both[q * 2] = l[q]; both[q * 2 + 1] = r[q]; }
-    await say('/wav/' + name, both);
+    await say('/wav/' + name + part, both);
   }
 } catch (e) { await say('/error', e.stack); }
 await say('/done');

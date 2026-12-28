@@ -20,6 +20,7 @@ export async function film({ look, want, size = 1, wide, plan }, part) {
     paint,
     FONTS = [],
   } = await import(plan).then((p) => (({ BEAT, NOTE, TITLE } = p), p));
+  const pulse = Array.isArray(MOOD.pulse[0]) ? MOOD.pulse : [MOOD.pulse];
   K = size;
   if (wide) [W, H, T] = [1920, 1080, 0.74];
   const from = `/data/teaser/${wide ? 'wide/' : ''}`;
@@ -66,7 +67,7 @@ export async function film({ look, want, size = 1, wide, plan }, part) {
       const drop = MOOD.drops.includes(start),
         fast = start >= MOOD.fast[0] && start < MOOD.fast[1],
         push = 1 + (drop ? 0.09 : fast ? 0.035 : 0) * Math.exp(-age * 11),
-        kick = b >= MOOD.pulse[0] && b < MOOD.pulse[1] ? 0.012 * Math.exp((-(b % 1) * BEAT) / 0.09) : 0,
+        kick = pulse.some(([from, to]) => b >= from && b < to) ? 0.012 * Math.exp((-(b % 1) * BEAT) / 0.09) : 0,
         s = (push + kick) * closer,
         shake = drop ? 16 * Math.exp(-age * 7) : 0;
       x.translate(W / 2 + shake * Math.sin(age * 91), H / 2 + shake * Math.cos(age * 73));

@@ -26,6 +26,8 @@ The game shows the map, car and model credits under Settings, About. They must s
 | "पार्किंगचा पोवाडा" (The ballad of the parking space), driving | Words written for this game. Voices and music generated from them with Google's generative AI (Google Flow Music), 25 December 2026, and marked by Google as such | As above ([Flow Music](https://www.flowmusic.app/pricing) refers to the same terms, read 25 December 2026) |
 | "कट्टा" (The hangout), menus | Written for this game around the recorded dhol-tasha group below. All other instruments are computed by `tools/music/` | Part of the project |
 | Dhol-tasha group in the menu track (`tools/music/thane-a.mp3`, `thane-b.mp3`, `thane-open.mp3`) | ["Dhol_Tasha_Maharashtra_Urban_2"](https://freesound.org/s/712286/), a street performance in Thane, by prospekt42 on Freesound. Three passages, stretched to an even tempo and mixed | CC0 |
+| Starter motor in the second teaser, not in the game (`tools/teaser/starter.mp3`) | ["Car not starting.wav"](https://freesound.org/s/520773/) by Ika.Komura on Freesound. Played a little faster | CC0 |
+| The moment the engine catches in the second teaser, not in the game (`tools/teaser/catch.mp3`) | ["engine start BMW 320 VG91.wav"](https://freesound.org/s/57939/) by joanfelipsound on Freesound | CC0 |
 
 ## Sounds of the cars and of crashes
 

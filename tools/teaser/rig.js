@@ -60,6 +60,8 @@ export async function rig(G) {
     }
     camera.updateMatrixWorld();
   };
+  // from the frame of the cabin, which leans with the springs, into the city
+  R.inside = (p) => new THREE.Vector3(...p).applyMatrix4(G.car.body.matrixWorld).toArray();
   // above the road at a point of the city
   R.on = (x, y, z) => [x, R.y(x, z) + y, z];
   // via: [street, x, z], as for the made-up drivers of the tests
@@ -136,8 +138,9 @@ export async function rig(G) {
       return v;
     });
   };
-  // Holds the car on a line of points. speed(i, n): metres a second. add: what is pressed besides
-  R.follow = (line, speed, add = () => ({}), side = 0) => {
+  // Holds the car on a line of points. speed(i, n): metres a second. add: what is pressed besides. who: the second car instead (R.second.P)
+  R.follow = (line, speed, add = () => ({}), side = 0, who = P) => {
+    const P = who;
     let i = 0;
     return (t) => {
       let best = 1e9;
@@ -157,12 +160,187 @@ export async function rig(G) {
     };
   };
   // Rolling already when the picture begins
-  R.roll = (v, gear = 3) => {
+  R.roll = (v, gear = 3, P = G.sim.player.phys) => {
     P.vx = Math.cos(P.h) * v;
     P.vz = Math.sin(P.h) * v;
     P.vf = v;
     P.gear = gear;
     P.turns = [v, v];
+  };
+  // Another of our own cars in the same picture, which the game never shows on the street. Any car that was chosen once stays in the scene, only hidden.
+  // It gets physics of its own, on the same streets, and is posed as the game poses the player's
+  const second = async ({ car, paint, lamps = 1 }) => {
+    G.choices.set({ car });
+    await G.useCar(car);
+    const c = G.car,
+      Q = new P.constructor(c.info.spec, { mode: 'arcade', tune: c.info.tune });
+    c.setPaint(COLOURS[paint ?? c.info.colours[0]][1]);
+    const o = {
+      car: c,
+      P: Q,
+      y: 0,
+      input: {},
+      // where it starts, and which way it looks
+      put: (x, z, h) => (Q.reset(x, z, h), (Q.nitro = 1), (o.y = R.y(x, z)), o.pose(0)),
+      show: () => {
+        c.root.visible = true;
+        for (const l of c.beams) {
+          l.visible = true;
+          l.userData.full ??= l.intensity;
+        }
+        o.glow(lamps);
+      },
+      // its headlamps, 0 is off
+      glow: (k) => {
+        for (const l of c.beams) l.intensity = l.userData.full * k;
+        c.lamps.head(k < 0.02 ? 0 : 0.35 + 0.65 * Math.min(2, k));
+      },
+      step: (dt) => {
+        if (dt) Q.update(dt, { ...REST, ...o.input }, G.sim.world);
+        o.y = R.y(Q.x, Q.z, o.y);
+        c.U.brake.value = Q.vf > 1 && o.input.brake > 0.1 ? 9 : 2.2;
+        o.pose(dt);
+      },
+      pose: (dt) => {
+        const { gx, gz } = G.ground.slope(Q.x, Q.z, o.y, 5),
+          ch = Math.cos(Q.h),
+          sh = Math.sin(Q.h);
+        c.root.position.set(Q.x, o.y, Q.z);
+        c.root.rotation.set(-Math.atan(gz * ch - gx * sh), -Q.h, Math.atan(gx * ch + gz * sh), 'YXZ');
+        c.body.rotation.set(Q.sway.roll, 0, Q.sway.pitch);
+        for (const w of Object.values(c.hubs)) {
+          if (w.front) w.steer.rotation.y = -Q.steer;
+          w.spin.rotation.z -= (Q.turns[w.front ? 0 : 1] / Q.k.wheelR) * dt;
+        }
+      },
+    };
+    return o;
+  };
+  const props = (G.filmProps ??= []); // what a shot has put into the street, also one filmed before this file was loaded again
+  // What the physics would not do: tyres that scream and smoke while the brakes hold the car, or an engine that dies.
+  // slip(t, R, now) gives what is to be different in the moment after each step of the physics, such as { skid: [0, 1], wheelspin: 1, turns: [0, 20], rpm: 6000 }
+  let slip = null,
+    when = 0;
+  P.update = (...a) => {
+    const r = P.constructor.prototype.update.apply(P, a);
+    if (slip) Object.assign(P, slip(when, R, R.now));
+    return r;
+  };
+  // Smoke where a shot wants it: metres ahead of the middle of the car, to its right, how fast it drifts, how thick
+  R.puff = (ahead, side, drift = 1, thick = 0.3, up = 0.25) => {
+    const [x, y, z] = R.at([ahead, up, side]),
+      any = () => (Math.random() - 0.5) * 2 * drift;
+    Object.assign(G.fx.puffs[G.fx.pi++ % G.fx.S], { t: 0, x, y, z, vx: any(), vz: any(), s: 0.8, a: thick });
+  };
+  // A road board as they stand all over the game (tools/build-signs.mjs), but sharp enough to fill the picture, with one of our own above the other.
+  // list: [Marathi, English, how high in metres, size of the letters], the uppermost first. facing: where the one who reads it stands
+  R.board = async (x, z, facing, list) => {
+    const faces = [['M', 'mukta-devanagari', 'U+900-97F,U+200C-200D'], ['L', 'mukta-latin', 'U+0-24F'], ['N', 'mukta6-latin', 'U+0-24F']]; // prettier-ignore
+    for (const [name, file, unicodeRange] of faces)
+      document.fonts.add(await new FontFace(name, `url(/site/fonts/${file}.woff2)`, { unicodeRange }).load());
+    const all = new THREE.Group(),
+      wide = 1.96,
+      px = 1100, // for each metre
+      box = (w, h, d, tone, at) => {
+        const m = new THREE.Mesh(
+          new THREE.BoxGeometry(w, h, d),
+          new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(...tone), roughness: 0.5, metalness: 0.2 }),
+        );
+        m.position.set(...at);
+        all.add(m);
+      };
+    let top = 2.9;
+    for (const side of [-0.72, 0.72]) box(0.07, top, 0.07, [0.05, 0.12, 0.3], [side, top / 2, -0.06]);
+    top -= 0.06;
+    for (const [mr, en, high, big] of list) {
+      const c = new OffscreenCanvas(wide * px, high * px),
+        g = c.getContext('2d'),
+        m = (v) => v * px,
+        say = (t, font, x, y) => {
+          g.font = font;
+          g.textAlign = 'center';
+          g.textBaseline = 'alphabetic';
+          g.fillText(t, m(x), m(y));
+        };
+      const paint = g.createLinearGradient(0, 0, c.width, c.height);
+      paint.addColorStop(0, '#0d55d6');
+      paint.addColorStop(0.45, '#0744b4');
+      paint.addColorStop(1, '#04318c');
+      g.fillStyle = paint;
+      g.fillRect(0, 0, c.width, c.height);
+      g.strokeStyle = g.fillStyle = '#fff';
+      g.beginPath();
+      g.roundRect(m(0.022), m(0.022), m(wide - 0.044), m(high - 0.044), m(0.03));
+      g.lineWidth = m(0.011);
+      g.stroke();
+      // the arch over two rivers, and पुणे below it
+      g.save();
+      const k = 0.0033; // metres for a dot of the drawing, which is 60 wide
+      g.translate(m(0.17 - 30 * k), m(high / 2 - 0.045 - 30 * k));
+      g.scale(m(k), m(k));
+      const ring = new Path2D();
+      ring.arc(30, 30, 26, 0, 7);
+      const thin = new Path2D();
+      thin.arc(30, 30, 21, 0, 7);
+      const arch = new Path2D('M17 38V27Q30 10 43 27V38M25 38V30Q30 22 35 30V38M14 43q5-4 10.500 0t10.500 0 10.500 0');
+      for (const [path, w] of [[ring, 2.4], [thin, 1], [arch, 2.4]]) (g.lineWidth = w), g.stroke(path); // prettier-ignore
+      g.restore();
+      g.fillStyle = '#ffe14d';
+      say('पुणे', `800 ${m(0.085)}px M`, 0.17, high / 2 + 0.135);
+      g.fillStyle = '#ffffff99';
+      g.fillRect(m(0.325), m(0.07), m(0.006), m(high - 0.14));
+      g.fillStyle = '#fff';
+      const mid = (wide + 0.33) / 2,
+        small = 0.078;
+      say(mr, `800 ${m(big)}px M`, mid, high / 2 + big * 0.2 - 0.022);
+      g.letterSpacing = `${m(0.009)}px`;
+      say(en, `600 ${m(small)}px N`, mid, high - 0.068);
+      // screws, and the dust and scratches of some years
+      for (const [x, y] of [
+        [-0.72, 0.06],
+        [0.72, 0.06],
+        [-0.72, high - 0.06],
+        [0.72, high - 0.06],
+      ]) {
+        const s = g.createRadialGradient(m(wide / 2 + x - 0.003), m(y - 0.003), 0, m(wide / 2 + x), m(y), m(0.013)); // prettier-ignore
+        s.addColorStop(0, '#dfe6ee');
+        s.addColorStop(1, '#3d4c5e');
+        g.fillStyle = s;
+        g.beginPath();
+        g.arc(m(wide / 2 + x), m(y), m(0.012), 0, 7);
+        g.fill();
+      }
+      let luck = Math.round(high * 1e4);
+      const any = () => (luck = (luck * 48271) % 2147483647) / 2147483647;
+      for (let i = 0; i < 240; i++) {
+        g.fillStyle = `rgba(${any() < 0.5 ? '190,175,150' : '4,14,34'},${0.02 + any() * 0.05})`;
+        g.beginPath();
+        g.ellipse(any() * c.width, c.height * (1 - any() ** 2), m(0.002 + any() ** 4 * 0.09), m(0.002 + any() ** 4 * 0.03), any() * 3, 0, 7); // prettier-ignore
+        g.fill();
+      }
+      const map = new THREE.CanvasTexture(c);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 16;
+      const y = top - high / 2;
+      top -= high + 0.035;
+      box(wide, high, 0.03, [0.02, 0.08, 0.25], [0, y, -0.005]);
+      const face = new THREE.Mesh(
+        new THREE.PlaneGeometry(wide, high),
+        new THREE.MeshStandardNodeMaterial({ map, color: 0x8c8c8c, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.14, roughness: 0.5 }), // prettier-ignore
+      );
+      face.position.set(0, y, 0.0115);
+      all.add(face);
+    }
+    const y = R.y(x, z) + 0.15; // on the footpath
+    all.position.set(x, y, z);
+    all.rotation.y = Math.PI / 2 - Math.atan2(facing[1] - z, facing[0] - x);
+    G.scene.add(all);
+    props.push(all);
+    return all.position;
+  };
+  const go = (dt) => {
+    R.second?.step(dt);
+    G.frame(dt);
   };
   // How strong the headlamps are, compared with the game: from the front and against walls they are too much for a lens
   R.lamps = (k) => {
@@ -208,12 +386,15 @@ export async function rig(G) {
   // One moment later. The camera has to know where the car is by then, so it is set in between
   const pass = (shot, dt, t, k) => {
     S.fade = 1;
-    if (shot.cam) G.freeCam = 1;
-    G.frame(dt);
+    if (shot.cam) G.freeCam = shot.seat ? 0 : 1;
+    go(dt);
     S.dusk = 1;
     pipe.U.fade.value = shot.light ? shot.light(t, k, R) : 1;
     if (shot.blur !== true) pipe.U.speed.value = pipe.U.flow.value = 0; // the game's own blur is made for the view from behind
-    if (shot.cam) {
+    if (shot.seat && shot.cam) {
+      shot.cam(t, k, R, R.now);
+      G.freeCam = 0; // or the game would put the cabin away
+    } else if (shot.cam) {
       shot.cam(t, k, R, R.now);
       const { speed, flow, boost } = pipe.U,
         was = [speed.value, flow.value, boost.value];
@@ -228,6 +409,11 @@ export async function rig(G) {
   // Whatever the game wants to be heard is written down with the time in the film, and played by sound.mjs afterwards
   let heard = null,
     now = 0;
+  const heard2 = ({ P, input }) => ({
+    rpm: P.rpm, gear: P.gear, load: P.load, speed: P.speed, vf: P.vf, vr: P.vr, skid: [...P.skid], wheelspin: P.wheelspin, turns: [...P.turns],
+    boosting: P.boosting, shift: P.shift, rub: P.rub, offroad: P.offroad, driftAngle: P.driftAngle, mode: P.mode, foot: input.throttle ?? 0,
+    x: P.x, z: P.z,
+  }); // prettier-ignore
   for (const what of ['update', 'crash', 'hit', 'horn', 'honk', 'thump']) {
     const was = G.audio[what].bind(G.audio);
     G.audio[what] = (...a) => {
@@ -250,6 +436,7 @@ export async function rig(G) {
             driftAngle: P.driftAngle,
             mode: P.mode,
             foot: a[2],
+            ...(R.second ? { other: heard2(R.second) } : {}),
           };
         else if (what !== 'horn' || a[0] || heard.horn) {
           heard.calls.push([
@@ -263,11 +450,19 @@ export async function rig(G) {
       return was(...a);
     };
   }
-  // shot: { area, at: [x, z, h], car, paint, traffic, rain, before: seconds, set(R), drive(t, R), cam(t, k, R), light, rate: how fast time goes, secs, tick, seed: which traffic, wide: the lens in landscape, 1 is as upright, sub: exposures for each picture, 14 where much of it moves fast: with 8 the blur falls apart into lines at 4K }. Gives a line of what the car did for every picture, for the sound
+  // shot: { area, at: [x, z, h], car, paint, traffic, rain, before: seconds, set(R), drive(t, R), cam(t, k, R), light, rate: how fast time goes, secs, tick, seed: which traffic, wide: the lens in landscape, 1 is as upright, sub: exposures for each picture,
+  // seat: the lens is in the cabin (view 3, R.inside), second: { car, at, paint, lamps } another of our cars in the picture, driven by R.second.input, slip(t, R): see above, manual: gears by hand (P.wish = 1 is one up), fog and far: how thick the haze is and how far one sees where much of it moves, revs: for the ear only, see sound.mjs fast: with 8 the blur falls apart into lines at 4K }. Gives a line of what the car did for every picture, for the sound
   R.film = async (shot, { fps = 30, sub = 4, every = 1, send, seed, only, secs = shot.secs }) => {
     const area = areas.find((a) => a.id === shot.area);
     G.choices.drizzle = shot.rain ? 'on' : 'off';
     G.choices.set({ handling: 'arcade' });
+    if (R.second) R.second.car.root.visible = false;
+    for (const p of props.splice(0)) p.removeFromParent();
+    slip = null;
+    R.second = shot.second ? await second(shot.second) : null;
+    // a drone looks over the whole city, which the game hides in the haze
+    G.scene.fog.density = shot.fog ?? 0.0044;
+    camera.far = shot.far ?? 520;
     if (shot.car && G.choices.car !== shot.car) {
       G.choices.set({ car: shot.car });
       await G.useCar(shot.car);
@@ -287,16 +482,23 @@ export async function rig(G) {
     G.sim.place(shot.at[0], shot.at[1], shot.at[2]);
     P.reset(shot.at[0], shot.at[1], shot.at[2]);
     P.nitro = 1;
+    P.tune = { ...P.tune, gearbox: shot.manual ? 'manual' : 'auto' };
     R.lamps(shot.lamps ?? 1);
     R.lens = W > H ? (shot.wide ?? 0.62) : 1;
     const state = (R.now = {});
     let input = {};
     G.autopilot = () => ({ ...REST, ...input });
+    if (R.second) {
+      R.second.put(...shot.second.at);
+      R.second.show();
+    }
     await shot.set?.(R, state);
+    slip = shot.slip ?? null;
     const step = 1 / 120;
     for (let t = -(shot.before ?? 0.5); t < -1e-6; t += step) {
       input = shot.drive?.(t, R, state) ?? {};
-      G.frame(step);
+      when = t;
+      go(step);
       if (Math.round(t / step) % 30 === 0) await nap();
     }
     if (shot.cam) shot.cam(0, 0, R, state);
@@ -326,7 +528,7 @@ export async function rig(G) {
         input = shot.drive?.(t, R, state) ?? {};
         const dt = take ? (sub > 1 ? (long * open) / (sub - 1) : long) : long;
         const d = s === 0 && take && sub > 1 ? 0 : dt;
-        t += d;
+        when = t += d;
         pass(shot, d, t, k);
         if (take) lay();
         if (m > 1) await new Promise(requestAnimationFrame); // a canvas gives away one picture for each picture of the browser
@@ -343,14 +545,15 @@ export async function rig(G) {
         for (let r = d; r > 1e-6; r -= step) {
           input = shot.drive?.(t, R, state) ?? {};
           const dt = Math.min(r, step);
-          t += dt;
-          G.freeCam = shot.cam ? 1 : 0;
-          G.frame(dt);
+          when = t += dt;
+          G.freeCam = shot.cam && !shot.seat ? 1 : 0;
+          go(dt);
         }
       }
       log.push({
         t: +t.toFixed(4),
         x: +P.x.toFixed(2),
+        y: +G.sim.player.y.toFixed(2),
         z: +P.z.toFixed(2),
         h: +P.h.toFixed(3),
         v: +P.speed.toFixed(2),
@@ -365,6 +568,11 @@ export async function rig(G) {
         hit: +P.impact.toFixed(1),
         broke: P.broke.map((q) => q.thing?.of),
         horn: input.horn ? 1 : 0,
+        // where the lens is and what is to its right, and the other car: how the mix knows how far away each of them sounds
+        cam: [...camera.matrixWorld.elements.slice(12, 15), ...camera.matrixWorld.elements.slice(0, 3)].map(
+          (q) => +q.toFixed(3),
+        ),
+        ...(R.second ? { other: [+R.second.P.x.toFixed(2), +R.second.P.z.toFixed(2)] } : {}),
       });
       if (f % 4 === 0) await nap();
     }

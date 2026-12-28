@@ -406,9 +406,9 @@ export class Mix {
       }
     }
   }
-  // drive: how hard the loudest moments are pressed down, which lifts everything else.
+  // drive: how hard the loudest moments are pressed down, which lifts everything else. gain instead of it: a fixed factor, whatever the loudest moment is.
   // a room made of eight delays that feed each other. The loop is played twice, and the second round is kept, so that the end already rings when it starts
-  finish({ size = 1, decay = 0.8, dark = 3800, level = 1, top = 16000, peak = 0.89, drive = 1.15 } = {}) {
+  finish({ size = 1, decay = 0.8, dark = 3800, level = 1, top = 16000, peak = 0.89, drive = 1.15, gain = 0 } = {}) {
     const D = [1557, 1617, 1491, 1422, 1277, 1356, 1188, 1116].map((v) => Math.round(v * size * 1.9)),
       L = D.map((v) => new Float32Array(v)),
       y = new Float32Array(8),
@@ -449,8 +449,8 @@ export class Mix {
     }
     let max = 0;
     for (let i = 0; i < n; i++) max = Math.max(max, Math.abs(this.l[i]), Math.abs(this.r[i]));
-    const g = drive / max,
-      P = Math.tanh(drive);
+    const g = gain || drive / max,
+      P = gain ? 1 : Math.tanh(drive);
     for (let i = 0; i < n; i++) {
       this.l[i] = (Math.tanh(this.l[i] * g) / P) * peak;
       this.r[i] = (Math.tanh(this.r[i] * g) / P) * peak;
