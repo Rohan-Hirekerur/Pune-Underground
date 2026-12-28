@@ -831,146 +831,151 @@ WORDS
 
 The music is `tools/teaser/score.mjs`: the group from Thane as in the songs for driving, the tune of "एक ते चार बंद", new for these cuts. Under it lie the engines, tyres and horns that belong to the pictures, from the game's own sound code.
 
-## 8. Second teaser: "लवकरच!" (Soon!)
+## 8. Second teaser: "घरी आजोबा, रोडवर बाप" (Grandpa at home, boss on the road)
 
-**A draft of 28 December 2026, not agreed yet** (#107). The user wants "another teaser, this time with lyrics for song", which picks up the first one ("Kai punekar, kai mhantay... Pune underground pahije? Lavkar?"), shows "car customization or drive tuning", is "anticipative" and "puneri at heart", and repeats none of the earlier references. "Paithani purple is something I like in car colors."
+**Second draft, 28 December 2026, not agreed yet** (#107). The story is the user's: an old man tells his grandson to get in and shows him what Pune Underground is. They drift through the city to a meet, where others show their Dakkhans and Mavals in all colours, his own Dakkhan is purple, and at the end the grandson asks when he can be part of it: "लवकरच".
+
+**The first draft** (commit 105ed77) dressed the car as a bride; the crowd asked, a woman answered with one word. The user made a take: "it came out good, but not matching the vibe of the game", "a bit like a training video lyrics or something meant for the school", "the anticipation factor felt like it's missing". What was wrong: question and answer in short, evenly rhymed lines is the rhythm of a classroom, a cheerful tune takes the danger out, and there was no secret to wait for. Wanted instead: "kinda street", trendy, sarcastic, "thrilling and anticipative", for people of 18 to 24 first and 25 to 34 second, and better than the first teaser.
 
 | | |
 | --- | --- |
-| Idea | The car is dressed for its wedding. The paints of the garage are a bride's things already: haldi, kumkum, Paithani, pearl. Everybody asks for the muhurta, the auspicious hour, which is the release. The answer is always "लवकरच" |
-| Link to the first teaser | That one ended with "लवकरच. तोपर्यंत झोपमोड करू नये." Now people stand before the shutter and ask for it early. She corrects their grammar: "लवकरच" was said, not "लवकर" |
-| Hook | One syllable. च at the end of a word means "that and nothing else". The crowd asks, she answers with one word, and each answer ends in च |
-| Why these words fit pictures | Section 7: jokes want a picture each, and then the game illustrates the song. So here nearly every word is something the player does in the game: a paint, a switch in the handling panel, a street. The drop has no words |
-| Tempo | 120 beats a minute: a bar is 2 seconds, a beat 15 pictures at 30 a second |
-| Sounds | The brass band of a wedding procession, new for us, with dhol-tasha and a deep bass. A lone sanai before the drop |
-| Voices | Only two, because Gemini mixes up roles: a dry young woman who owns the garage, and the crowd. The crowd always asks, she always answers |
-| Not | Names of gods or lines of prayer. Speed on a real road: "ड्रिफ्ट? गेममध्येच!" says it with a joke |
-| Form | 36 bars, 1:12. Cut of 48 seconds, as long as the first teaser: 0:00 to 0:12, 0:28 to 0:48, 0:56 to the end |
+| Idea | Why do the old men of Pune sleep from one to four in the afternoon? Because of what they do from one to four at night. The people who hang up "do not disturb" are the Underground |
+| Link to the first teaser | It began with that notice and ended with "लवकरच. तोपर्यंत झोपमोड करू नये." Now one learns whose sleep it was |
+| Hook | "घरी आजोबा, रोडवर बाप!" बाप is a father, and in the street the boss of them all. Anybody can put it under a clip of their own grandfather |
+| Anticipation | A question in the first three seconds, a secret, three dead stops before three drops, a reveal in the middle, and an answer that is none |
+| Tempo | 150 beats a minute, felt at half that. A beat is 0.4 s, or exactly 12 pictures at 30 a second, a bar 1.6 s. Slow enough to rap with menace, fast enough for a cut on each beat |
+| Sounds | Street rap of the early 2000s with a gritty bass and guitars; the tasha instead of hi-hats, and a chopped tutari as the riff, so that it stays from here |
+| Voices | Two. The grandson, about 20, raps and asks. The grandfather only speaks, five times, and never hurries |
+| Not | Call and response, a cheerful tune, comedy voices. No child in the car |
+| Form | 42 bars, 1:07. Without the verse (0:11 to 0:24) it is 54 seconds, and the story is still whole |
 
 ### Message for Gemini
 
 ```
-Create a full song with vocals, 1 minute 12 seconds long, using exactly the lyrics at the end. The language is Marathi: do not translate it, do not turn it into Hindi. Text in square brackets is direction for you: never sing or speak it. Words in round brackets are shouted by the crowd. Everything else is one woman alone. Every line once, in this order, nothing added.
+Create a full song with vocals, 1 minute 7 seconds long, using exactly the lyrics at the end. The language is street Marathi from Pune with a few English words: do not translate it, do not turn it into Hindi. Text in square brackets is direction for you: never sing or speak it. Every line once, in this order, nothing added.
 
 STYLE
-A Marathi wedding procession takes over a night club. Teaser song for a night driving game set in Pune, India. 120 BPM, 4/4, the tempo never changes. Festive, cheeky, a little dangerous.
-
-HOOK
-The crowd asks, she answers with one single word. Every answer ends in the short syllable च, spoken like the "ts" in "cats", hard and dry, exactly on the beat, like a clap. Then a tiny gap. The same rhythm every time.
+Dark Marathi street rap for the trailer of a night street racing game set in Pune, India. The raw energy of early 2000s street racing game soundtracks, with a modern, heavy low end. 150 BPM, 4/4, felt in half time so heads nod slowly. The tempo never changes. Menacing, cool, expensive. It should sound like a secret.
 
 SOUNDS
-- Lead riff: a real Indian wedding brass band, trumpets and clarinet, loud and slightly rough. Five notes, easy to hum.
-- A real dhol-tasha street group carries the beat, with a hard kick and very deep bass underneath.
-- A lone sanai (shehnai), only before the drop.
+- Distorted, sliding 808 bass and hard, dry drums.
+- The riff: three menacing notes on a tutari (Indian brass war horn), chopped like an old sample. Gritty down-tuned guitar stabs answer it.
+- Fast, real tasha drum patterns take the place of hi-hats. Real, huge dhols join in the hook and the final drop.
 
 VOICES
-- Lead: a young woman from Pune, close to the microphone, dry, unhurried, amused. She speaks and raps, she never croons.
-- Crowd: thirty impatient wedding guests, all together.
+- GRANDSON: a man of about 20, low, close to the microphone, relaxed and confident, a little behind the beat, slurred like the street, never over-pronounced. He raps.
+- GRANDFATHER: about 70, very deep, gravelly, calm, slow, like the boss in a crime film. He only speaks, never raps, never hurries.
+- A crew of men doubles the last word of each hook line, rough and short.
 
-OUTLINE, 2 seconds per bar
-[0:00] Intro, 6 bars. Only voices, no music.
-[0:12] Verse, 8 bars. Kick, bass and light tasha, one line per bar.
-[0:28] Build, 6 bars. The bass leaves, the tasha gets faster, one question and answer per bar. In the last 2 bars the drums stop: only the sanai and her long notes, then everybody shouts one word.
-[0:40] Drop, 4 bars, no voice. The biggest moment: brass band, dhol-tasha, bass.
-[0:48] Chorus, 8 bars. Everything keeps playing, one question and answer per bar. Stops dead after the last word.
-[1:04] Outro, 4 bars. Only voices, then one single dhol hit. No fade out.
+MADE FOR FILM CUTS
+Every section begins with one enormous hit on its first beat. The last beat before each drop is completely silent. Sections are cut hard, they never fade into each other.
+
+OUTLINE, 1.6 seconds per bar
+[0:00] Cold open, 5 bars. Two voices, only a very low, quiet drone. Then silence.
+[0:08] Drop, 2 bars, no voice. The riff, full force.
+[0:11] Verse, 8 bars. Bass, drums, tasha. Two bars per line. Tension grows with every line.
+[0:24] Dead stop, 2 bars. No music. Only the grandfather.
+[0:27] Hook, 8 bars. Everything, with dhols. Two bars per line.
+[0:40] Breakdown, 5 bars. Only a deep pulse like a heartbeat. Two voices. Then silence.
+[0:48] Final drop, 8 bars. The biggest moment. 4 bars of riff, dhols and guitars without any voice, then two lines. Cut off dead.
+[1:01] Outro, 4 bars. No music. Two voices, a long pause, one last deep hit. No fade out.
 
 AVOID
-Autotune, trap hi-hats, film-song crooning, sitar, tabla, flute, sirens, engine or traffic noise.
+Call and response, nursery-rhyme rhythm, cheerful melody, comedy voices, anything like an advert, a jingle or a school song. Autotune, festival EDM, sitar, tabla, flute, sirens, engine or traffic noise.
 
 LYRICS
 
-[Intro - woman, spoken, bored, no music]
-काय पुणेकर, काय म्हणताय?
-पुणे अंडरग्राउंड पाहिजे? (हो!)
-लवकर? (हो! हो!)
-[short pause, very dry]
-लवकरच म्हटलं होतं. लवकर नाही.
-झोपमोड केलीच आहे, तर या आत.
-चपला बाहेर.
-
-[Verse - woman, rap, one line per bar]
-हळद पिवळी, कुंकू लाल
-आज गाडीची बघा चाल
-लक्ष्मी रोडची पैठणी जांभळी
-मावळ नटली, या मंडळी!
-दिव्यांचा काठ, काचेवर पाणी
-दख्खन जुनी, पण अजून राणी
-पकड हवी की घसरगुंडी?
-टायर गरम, हवेत थंडी
-
-[Build - crowd asks, woman answers]
-(ट्रॅक्शन कंट्रोल?) नकोच!
-(गिअर?) हातानेच!
-(स्टिअरिंग?) चपळच!
-(ड्रिफ्ट?) गेममध्येच!
-[drums stop, sanai alone, she sings two long notes]
-शुभ... मंगल...
-[silence, then everybody]
-(सावधान!)
+[Cold open - grandson, whispering]
+आजोबा... पुणे अंडरग्राउंड म्हणजे मेट्रो ना?
+[long pause - grandfather]
+गाडीत बस.
+[pause - grandfather]
+आजीला सांगू नको.
 
 [Drop - no voice]
 
-[Chorus - crowd asks, woman answers, one line per bar]
-(गाडी कुठली?) मावळच!
-(रंग कुठला?) पैठणीच!
-(एवढा थाट?) हवाच!
-(मुहूर्त कधी?) लवकरच!
-(शहर कुठलं?) पुणेच!
-(रात्र कुणाची?) आपलीच!
-(उशीर झाला?) होणारच!
-(मुहूर्त कधी?) लवकरच!
+[Verse - grandson, rap, two bars per line]
+रात्रीचा दीड, आजी झोपेत, गेटचाही आवाज नाही
+कव्हर निघालं, आत जांभळी दख्खन, मला कसलाच अंदाज नाही
+दिवसा वीसनेच चालवतात, आता आरशात कोणीच नाही
+मी इंजिनिअर आहे, तरी इथे काहीच क्लिअर नाही
 
-[Outro - music has stopped, woman, spoken, as if reading a wedding card]
-हेच आमंत्रण समजावे. आहेर आणू नये.
-[crowd, worried]
-(अहो, आमच्या चपला?)
-[long pause, woman]
+[Dead stop - grandfather, amused, no music]
+घाबरलास? ...अजून दुसराच गिअर.
+
+[Hook - grandson, rap, two bars per line]
+घरी आजोबा, रोडवर बाप!
+काचेवर पाऊस, इंजिनला ताप!
+ओल्या डांबरावर टायरची छाप
+आणि सिग्नल होतो हिरवा... आपोआप!
+
+[Breakdown - grandson, spoken, stunned]
+थांबा... हे तर आपल्या सोसायटीचे काका!
+[grandfather, dry]
+मग? दुपारी उगाच झोपतो का आम्ही?
+
+[Final drop - 4 bars, no voice]
+
+[Final drop, last 4 bars - grandson, rap]
+घरी आजोबा, रोडवर बाप!
+ज्याला कळलं, त्याला कळलं... बाकी पुणे चुपचाप.
+
+[Outro - no music, grandson, quietly]
+आजोबा... पुणे अंडरग्राउंडमध्ये मी कधी?
+[very long pause - grandfather]
 लवकरच.
-[one dhol hit, end]
+[one deep hit, end]
 ```
 
 ### When a take is nearly right
 
-- Roles mixed up: "Same song. The crowd shouts only the words in round brackets. The woman alone gives every answer, with no crowd on it."
-- The hook is soft: "Same song. The last syllable of every answer is short and hard, a 'ts' like in 'cats', exactly on the beat, followed by a tiny gap."
-- Too western: "Same song, same words. Take out the synths. A real wedding brass band plays the riff, and a real dhol-tasha group carries the beat."
-- No drop: "At 0:36 all drums stop. Only a sanai and her two long notes, then the crowd shouts सावधान, and at 0:40 everything comes in at once, without any voice, for 8 seconds."
+One change at a time.
 
-Listen for: ळ in पिवळी, जांभळी, मंडळी, मावळ and चपळ; लवकर and लवकरच clearly different in the intro, or the joke is gone; silence around the last word.
+- Still too nice: "Same song, same words. Darker and rougher. The rapper is relaxed and menacing, not cheerful, and does not pronounce every syllable. More distortion on the bass, no happy melody."
+- Too western: "Same song. The tutari riff leads, and real tasha drums replace the hi-hats."
+- Stops too short: "Same song. At 0:24 and at 1:01 there is no music at all, only the voice."
+- The grandfather raps or sounds funny: "The grandfather only speaks. Very deep, slow and serious, like the boss in a crime film."
+
+If only the grandfather is wrong: his five lines stand where there is no music or hardly any, so a real one can be recorded with a phone and laid over the take.
+
+Listen for: "रोडवर बाप" on the beat and hard; दुसराच clear; a real silence before 0:08, 0:27 and 0:48; ळ in जांभळी and कळलं.
 
 ### In English
 
-> So, Punekar, what do you say? You want Pune Underground? *(Yes!)* Early? *(Yes! Yes!)* "Soon" is what we said. Not "early". Well, you have disturbed our sleep already, so come in. Slippers stay outside.
+> Grandpa... Pune Underground, that is the metro, right? ... Get in the car. ... Don't tell grandma.
 >
-> Haldi yellow, kumkum red, look how the car walks today. A purple Paithani from Laxmi Road, the Maval is all dressed up, come, everybody! A border of lamps, water on the glass, the Dakkhan is old but still a queen. Do you want grip, or a slide? The tyres are warm, there is a chill in the air.
+> Half past one at night, grandma asleep, not even the gate makes a sound. Off comes the cover, a purple Dakkhan, I had no idea at all. By day he drives at twenty, now there is nobody left in the mirror. I am an engineer, and still nothing here is clear.
 >
-> *(Traction control?)* Certainly not! *(Gears?)* By hand, of course! *(Steering?)* Quick, what else! *(Drifting?)* Only in the game! Shubh... mangal... *(Savdhan!)*
+> Scared? ... This is only second gear.
 >
-> *(Which car?)* The Maval! *(Which colour?)* Paithani! *(All this pomp?)* Required! *(When is the muhurta?)* Soon! *(Which city?)* Pune, what else! *(Whose night?)* Ours! *(Running late?)* Bound to! *(When is the muhurta?)* Soon!
+> Grandpa at home, the boss on the road! Rain on the glass, a fever in the engine! The print of the tyres on wet asphalt, and the signal turns green... by itself!
 >
-> Kindly consider this your invitation. No gifts, please. *(Excuse me, our slippers?)* ... Soon.
+> Wait... those are the uncles from our housing society! ... So? You think we sleep in the afternoon for nothing?
+>
+> Grandpa at home, the boss on the road! Those who know, know... and the rest of Pune keeps quiet.
+>
+> Grandpa... Pune Underground, when is it my turn? ... Soon.
 
-"शुभ मंगल सावधान" is the moment of every Marathi wedding at which the rice is thrown and the band breaks loose, so the drop is where everybody expects it. सावधान also means "watch out", and traction control has just been switched off. "हेच आमंत्रण समजावे" and "आहेर आणू नये" stand on wedding cards; "no gifts" says that the game is free. "चपला बाहेर" hangs over a shoe shop in Kothrud. पकड and घसरगुंडी (a children's slide) are the two ends of a slider in the handling panel.
-
-Should "शुभ मंगल सावधान" be too close to a ceremony for some, this fits in its place: "एक... दोन... (साडेमाडे तीन!)", the way children count before a race.
+Pune's metro does run underground between Shivajinagar and Swargate, so the first question is an honest one.
 
 ### What the picture could show
 
-Wishes, not yet tried in the game.
+Wishes, not yet tried in the game. Faces stay out of the picture: hands, a Gandhi topi from behind, a silhouette. That is more of a secret, and the figures are not made for close-ups.
 
-| Time | Heard | Picture |
-| --- | --- | --- |
-| 0:00 | "काय पुणेकर?" | A closed shutter, wet lane, the last words of the first teaser as a notice on it. On "या आत" it flies up: the garage, one car in the dark |
-| 0:12 | Verse | One paint on each beat, camera still: haldi, kumkum, then the long look at Paithani purple, with the street lamps running over it as its golden border. Both cars, wheel and cluster close up |
-| 0:28 | Questions | The handling panel, large. Each answer moves a switch, with half a second of what it does: spinning wheel, gear lever, hands on the wheel, slide |
-| 0:36 | "शुभ मंगल" | Bonnet to bonnet with the dark street. Lamps come on |
-| 0:40 | Drop | The purple Maval through the city, no words. From straight above: a circle in the wet road of a chowk, like a rangoli before the door (the shot from high up of #107) |
-| 0:48 | Chorus | The question: driving. The answer: a cut on the word. "पुणेच!": a famous place. "उशीर झाला?": the jam |
-| 1:04 | Invitation | A wedding card in purple and gold: title, "हेच आमंत्रण समजावे. आहेर आणू नये." |
-| 1:10 | "लवकरच." | A row of slippers before the shutter, which falls. From here it can begin again |
+| Time | Heard | Picture | The cut into it |
+| --- | --- | --- | --- |
+| 0:00 | "मेट्रो ना?" | The notice of the first teaser, "no noise from one to four", in the dark. Below it something under a cover | From black |
+| 0:07 | Silence | A key, the cluster lights up | |
+| 0:08 | Drop | Lamps on: the purple Dakkhan, low, straight at the camera | White flash of the lamps |
+| 0:11 | Verse | One shot for each bar: lane, gate, chowk, an empty mirror | Whip pan with the car, every 1.6 s, twice as fast in the last two bars |
+| 0:24 | "अजून दुसराच गिअर." | Cockpit, nothing moves but the hand on the lever | Everything freezes; the gear change is the cut |
+| 0:27 | Hook | Drift on Karve Road, rain on the glass, tyre marks, a signal that turns green | On the last word of each line |
+| 0:40 | Heartbeat | Rolling slowly down to Riverside Road, under Lakdi Pul. Pairs of headlamps come on, one after the other | One pair on each beat of the pulse |
+| 0:48 | Final drop | The meet: Mavals and Dakkhans in all seven paints, then all of them out into the city. From straight above: circles in the wet road | A car and a colour on each beat, 0.4 s |
+| 1:01 | "मी कधी?" | The engine is off, rain, two people in the car from behind | Black |
+| 1:05 | "लवकरच." | Title. The notice again | One hit |
 
-**What is missing:** filming in the garage, and the two panels as a picture of their own. No rims, spoilers or engine parts may be shown or sung: they do not exist yet (#21).
+**What is missing in the game for this:** several cars of ours standing in one place, a car under a cover, and people around them. Everything else can be filmed with what `tools/teaser/` does today.
 
 ## What was found (23 December 2026)
 
