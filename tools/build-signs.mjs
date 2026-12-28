@@ -6502,7 +6502,7 @@ async function main() {
   const [fs, path, http, os, { fileURLToPath }] = await Promise.all(
     ['node:fs', 'node:path', 'node:http', 'node:os', 'node:url'].map((m) => import(m)),
   );
-  const { chromium } = await import('playwright-core'),
+  const { launch } = await import('./programs.mjs'),
     root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'),
     dl = process.env.PUNE_DL ?? path.join(root, 'data/models/signs');
   const args = process.argv.slice(2),
@@ -6597,7 +6597,7 @@ async function main() {
       fs.createReadStream(f).pipe(s);
     })
     .listen(0);
-  const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu'] }),
+  const b = await launch({ headless: true, gpu: true, args: ['--enable-gpu'] }),
     kill = setTimeout(
       async () => {
         console.log('TIME LIMIT');

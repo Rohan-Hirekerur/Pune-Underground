@@ -3,7 +3,7 @@
 // npm run build && node tools/drive.mjs      about a quarter of a minute. `npm run check` does it before every commit
 import { execFileSync, spawn } from 'node:child_process';
 import path from 'node:path';
-import { chromium } from 'playwright-core';
+import { launch } from './programs.mjs';
 const ROOT = path.join(import.meta.dirname, '..'),
   PORT = 5231,
   LIMIT = Math.round(Math.min(300, 90 / pace())); // seconds, after which it counts as stuck
@@ -26,13 +26,11 @@ export async function drive() {
       { cwd: ROOT, stdio: 'ignore' },
     );
   try {
-    browser = await chromium.launch({
-      channel: 'chrome',
-      args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio'],
-    });
-  } catch {
+    browser = await launch({ gpu: true, args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--mute-audio'] });
+  } catch (e) {
     server.kill();
-    return { ok: null, text: 'no Chrome on this computer' };
+    // a Chrome that was named and does not answer is a failure, no Chrome at all is not
+    return { ok: process.env.CHROME_AT ? false : null, text: e.message.split('\n')[0] };
   }
   try {
     const late = new Promise((_, no) => {

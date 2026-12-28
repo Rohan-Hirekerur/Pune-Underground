@@ -6,6 +6,7 @@
 // A commit that contains code is refused until this has passed (.githooks/pre-commit).
 // The last result is kept in data/check/, and the next one is compared with it. Pictures: data/check/phone.jpg
 import { spawn, execFileSync } from 'node:child_process';
+import { command } from './programs.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -21,7 +22,7 @@ const ROOT = path.join(import.meta.dirname, '..'),
 fs.mkdirSync(OUT, { recursive: true });
 const run = (cmd, a, env = {}) =>
   new Promise((r) => {
-    const p = spawn(cmd, a, { cwd: ROOT, env: { ...process.env, ...env } });
+    const p = spawn(...command(cmd, a), { cwd: ROOT, env: { ...process.env, ...env } });
     let out = '';
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => (out += d));

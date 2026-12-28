@@ -47,9 +47,15 @@ async function files(id) {
       zip,
       Buffer.from(await (await get(`https://ambientcg.com/get?file=${id}_1K-JPG.zip`)).arrayBuffer()),
     );
-    ['Color', 'NormalGL'].forEach((k, i) =>
-      fs.writeFileSync(out[i], execFileSync('unzip', ['-p', zip, `${id}_1K-JPG_${k}.jpg`], { maxBuffer: 1e8 })),
-    );
+    const unpack = (k) => {
+      try {
+        return execFileSync('unzip', ['-p', zip, `${id}_1K-JPG_${k}.jpg`], { maxBuffer: 1e8 });
+      } catch (e) {
+        if (e.code === 'ENOENT') throw Error('unzip is not here. Install it (Ubuntu: sudo apt install unzip).');
+        throw e;
+      }
+    };
+    ['Color', 'NormalGL'].forEach((k, i) => fs.writeFileSync(out[i], unpack(k)));
     fs.rmSync(zip);
   } else {
     const j = await (await get(`https://api.polyhaven.com/files/${id}`)).json();

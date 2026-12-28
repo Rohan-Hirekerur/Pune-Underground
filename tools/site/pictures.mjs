@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { chromium } from 'playwright-core';
+import { launch } from '../programs.mjs';
 import { BOARDS } from './boards.mjs';
 import { SIGHTS } from './sights.mjs';
 const ROOT = path.join(import.meta.dirname, '../..'),
@@ -44,7 +44,7 @@ if (import.meta.main) {
     })
     .listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));
-  const browser = await chromium.launch({ channel: 'chrome' }),
+  const browser = await launch(),
     page = await browser.newPage();
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   // from: the picture, cut: [x, y, w, h] of it from 0 to 1, w: how wide it gets. wet: as the road mirrors it, upside down, long and soft

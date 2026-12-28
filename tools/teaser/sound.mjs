@@ -1,6 +1,6 @@
 // What the cars and the street sound like in the shots: film.mjs wrote down everything the game wanted to be heard, and here the game's own sound code plays it, without a loudspeaker.
 //   node tools/teaser/sound.mjs [shot,shot...]      writes data/teaser/<shot>.wav for each shot of the cut
-import { spawn } from 'node:child_process';
+import { browse } from '../programs.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -12,7 +12,6 @@ const ROOT = path.join(import.meta.dirname, '../..'),
   names = [...new Set(CUTS.map((c) => c[1]))].filter(
     (n) => n && (!only || only.includes(n)) && fs.existsSync(path.join(OUT, `${n}.json`)),
   ),
-  CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   TYPE = { '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.json': 'application/json' };
 const PAGE = `<!doctype html><script type="module">
 import { Audio } from '/src/game/audio.js';
@@ -102,6 +101,6 @@ await new Promise((done) => {
       r.setHeader('content-type', TYPE[path.extname(f)] ?? 'application/octet-stream').end(fs.readFileSync(f));
     });
   server.listen(0, '127.0.0.1', () => {
-    chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--mute-audio', '--no-first-run', `--user-data-dir=${home}`, `http://127.0.0.1:${server.address().port}/`], { stdio: 'ignore' }); // prettier-ignore
+    chrome = browse(`http://127.0.0.1:${server.address().port}/`, ['--headless=new', '--disable-gpu', '--mute-audio', '--no-first-run', `--user-data-dir=${home}`]); // prettier-ignore
   });
 });

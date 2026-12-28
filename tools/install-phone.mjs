@@ -6,6 +6,7 @@ import net from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { places } from './programs.mjs';
 const PORT = 5210, // always this one: the phone keeps the game and the player's choices under this address
   SITE = `http://localhost:${PORT}`,
   dist = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, '../dist')),
@@ -109,18 +110,8 @@ const running = await new Promise((r) => {
     r(0);
   });
 });
-const home = process.env.HOME ?? '',
-  places = process.env.ADB
-    ? [process.env.ADB]
-    : [
-        'adb',
-        `${home}/Library/Android/sdk/platform-tools/adb`,
-        `${home}/Android/Sdk/platform-tools/adb`,
-        '/opt/homebrew/bin/adb',
-        '/usr/local/bin/adb',
-        new URL('../.tools/platform-tools/adb', import.meta.url).pathname.replace(/%20/g, ' '),
-      ];
-const found = places
+const candidates = process.env.ADB ? [process.env.ADB] : places('adb');
+const found = candidates
     .map((p) => {
       try {
         return [

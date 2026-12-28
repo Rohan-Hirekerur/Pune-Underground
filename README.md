@@ -251,6 +251,8 @@ MINUTES=3 node tools/phonerun.mjs                       # a longer drive, to see
 node tools/phonebench.mjs                               # what each part of the picture costs, or your own variants (see the top of the file)
 ```
 
+The tools find Chrome, `adb` and `ffmpeg` by themselves on a Mac, on Linux and on Windows. `CHROME=` and `ADB=` name others. With `CHROME_AT=http://127.0.0.1:9334` they work in a Chrome that runs already, for example from Linux inside Windows, and close only their own pages in it (`tools/programs.mjs`).
+
 `git commit` refuses code that `npm run check` has not passed (`.githooks/pre-commit`, switched on by `npm install`). [Claude Code](https://claude.com/claude-code) finds its working instructions in `CLAUDE.md`, `.claude/rules/`, `.claude/skills/` and `.claude/agents/`.
 
 `npm run copy -- <name>` makes a working copy of the project in a few seconds, with the downloads that git leaves out. It is for several changes at the same time, above all by Claude's agents, see `tools/copy.mjs`. `npm run turn -- <command>` waits until no other heavy job of any copy is running.

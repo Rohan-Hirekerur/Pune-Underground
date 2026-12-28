@@ -12,7 +12,7 @@ async function node() {
     dir = process.env.MODELS ?? path.join(root, 'data/models/props'),
     cache = path.join(dir, 'cache'),
     out = path.join(root, 'public/props'),
-    { chromium } = await import('playwright-core');
+    { launch } = await import('./programs.mjs');
   const { KINDS, SOURCES, LAYERS } = specs(),
     all = process.argv[2] === 'all',
     only = all ? [] : (process.argv[2]?.split(',') ?? []),
@@ -79,7 +79,7 @@ async function node() {
       fs.createReadStream(f).pipe(s);
     })
     .listen(0);
-  const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu'] }),
+  const b = await launch({ headless: true, gpu: true, args: ['--enable-gpu'] }),
     p = await b.newPage();
   p.on('pageerror', (e) => console.log('PAGE', e.message));
   p.on('console', (m) => m.type() === 'log' && console.log(m.text()));

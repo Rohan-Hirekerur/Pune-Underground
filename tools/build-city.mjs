@@ -2,6 +2,7 @@
 // What was set by hand for one area is in areas/<id>/area.json (its fields: areas/README.md). Without --area it builds the game's own map, areas/deccan.
 // World axes: x = east (m), y = up, z = south (m). Origin is JM Road at Sambhaji Park.
 // Everything that decides WHERE something is happens here; the game only expands it into triangles.
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import proj4 from 'proj4';
 import ClipperLib from 'clipper-lib';
@@ -242,7 +243,7 @@ const C = ClipperLib,
   S = 1000,
   toC = (p) => p.map(([x, z]) => ({ X: Math.round(x * S), Y: Math.round(z * S) })),
   fromC = (p) => p.map((q) => [q.X / S, q.Y / S]);
-keepIn(decodeURIComponent(raw(`${dataDir(ID)}cuts`).pathname));
+keepIn(fileURLToPath(raw(`${dataDir(ID)}cuts`)));
 const ccw = (p) => (area(p) < 0 ? [...p].reverse() : p),
   SCENE = grow([toC(ccw(PLAY))], SCENE_PAD);
 

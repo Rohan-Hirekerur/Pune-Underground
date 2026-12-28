@@ -161,5 +161,6 @@ if (!only) {
     out,
     `// Written by tools/sound/build.mjs. Change tools/sound/cast.mjs instead.\n// Loops: [second in the file, length in seconds, revs, how well it fits the one before]. k: revs of the recording for one of the car\nexport const VOICES = ${JSON.stringify(voices)};\nexport const TYRES = ${JSON.stringify(tyres)};\nexport const HORNS = ${JSON.stringify(horns)};\n// Crashes: [second in the file, length]. scrape goes round\nexport const CRASH = ${JSON.stringify(crash)};\n`,
   );
-  execFileSync('npx', ['prettier', '--write', '--log-level', 'warn', out], { cwd: ROOT });
+  const prettier = path.join(ROOT, 'node_modules/prettier/bin/prettier.cjs');
+  execFileSync(process.execPath, [prettier, '--write', '--log-level', 'warn', out], { cwd: ROOT });
 }

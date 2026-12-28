@@ -3,6 +3,7 @@
 // npm run copy -- trees              makes one, from the last commit, with everything that git leaves out but the tools need
 // npm run copy -- trees --patch      writes its changes into a file, new files included, and says how to bring them here
 // npm run copy -- trees --remove     deletes it, unless it holds lines that this folder does not have (--force: even then)
+// A copy whose folder is gone, say after the temporary files were cleared away, is listed as "gone", and --remove forgets it.
 // They stand in the folder for temporary files, or in --in=<folder>. Nothing is committed in a copy.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -23,7 +24,8 @@ const ROOT = path.join(import.meta.dirname, '..'),
     git(ROOT, 'worktree', 'list', '--porcelain')
       .split('\n\n')
       .map((t) => ({ dir: /^worktree (.+)$/m.exec(t)?.[1], name: /^branch refs\/heads\/work\/(.+)$/m.exec(t)?.[1] }))
-      .filter((c) => c.name),
+      .filter((c) => c.name)
+      .map((c) => ({ ...c, gone: !fs.existsSync(c.dir) })),
   changed = (dir) => {
     git(dir, 'add', '--all', '--intent-to-add'); // so that a diff shows new files
     return git(dir, 'diff', 'HEAD', '--name-only').split('\n').filter(Boolean);
@@ -42,12 +44,26 @@ const missing = (dir) =>
     });
 if (!name) {
   const l = copies();
-  for (const c of l) console.log(`${c.name}  ${c.dir}\n  ${changed(c.dir).join('\n  ') || 'nothing changed'}`);
+  for (const c of l) {
+    const files = c.gone
+      ? [`gone: its folder is not there. npm run copy -- ${c.name} --remove forgets it`]
+      : changed(c.dir);
+    console.log(`${c.name}  ${c.dir}\n  ${files.join('\n  ') || 'nothing changed'}`);
+  }
   if (!l.length) console.log('No working copies.');
 } else if (!/^[a-z][\w-]*$/.test(name)) stop('A short name in small letters, please.');
 else if (has('patch') || has('remove')) {
   const c = copies().find((q) => q.name === name) ?? stop(`There is no copy "${name}". npm run copy lists them.`);
-  if (has('patch')) {
+  if (has('patch') && c.gone) stop(`The folder of "${name}" is gone, there is nothing to take from it.`);
+  if (c.gone) {
+    // the branch is all that is left of it: commits that are nowhere else stay, unless forced
+    const own = git(ROOT, 'log', '--oneline', `HEAD..work/${name}`).trim();
+    if (own && !has('force'))
+      stop(`work/${name} has commits that are not here:\n${own}\nDelete it all the same: --force`);
+    git(ROOT, 'worktree', 'remove', '--force', c.dir); // this one only: prune would forget every copy that is gone
+    git(ROOT, 'branch', '-D', `work/${name}`);
+    console.log(`"${name}" is forgotten. Its folder was gone already.`);
+  } else if (has('patch')) {
     const files = changed(c.dir),
       out = `${c.dir}.patch`;
     fs.writeFileSync(out, git(c.dir, 'diff', 'HEAD', '--binary', '--', '.', ':!public'));

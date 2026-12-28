@@ -9,9 +9,10 @@
 // While pictures are taken the game stands still. In js views, G.step(1, 1 / 30) moves it on by one step. MAX=<seconds> allows more time than 150 s.
 import fs from 'node:fs';
 import os from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { controller } from './phone-controller.mjs';
 import { ADB, adb, awake, state, server, SITE, tab } from './phone-usb.mjs';
-const HERE = decodeURIComponent(new URL('.', import.meta.url).pathname),
+const HERE = fileURLToPath(new URL('.', import.meta.url)),
   LOCK = os.tmpdir() + '/pune-phone.lock',
   [out, query = '', given = 'menu:menu'] = process.argv.slice(2),
   sleep = (ms) => new Promise((r) => setTimeout(r, ms)),

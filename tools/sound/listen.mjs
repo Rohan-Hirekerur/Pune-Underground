@@ -1,7 +1,7 @@
 // Records the car as the game plays it: the real driving model and the real sound code, driven through a few scenes in a browser without a window. Nothing of it is audible.
 // node tools/sound/listen.mjs <folder> [car=retro] [mode=real] [scene ...]      writes <folder>/<car>-<scene>.wav and prints how loud each part is
 // Scenes: pull (through the gears, then off the throttle), drift, burnout, spin (on the spot, held on the brake), donut (turning on the spot), brakes, bend (an ordinary one: the tyres must be silent), rev (standing on the brake), horn (a tap, held, and at speed), street (the horns of the traffic one after the other: two-wheeler, rickshaw, car, bus, truck, near and then 30 m away), crash (one hit and one fall of every material, then the howl of a parked car and a scrape along a wall), garage
-import { spawn } from 'node:child_process';
+import { browse } from '../programs.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -12,8 +12,7 @@ const ROOT = path.join(import.meta.dirname, '../..'),
   opt = Object.fromEntries(words.filter((w) => w.includes('=')).map((w) => w.split('='))),
   car = opt.car ?? 'maval',
   mode = opt.mode ?? 'arcade',
-  chosen = words.filter((w) => !w.includes('=')),
-  CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  chosen = words.filter((w) => !w.includes('='));
 // [seconds, what is pressed]
 const SCENES = {
   pull: [[0.8, {}], [9, { throttle: 1 }], [2.5, {}]], // prettier-ignore
@@ -109,7 +108,7 @@ await new Promise((done) => {
       r.setHeader('content-type', TYPE[path.extname(f)] ?? 'application/octet-stream').end(fs.readFileSync(f));
     });
   server.listen(0, '127.0.0.1', () => {
-    chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--mute-audio', '--no-first-run', `--user-data-dir=${home}`, `http://127.0.0.1:${server.address().port}/`], { stdio: 'ignore' }); // prettier-ignore
+    chrome = browse(`http://127.0.0.1:${server.address().port}/`, ['--headless=new', '--disable-gpu', '--mute-audio', '--no-first-run', `--user-data-dir=${home}`]); // prettier-ignore
   });
 });
 function save(name, b) {

@@ -1,6 +1,6 @@
 // Shared by the figures (statue.mjs, karve.mjs): shapes of a distance field, and the way from the field to a packed mesh: surface nets, simplify, pack.
 import fs from 'node:fs';
-const P = decodeURIComponent(new URL('../../', import.meta.url).pathname);
+const P = new URL('../../', import.meta.url).href; // an address, not a path: Windows cannot import a path
 const { MeshoptSimplifier } = await import(P + 'node_modules/meshoptimizer/index.js').catch(
   () => import(P + 'node_modules/meshoptimizer/index.module.js'),
 );

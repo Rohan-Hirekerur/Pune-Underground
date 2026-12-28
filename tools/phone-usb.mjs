@@ -1,12 +1,19 @@
 // The phone on the cable, shared by the tools that use it: adb, what state it is in, and the dev server it loads the game from.
 // npm run phone:state    one line: awake, locked, last touched, how warm. Ask this before using the phone.
 import { execFile, execFileSync, spawn } from 'node:child_process';
-import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
-const ROOT = path.join(import.meta.dirname, '..'),
-  LOCAL = path.join(ROOT, '.tools/platform-tools/adb');
-export const ADB = process.env.ADB ?? (fs.existsSync(LOCAL) ? LOCAL : 'adb'),
+import { find } from './programs.mjs';
+const ROOT = path.join(import.meta.dirname, '..');
+// Without adb the tools still load, and obstacle() says what is missing
+let found = 'adb',
+  lacking = '';
+try {
+  found = find('adb');
+} catch (e) {
+  lacking = e.message;
+}
+export const ADB = found,
   adb = (...a) =>
     execFileSync(ADB, a, { encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'ignore'] }).trim(),
   // A question to the phone. No answer, or no phone, is an empty text.
@@ -35,7 +42,7 @@ export function state() {
 // Why the phone cannot be used now, in words, or nothing
 export const obstacle = (s = state()) =>
   !s.connected
-    ? 'no phone connected'
+    ? lacking || 'no phone connected'
     : !s.awake
       ? 'the phone is asleep. Unlock it and try again'
       : s.locked
@@ -94,14 +101,15 @@ export async function server() {
     s.on('error', () => r(false));
   });
   if (!open) {
-    const vite = spawn('npx', ['vite', '--port', '5199', '--strictPort'], {
+    const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', '5199', '--strictPort'], {
       cwd: ROOT,
       stdio: 'ignore',
-      detached: true,
+      detached: process.platform !== 'win32',
     });
     process.on('exit', () => {
       try {
-        process.kill(-vite.pid);
+        if (process.platform === 'win32') vite.kill();
+        else process.kill(-vite.pid);
       } catch {
         /* already gone */
       }

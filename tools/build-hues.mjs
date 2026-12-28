@@ -1,13 +1,14 @@
 // The colours of the shop boards, notices and shop interiors, as a few small dots each: what the car's paint mirrors of them (src/world/city/panes.js).
 //   node tools/build-hues.mjs     writes src/world/city/hues.js. Run it whenever one of the sheets was painted again; tests/surround.test.mjs notices when it was forgotten.
 //   --all                         also the sheets that are as they were, which takes half a minute: for when this file has changed
-// Uses the Mac's own picture tool.
+// ffmpeg reads the sheets.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { PNG } from 'pngjs';
+import { find } from './programs.mjs';
 const ROOT = path.join(import.meta.dirname, '..');
 // dots along and down each kind of sheet: four along a shop board, two along a room, and 64 pixels of the sheet for each on the other one, whose height is in its .json
 const DOTS = { signs: [20, 42], boards: [64, 32], rooms: [8, 4] };
@@ -46,7 +47,7 @@ if (process.argv[1] === import.meta.filename) {
       continue;
     }
     done++;
-    execFileSync('sips', ['-s', 'format', 'png', path.join(ROOT, file), '--out', tmp], { stdio: 'ignore' });
+    execFileSync(find('ffmpeg'), ['-y', '-v', 'error', '-i', path.join(ROOT, file), '-vf', 'scale=flags=bilinear+accurate_rnd+full_chroma_int:in_chroma_loc=center,format=rgba', '-frames:v', '1', tmp]); // prettier-ignore
     const p = PNG.sync.read(fs.readFileSync(tmp)),
       dots = Buffer.alloc(W * H * 3);
     for (let j = 0; j < H; j++)

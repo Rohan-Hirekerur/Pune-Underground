@@ -6,6 +6,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { command } from './programs.mjs';
 const LINE = process.env.TURN_LINE ?? path.join(os.tmpdir(), 'pune-turn'); // one for all working copies
 // Tickets are files named after the moment and the process that waits. The oldest one whose process still waits or works may go
 export const first = (names, waits) =>
@@ -16,7 +17,11 @@ export const first = (names, waits) =>
 // The number of a process that is gone may belong to something else by now, so its name is asked for too
 const waits = (pid) => {
   try {
-    return execFileSync('ps', ['-o', 'command=', '-p', pid], { encoding: 'utf8' }).includes('turn.mjs');
+    const [ask, ...a] =
+      process.platform === 'win32'
+        ? ['powershell', '-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter "ProcessId=${Number(pid)}").CommandLine`] // prettier-ignore
+        : ['ps', '-o', 'command=', '-p', pid];
+    return execFileSync(ask, a, { encoding: 'utf8' }).includes('turn.mjs');
   } catch {
     return false;
   }
@@ -45,7 +50,7 @@ if (import.meta.main) {
     }
     told = now;
   }
-  child = spawn(cmd, args, { stdio: 'inherit' });
+  child = spawn(...command(cmd, args), { stdio: 'inherit' });
   child.on('error', (e) => {
     console.error(e.message);
     process.exit(1);

@@ -7,14 +7,15 @@ import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { browse } from '../programs.mjs';
 const ROOT = path.join(import.meta.dirname, '../..'),
   WIDE = !!process.env.WIDE,
   // the shots are always here. Another plan than the teaser's may put its film elsewhere (HOME), over a sound of its own (SOUND)
   SHOTS = path.join(ROOT, 'data/teaser', WIDE ? 'wide' : ''),
   PLAN = process.env.PLAN ?? 'tools/teaser/edit.mjs',
-  { BEAT, CUTS, END, FRAMES, HOME, SOUND } = await import(path.join(ROOT, PLAN)),
+  { BEAT, CUTS, END, FRAMES, HOME, SOUND } = await import(pathToFileURL(path.join(ROOT, PLAN)).href),
   OUT = HOME ? path.join(ROOT, HOME, WIDE ? 'wide' : '') : SHOTS,
-  CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   [mode, a = '0', z = String(END)] = process.argv.slice(2),
   look = mode === 'look',
   // a new name for a new version, because somebody may be watching the last one: NAME=teaser-v3 node tools/teaser/cut.mjs
@@ -110,7 +111,7 @@ await new Promise((ready) => {
     parts.forEach((p, i) => {
       homes.push(fs.mkdtempSync(path.join(OUT, 'cut-')));
       const want = look ? p.want : [p.want[0], p.want.at(-1)];
-      browsers.push(spawn(CHROME, ['--headless=new', '--no-first-run', '--mute-audio', `--user-data-dir=${homes[i]}`, `http://127.0.0.1:${server.address().port}/?part=${i}&want=${encodeURIComponent(JSON.stringify({ look, want, plan: `/${PLAN}`, size: look || process.env.FAST ? 1 : 2, wide: WIDE }))}`], { stdio: 'ignore' })); // prettier-ignore
+      browsers.push(browse(`http://127.0.0.1:${server.address().port}/?part=${i}&want=${encodeURIComponent(JSON.stringify({ look, want, plan: `/${PLAN}`, size: look || process.env.FAST ? 1 : 2, wide: WIDE }))}`, ['--headless=new', '--no-first-run', '--mute-audio', `--user-data-dir=${homes[i]}`])); // prettier-ignore
     }),
   );
 });

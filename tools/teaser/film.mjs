@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
+import { find, launch } from '../programs.mjs';
 import { BEAT, CUTS, END } from './edit.mjs';
 const ROOT = path.join(import.meta.dirname, '../..'),
   WIDE = !!process.env.WIDE,
@@ -32,9 +33,9 @@ if (!(await up(`http://localhost:${PORT}`))) {
   spawn(process.execPath, ['--input-type=module', '-e', serve], { cwd: ROOT, stdio: 'ignore', detached: true }).unref();
   while (!(await up(`http://localhost:${PORT}`))) await sleep(300);
 }
-if (!(await up('http://localhost:9333/json/version'))) {
-  const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-  spawn(chrome, ['--headless=new', '--remote-debugging-port=9333', `--user-data-dir=${path.join(ROOT, 'data/teaser/chrome')}`, '--no-first-run', '--mute-audio', '--force_high_performance_gpu', 'about:blank'], { stdio: 'ignore', detached: true }).unref(); // prettier-ignore
+const borrowed = !!process.env.CHROME_AT; // a Chrome that runs already: a page of our own in it, never one of those that are open
+if (!borrowed && !(await up('http://localhost:9333/json/version'))) {
+  spawn(find('chrome'), ['--headless=new', '--remote-debugging-port=9333', `--user-data-dir=${path.join(ROOT, 'data/teaser/chrome')}`, '--no-first-run', '--mute-audio', '--force_high_performance_gpu', 'about:blank'], { stdio: 'ignore', detached: true }).unref(); // prettier-ignore
   while (!(await up('http://localhost:9333/json/version'))) await sleep(300);
 }
 // Only the pictures that the cut shows, and a few before and after them. ALL=1 films whole shots, to try another cut
@@ -60,8 +61,10 @@ const box = http
     });
   })
   .listen(5298, '127.0.0.1');
-const browser = await chromium.connectOverCDP('http://localhost:9333'),
-  page = browser.contexts()[0].pages()[0] ?? (await browser.contexts()[0].newPage());
+const browser = borrowed ? await launch() : await chromium.connectOverCDP('http://localhost:9333'),
+  page = borrowed
+    ? await browser.newPage()
+    : (browser.contexts()[0].pages()[0] ?? (await browser.contexts()[0].newPage()));
 page.setDefaultTimeout(0);
 page.on('console', (m) => m.type() === 'error' && console.log('!', m.text().slice(0, 300)));
 page.on('pageerror', (e) => console.log('!!', String(e.stack).slice(0, 500)));

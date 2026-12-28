@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { chromium } from 'playwright-core';
+import { launchKept } from './programs.mjs';
 const DIST = path.join(import.meta.dirname, '../dist'),
   LIMIT = 90e3, // ms for each step. A hot laptop has a fifth of its speed
   spoilt = /^--break=(\w+)$/.exec(process.argv[2] ?? '')?.[1],
@@ -110,10 +110,10 @@ try {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const home = `http://localhost:${server.address().port}/`;
   at = `${home}${MOVES ? '' : 'play'}?hold=1`;
-  chrome = await chromium.launchPersistentContext(path.join(tmp, 'chrome'), {
-    channel: 'chrome',
+  chrome = await launchKept(path.join(tmp, 'chrome'), {
+    gpu: true,
     viewport: { width: 640, height: 300 },
-    args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio'],
+    args: ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--mute-audio'],
   });
   page = await chrome.newPage();
   await page.goto(`${home}precache.json`);

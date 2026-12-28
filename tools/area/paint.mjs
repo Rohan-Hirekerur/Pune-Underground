@@ -2,8 +2,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { dataDir, gameDir, ROOT } from './world.mjs';
-const root = decodeURIComponent(ROOT.pathname),
+const root = fileURLToPath(ROOT),
   node = (file, a) =>
     new Promise((ok, no) =>
       execFile('node', [path.join(root, file), ...a], { cwd: root, timeout: 110000, maxBuffer: 1e8 }, (e, out, err) =>

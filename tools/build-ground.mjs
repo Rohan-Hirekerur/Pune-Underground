@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Buffer } from 'node:buffer';
-import { chromium } from 'playwright-core';
+import { launch } from './programs.mjs';
 import { LAYERS, SIDE } from '../src/world/city/paving.js';
 const root = path.join(import.meta.dirname, '..'),
   raw = path.join(root, 'data/models/ground'), // not in git
@@ -25,7 +25,7 @@ const rows = [];
 for (const l of LAYERS)
   rows.push({ even: l.even, pictures: await Promise.all(['Diffuse', 'nor_gl', 'Rough'].map((w) => read(l.from, w))) });
 
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await launch();
 try {
   const page = await browser.newPage(),
     { url, means } = await page.evaluate(

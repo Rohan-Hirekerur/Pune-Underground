@@ -444,7 +444,7 @@ async function paint({ at, sources }) {
   return { covered, leaves: await file(leaves, 0.8), bark: await file(barks, 0.8) };
 }
 async function pictures() {
-  const { chromium } = await import('playwright-core'),
+  const { launch } = await import('./programs.mjs'),
     { LEAVES, leafAt } = await import('../src/world/city/species.js'),
     cache = path.join(import.meta.dirname, '../data/models/bark'), // not in git
     sources = [];
@@ -460,7 +460,7 @@ async function pictures() {
     }
     sources.push(`data:image/jpeg;base64,${fs.readFileSync(f).toString('base64')}`);
   }
-  const b = await chromium.launch({ channel: 'chrome', headless: true });
+  const b = await launch({ headless: true });
   try {
     const p = await b.newPage(),
       out = await p.evaluate(paint, { at: Array.from({ length: LEAVES }, (_, i) => leafAt(i)), sources });

@@ -1,9 +1,9 @@
 // Bakes shaped text into polygon outlines: draw big in Chrome, trace the edge, simplify, pack.
 import fs from 'node:fs';
 import http from 'node:http';
-import { chromium } from 'playwright-core';
-const F =
-  (process.env.FONTS ?? decodeURIComponent(new URL('../../data/models/signs/fonts', import.meta.url).pathname)) + '/'; // the fonts tools/build-signs.mjs uses
+import { fileURLToPath } from 'node:url';
+import { launch } from '../programs.mjs';
+const F = (process.env.FONTS ?? fileURLToPath(new URL('../../data/models/signs/fonts', import.meta.url))) + '/'; // the fonts tools/build-signs.mjs uses
 // Adds only the texts that letters.json does not have yet. To draw one again, delete it there first.
 // [[key, text, font, tolerance], ...] -> { key: outlines }
 export async function bake(T) {
@@ -15,7 +15,7 @@ export async function bake(T) {
       s.writeHead(200).end(fs.readFileSync(F + q.url.slice(1)));
     })
     .listen(0);
-  const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--disable-gpu'] }),
+  const b = await launch({ headless: true, args: ['--disable-gpu'] }),
     p = await b.newPage();
   p.on('pageerror', (e) => console.log(e));
   await p.goto(`http://localhost:${srv.address().port}/`);
@@ -208,7 +208,7 @@ export async function bake(T) {
   }
   return Object.defineProperty(enc, 'info', { value: { pts, out } });
 }
-if (process.argv[1] === decodeURIComponent(new URL(import.meta.url).pathname)) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const had = JSON.parse(fs.readFileSync(new URL('./letters.json', import.meta.url))),
     T = JSON.parse(fs.readFileSync(new URL('./texts.json', import.meta.url))).filter((t) => !had[t[0]]),
     enc = await bake(T),

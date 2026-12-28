@@ -3,7 +3,7 @@
 //   node tools/icons.mjs look out/  a sheet with every version in the sizes that a phone and a browser show
 import fs from 'node:fs';
 import path from 'node:path';
-import { chromium } from 'playwright-core';
+import { launch } from './programs.mjs';
 import { LOGO, logo } from '../src/logo.js';
 const OUT = path.join(import.meta.dirname, '../public/icons'),
   LIME = '#8dff4f',
@@ -62,7 +62,7 @@ export const small = (back = 'lime') => `<svg xmlns="http://www.w3.org/2000/svg"
 <path d="M28.6 32v12M32 32v12M35.4 32v12" stroke="${LIME}" stroke-width="1.9" stroke-linecap="round"/><path d="M14 54H50" stroke="${LIME}" stroke-width="4" stroke-linecap="round"/></svg>`;
 
 if (import.meta.main) {
-  const browser = await chromium.launch({ channel: 'chrome' }),
+  const browser = await launch(),
     page = await browser.newPage({ viewport: { width: 1500, height: 1080 } }),
     uri = (svg) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
   if (process.argv[2] === 'look') {

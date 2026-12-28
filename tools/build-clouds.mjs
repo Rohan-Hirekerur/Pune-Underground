@@ -1,9 +1,10 @@
 // Paints public/tex/clouds.jpg: a sheet of night cloud seen from above, for the parts of the city map that are not built yet.
-// It repeats without a seam, so the game can lay it over any distance. Usage: node tools/build-clouds.mjs   (a few seconds, uses the Mac's own picture tool)
+// It repeats without a seam, so the game can lay it over any distance. Usage: node tools/build-clouds.mjs   (a few seconds, ffmpeg packs it)
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { PNG } from 'pngjs';
+import { JPG, find } from './programs.mjs';
 const N = 1024,
   OUT = path.join(import.meta.dirname, '../public/tex/clouds.jpg'),
   mix = (a, b, t) => a + (b - a) * t,
@@ -115,6 +116,6 @@ for (let j = 0; j < N; j++)
   }
 const t = `${OUT}.png`;
 fs.writeFileSync(t, PNG.sync.write(p));
-execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '82', t, '--out', OUT], { stdio: 'ignore' });
+execFileSync(find('ffmpeg'), ['-y', '-v', 'error', '-i', t, '-vf', JPG, '-q:v', '1', '-qmin', '1', '-frames:v', '1', '-update', '1', OUT]); // prettier-ignore
 fs.unlinkSync(t);
 console.log(`${path.relative(process.cwd(), OUT)}: ${Math.round(fs.statSync(OUT).size / 1024)} KB`);
