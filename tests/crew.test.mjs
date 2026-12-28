@@ -1,7 +1,9 @@
 // The rules of the crew of local workers (tools/crew, docs/crew.md, #116): that they fit together, and that contradictions are found. The crew itself comes later.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import { faults, readRecipe, readRules } from '../tools/crew/rules.mjs';
+import { readExam } from '../tools/crew/exam.mjs';
 const real = readRules(),
   // a copy with one thing changed for the worse, and what has to be said about it
   spoilt = (change) => {
@@ -103,4 +105,21 @@ test('a recipe is short, whole, and shows an answer that works', () => {
   );
   finds('calls itself "undefined"', (r) => add(r, 'No head at all'));
   finds('there is no way "party"', (r) => (recipe(r, 'look').way = ['party']));
+});
+
+// Whether its tests really judge the tasks needs the whole history, which GitHub does not fetch: node tools/crew/exam.mjs
+test('the exam has twelve tasks that a worker can understand and is allowed to do', () => {
+  const tasks = readExam();
+  assert.equal(tasks.length, 12);
+  assert.equal(new Set(tasks.map((t) => t.id)).size, 12);
+  assert.deepEqual(['easy', 'medium', 'hard'].map((l) => tasks.filter((t) => t.level === l).length), [4, 5, 3]); // prettier-ignore
+  for (const t of tasks) {
+    assert.match(t.commit, /^[0-9a-f]{7,}$/, t.id);
+    assert.ok(t.files.length && t.judge.length, t.id);
+    assert.ok(t.judge.every((f) => f.startsWith('tests/')) && !t.files.some((f) => f.startsWith('tests/')), t.id);
+    // what it may change is named in the task or is where the change shows, and nobody tells it which test will judge
+    assert.ok(t.files.some((f) => t.task.includes(f)), `${t.id} names none of its files`); // prettier-ignore
+    for (const f of t.judge) assert.ok(!t.task.includes(path.basename(f)), `${t.id} gives its test away`);
+    assert.ok(t.task.length < 1300, `${t.id} is ${t.task.length} characters long`);
+  }
 });

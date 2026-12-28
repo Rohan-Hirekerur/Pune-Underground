@@ -1,0 +1,101 @@
+{
+  "about": "Twelve small tasks from the history of this project, for choosing which model may write code (docs/crew.md, #116). Each one was really done in the commit named here, and the tests that came with it judge the answer. The worker gets the project as it was before, as plain files without history, because the history holds the answers. It gets the task, but not the tests. node tools/crew/exam.mjs proves that every task is fair.",
+  "tasks": [
+    {
+      "id": "tiles",
+      "level": "easy",
+      "commit": "cea3a79",
+      "files": ["src/style.css"],
+      "judge": ["tests/menus.test.mjs"],
+      "task": "In the main menu the tiles Garage and Settings have lost their own background and look like dark holes. A tile carries its name as a class, for example `tile garage`, and so does the whole screen behind it, for example `screen garage`. Rules that are meant for a screen reach the tile as well. Change the rules in src/style.css so that what is meant for a screen reaches only the screen. The screens must look and behave as before, and no other tile may have the same fault."
+    },
+    {
+      "id": "turbo",
+      "level": "easy",
+      "commit": "ce4c39e",
+      "files": ["src/game/roar.js", "src/game/audio.js"],
+      "judge": ["tests/audio.test.mjs"],
+      "task": "The turbo lets go of its air with a flutter, but so far only when the foot comes off the throttle. It should do so at every change up as well, once, a little quieter than with the foot off. Only when it had built up pressure: after slow driving at low revs a change up stays without it. Changing down never flutters, and pulling in a gear must not hiss at any speed. Everything is in src/game/roar.js. The second line of src/game/audio.js says what may hiss: keep it true."
+    },
+    {
+      "id": "phone",
+      "level": "easy",
+      "commit": "7eec02b",
+      "files": ["src/game/trigger.js"],
+      "judge": ["tests/trigger.test.mjs"],
+      "task": "On some Android phones Chrome has no access to controllers with adaptive triggers. It then answers the question for a device at once, without ever showing a window, and the player reads a hint about a setting that does not exist there. In src/game/trigger.js: when an Android answers without a device in less than 300 milliseconds, say so with a message of its own, called `phone`: this phone does not let Chrome reach the triggers, an update may change that, and everything else on the controller works. Measure with `this.now()`. Whoever closes the window themselves, which takes longer, still gets the message `empty`; on Android it should now say to allow access to HID devices if Chrome asks for it, and to press Connect again. Every message differs from all others."
+    },
+    {
+      "id": "port",
+      "level": "easy",
+      "commit": "8ebbde4",
+      "files": ["vite.config.js", "tools/install-phone.mjs"],
+      "judge": ["tests/notes.test.mjs"],
+      "task": "The finished game should have the same address everywhere: port 5210, on the phone as now, and with `npm run preview` too, which must fail instead of taking another port when 5210 is in use. Work in progress keeps its own port. And after tools/install-phone.mjs has put a new version on the phone, it closes the other tabs that still show the game from that address, because they would go on showing the old version. It leaves the tab that it has just used, and all tabs with other pages."
+    },
+    {
+      "id": "pause",
+      "level": "medium",
+      "commit": "8ac0aba",
+      "files": ["src/game/music.js", "src/main.js"],
+      "judge": ["tests/music.test.mjs"],
+      "task": "When the player pauses, the driving song stops and the music of the menus begins. Instead the driving song should run on, at about half its level, and also behind every screen that is opened from the pause, such as settings, garage or map. Back on the road it is as loud as before, and it is never started again in between. The title and the main menu keep the music of the menus, also behind what is opened from there. Give the class Music in src/game/music.js a method `screen(view)` with 'menu', 'drive' or 'pause', export the level in the pause as `PAUSED`, between 0.45 and 0.5, and let src/main.js call `audio.music.screen(view)` at every change of screen in place of what it does now."
+    },
+    {
+      "id": "film",
+      "level": "medium",
+      "commit": "2615aa9",
+      "files": ["src/game/reel.js", "src/game/title.js"],
+      "judge": ["tests/first.test.mjs"],
+      "task": "While the game loads, a film runs, and words belong to its scenes. When the game is busy building shaders nothing in the page runs for seconds, but the film goes on, and the words of one scene stand over the next one. Let `words(t)` in src/game/reel.js return a third value: for how many seconds from t the words still hold, until a scene with other words begins or the film ends. It is always more than 0, also when t is beyond the end of the film, which then begins again. A scene without words of its own keeps those of the scene before. In src/game/title.js use that value to give the words an animation beforehand that fades them out at their end, because the browser runs animations even while the page is busy. A new text replaces an animation that is still waiting."
+    },
+    {
+      "id": "bank",
+      "level": "medium",
+      "commit": "963681f",
+      "files": ["src/game/around.js", "src/main.js"],
+      "judge": ["tests/around.test.mjs"],
+      "task": "The city is made of parts that are loaded one by one. After a jump on the map to a place near the river, the other bank is missing for some seconds, because it belongs to another part. Give the class Around in src/game/around.js a method `seen(area, x, z, r = 260)`: the parts whose real outline (`play`, a list of corners [x, z]) comes closer than r metres to the point, nearest first, without `area` itself, only parts that are connected with it, and never more than there is room for beside it. The boxes of the parts overlap, so a box is not good enough, and a point inside an outline has the distance 0. In src/main.js let a jump open these parts too and wait for them, but at most four seconds, and go on without them when one cannot be loaded. If the player has jumped somewhere else in the meantime, stop."
+    },
+    {
+      "id": "sorting",
+      "level": "medium",
+      "commit": "d0c355b",
+      "files": ["src/world/props.js"],
+      "judge": ["tests/props.test.mjs"],
+      "task": "Whenever a new square of the city arrives, the pool in src/world/props.js sorts all its cells by distance, about 2,000 of them, and the picture stands still for 11 to 16 milliseconds. Hardly a tenth of the cells is near enough and in view. Sort only those. Keep them in a list `nearby` of the pool, nearest first, with the squared distance in `at` as now, and use the same list again instead of making a new one each time. What is drawn must stay exactly the same, also when the pool is full: then the farthest are left out."
+    },
+    {
+      "id": "boards",
+      "level": "medium",
+      "commit": "4937a6b",
+      "files": ["src/main.js", "src/world/city/builder.js", "src/world/city/worker.js"],
+      "judge": ["tests/stream.test.mjs"],
+      "task": "Since the squares of the city are built in a worker, all road boards, house notices and hoardings are gone, and nothing complains. The worker reads `map.boards`, which says where on its sheet each board is painted, but only the page puts it into its own copy of the map, after the worker has begun. Hand the boards over as a fourth argument, `builder.open(area, json, bin, boards)` in src/world/city/builder.js, on to src/world/city/worker.js and into its map. The page gets a map with the boards in it as well. If they are missing, the worker must refuse with an error instead of building a city without boards."
+    },
+    {
+      "id": "steady",
+      "level": "hard",
+      "commit": "0b65a08",
+      "files": ["src/render/steady.js", "src/main.js"],
+      "judge": ["tests/drawing.test.mjs"],
+      "task": "When a phone gets hot, the game lowers its resolution in large steps and never raises it again. Write a class `Steady` in a new file src/render/steady.js and use it in src/main.js in place of the present code. `new Steady(steps)`: how much to draw along each side, best first, such as [1, 0.92, 0.85, 0.78]; `steps` and the present place in it, `at`, can be read. `drove(dt)` is called for every picture while driving, with its time in seconds, and returns null, a new step, or 'stuck'. It looks at 180 pictures at a time. A picture is late when it took longer than 1/48 s. With more than 70 late ones it goes down one step, with more than 130 two at once, but not beyond the last; if it is on the last one already, it returns 'stuck'. A look with fewer than 6 late ones is a good one, any other starts the count of good looks again. `rest()` is called while the car stands or a menu is open: after at least 8 good looks in a row it goes up one step and returns it, otherwise null, and the count starts again. If the resolution has to go down again before more than 8 good looks have followed such a step up, that step came too early, and the next one needs twice as many good looks, up to 100."
+    },
+    {
+      "id": "queue",
+      "level": "hard",
+      "commit": "7e3d19b",
+      "files": ["tools/turn.mjs", "package.json"],
+      "judge": ["tests/turn.test.mjs"],
+      "task": "Several sessions and working copies start heavy jobs at the same time and slow each other down. Write tools/turn.mjs, also as `npm run turn`: `node tools/turn.mjs <command> [arguments]` runs the command when no other one started this way is running, first come, first served, for all working copies on the computer. It shows the output of the command and ends with its exit code. While it waits, it says what it is waiting for. Tickets are files in one folder, `pune-turn` in the folder for temporary files, or the folder named in the environment variable TURN_LINE. A ticket is called `<milliseconds, 15 digits>-<process id>`. Nobody leaves a ticket behind, also when it is stopped with Ctrl+C, and then the command is stopped too. A ticket of a process that is gone, or whose number belongs to another program by now, holds up nobody, but is not deleted either. Export `first(names, waits)`: the ticket among the file names that may go, where waits(pid) says whether that process is still in the queue; it passes over files that are no tickets and returns undefined when there is none. Importing the file must not run anything."
+    },
+    {
+      "id": "wedges",
+      "level": "hard",
+      "commit": "c78fa31",
+      "files": ["src/game/city.js", "src/game/town.js"],
+      "judge": ["tests/city.test.mjs"],
+      "task": "In the queue at the lower end of JM Road vehicles get wedged into each other: with every third traffic (the `seed` of the class City) two of them stand more than half a metre inside each other for a second or longer. There the lanes get narrower, short pieces of road lie between two junctions, and two streams meet. Find out why, and change how the traffic in src/game/city.js follows, waits and merges so that it no longer happens, whatever the seed. Vehicles must not jump, vanish or stand still for good, queues still build at red and clear at green, bikes still creep to the front, and the traffic must not take noticeably longer to work out."
+    }
+  ]
+}
