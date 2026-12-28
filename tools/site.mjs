@@ -1,10 +1,14 @@
-// What search engines, link previews and assistants read about the game (#104): the tags in the head of index.html, the page about.html, llms.txt, robots.txt
-// and sitemap.xml. vite.config.js writes them during a build and the dev server hands them out. Page and llms.txt are made from one list of facts below, and the
+// What search engines, link previews and assistants read about the game (#104): the tags in the head of index.html (the website) and play.html (the game), the
+// page about.html, llms.txt, robots.txt and sitemap.xml. vite.site.js writes them during a build and the dev server hands them out. The front page itself: site/home.mjs. Page and llms.txt are made from one list of facts below, and the
 // places come from areas/, the controls from src/game/keys.js, so none of them goes out of date.
 import fs from 'node:fs';
 import path from 'node:path';
 import { KEYS, PAD, THUMBS } from '../src/game/keys.js';
-import { SOURCES } from '../src/game/credits.js';
+import { CREDITS, SOURCES } from '../src/game/credits.js';
+import { foot, home, lost, soon, wordmark } from './site/home.mjs';
+
+// The website goes out before the game does: /play says that it is coming (npm run build:soon)
+export const SOON = process.env.PUNE_PLAY === 'soon';
 
 // The public address of the website, such as https://host.domain without a slash at the end. PUNE_SITE in the environment takes its place.
 // While it is empty, everything that needs a full address is left out: canonical, og:url, og:image, sitemap.xml and the addresses in the structured data.
@@ -17,14 +21,16 @@ export const address = (a = process.env.PUNE_SITE ?? ADDRESS) => {
   return u.origin;
 };
 // The files that are not part of the game: not stored on a device (tools/precache.mjs), and always asked from the network (public/sw.js)
-export const APART = ['about.html', 'llms.txt', 'robots.txt', 'sitemap.xml', 'share.jpg'];
+export const APART = ['index.html', '404.html', 'about.html', 'llms.txt', 'robots.txt', 'sitemap.xml', 'share.jpg'];
 const ROOT = path.join(import.meta.dirname, '..'),
   NAME = 'Pune Underground',
   TITLE = `${NAME}: free night driving game on the real streets of Pune`,
+  START = `Play ${NAME}`,
   PAGE = `About ${NAME}: places, controls and questions`,
   SHARE = 'Night streets of Pune from the game Pune Underground',
   // where Cloudflare serves about.html. /about.html leads there too, and is what a link inside the game can use on every server
-  ABOUT = '/about';
+  ABOUT = '/about',
+  PLAY = '/play';
 
 export function places(root = ROOT) {
   const dir = path.join(root, 'areas'),
@@ -71,7 +77,7 @@ export function facts(areas = places()) {
     ],
     licences: [
       'Streets, buildings and trees: © OpenStreetMap contributors, ODbL. Building heights: © Google, Open Buildings, CC BY 4.0. Cars, models, textures and sounds are openly licensed.',
-      'The full list of who made what is in the game, under Settings, About.',
+      'Everybody whose work is in the game is listed below, and in the game under Settings, About.',
       NOTICE,
     ],
     questions: [
@@ -82,7 +88,7 @@ export function facts(areas = places()) {
       ],
       [
         'Does it run on an iPhone or iPad?',
-        'It has not been tested on one yet, so we cannot promise it. Computers and Android are what it is tried on.',
+        'Not yet. On an iPhone 14 Pro the picture stops when the drive begins, and we are working on it. Computers and Android work.',
       ],
       [
         'Are the shops real?',
@@ -113,14 +119,14 @@ const marathi = (areas) => ({
   made: [
     'रस्ते, गल्ल्या, इमारतींचे आकार आणि बरीचशी झाडं OpenStreetMap वरून घेतली आहेत. प्रसिद्ध ठिकाणं आणि पूल फोटो पाहून घडवले आहेत. दुकानांची नावं आणि जाहिराती मात्र काल्पनिक आहेत.',
   ],
-  licences: ['कोणी काय बनवलं याची पूर्ण यादी खेळात Settings, About इथे आहे.'],
+  licences: ['कोणी काय बनवलं याची पूर्ण यादी खाली आहे, आणि खेळात Settings, About इथेही.'],
   questions: [
     ['हा खेळ मोफत आहे का?', 'हो. ब्राउझरमध्येच चालतो, काही इन्स्टॉल करावं लागत नाही.'],
     [
       'इंटरनेटशिवाय चालतो का?',
       'हो. शहर तुमच्या फोनवर किंवा कॉम्प्युटरवर साठवलं जातं, मग नेटवर्क लागत नाही. पूर्ण खेळ १०० MB पेक्षा मोठा आहे. मोबाइल डेटावर असाल, तर तो आधी विचारतो.',
     ],
-    ['आयफोनवर चालतो का?', 'अजून तपासलेलं नाही, त्यामुळे खात्री देता येत नाही.'],
+    ['आयफोनवर चालतो का?', 'अजून नाही. गाडी निघाली की चित्र थांबतं. दुरुस्ती चालू आहे.'],
     [
       'दुकानं खरी आहेत का?',
       'नाही. दुकानांची नावं आणि जाहिराती काल्पनिक आहेत. रस्ते, प्रसिद्ध ठिकाणं आणि सार्वजनिक जागा यांची नावं मात्र खरी आहेत.',
@@ -184,18 +190,29 @@ export function structured(site, areas = places()) {
   };
 }
 
+// The front page of the website
 export const head = (site, areas = places()) =>
-  // an iPhone would name the icon on its home screen after the long title
-  meta('name', 'apple-mobile-web-app-title', 'Pune UG') +
   tags(site, { title: TITLE, description: summary(areas), at: '/' }) +
   `<script type="application/ld+json">${JSON.stringify(structured(site, areas)).replace(/</g, '\\u003c')}</script>`;
+
+// The game itself
+export const start = (site, areas = places()) =>
+  // an iPhone would name the icon on its home screen after the long title
+  meta('name', 'apple-mobile-web-app-title', 'Pune UG') +
+  tags(site, { title: START, description: summary(areas), at: PLAY });
 
 // a button drawn as a shape in the game is written by its name here
 const words = (s) => s.replace(/<svg[^>]*aria-label="([^"]*)"[\s\S]*?<\/svg>/g, '$1');
 const table = (title, rows) =>
   `<h3>${title}</h3><table>${rows.map(([k, t]) => `<tr><th scope="row">${esc(words(k))}</th><td>${esc(words(t))}</td></tr>`).join('')}</table>`;
 const paras = (a) => a.map((p) => `<p>${esc(p)}</p>`).join('\n');
-const STYLE = `html{background:#05060a;color:#d8d6d0;font:1rem/1.6 system-ui,sans-serif;color-scheme:dark}body{max-width:44rem;margin:0 auto;padding:1.25rem 1rem 3rem}h1{margin:.5rem 0;font-size:2rem;line-height:1.15;color:#fff}h2{margin:2.25rem 0 .5rem;font-size:1.3rem;color:#ffb347}h3{margin:1.25rem 0 .25rem;font-size:1.05rem;color:#fff}a{color:#5fd6e8}ul{padding-left:1.2rem}table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:top;padding:.3rem .5rem .3rem 0;border-bottom:1px solid #1d2030}th{width:38%;font-weight:600;color:#fff}div[lang=mr]{margin-top:1rem;padding-left:.9rem;border-left:2px solid #ffb347}.play{display:inline-block;padding:.6rem 1.4rem;border:1px solid #ffb347;border-radius:.3rem;color:#ffb347;font-weight:700;text-decoration:none}`;
+const STYLE = `@font-face{font-family:Khand;font-weight:700;font-display:swap;src:url(/site/fonts/khand7-devanagari.woff2);unicode-range:U+900-97F,U+200C-200D,U+20B9}@font-face{font-family:Khand;font-weight:700;font-display:swap;src:url(/site/fonts/khand7-latin.woff2);unicode-range:U+0-24F,U+2010-203A,U+2190-2193}@font-face{font-family:Mukta;font-weight:400;font-display:swap;src:url(/site/fonts/mukta-devanagari.woff2);unicode-range:U+900-97F,U+200C-200D,U+20B9}@font-face{font-family:Mukta;font-weight:400;font-display:swap;src:url(/site/fonts/mukta-latin.woff2);unicode-range:U+0-24F,U+2010-203A,U+2190-2193}@font-face{font-family:Mukta;font-weight:600;font-display:swap;src:url(/site/fonts/mukta6-devanagari.woff2);unicode-range:U+900-97F,U+200C-200D,U+20B9}@font-face{font-family:Mukta;font-weight:600;font-display:swap;src:url(/site/fonts/mukta6-latin.woff2);unicode-range:U+0-24F,U+2010-203A,U+2190-2193}*{box-sizing:border-box}html{background:#07080c;color:#d3d6dd;font:1.0625rem/1.65 Mukta,system-ui,sans-serif;color-scheme:dark;scroll-behavior:smooth;-webkit-text-size-adjust:100%}body{margin:0}.top,header,main,.foot{max-width:52rem;margin:0 auto;padding:0 1.25rem}.top{padding-top:1.5rem}.wordmark{display:block;width:9rem;height:auto}h1,h2,h3{font-family:Khand,sans-serif;font-weight:700;line-height:1.1;color:#f3f5f7}h1{margin:2.5rem 0 .75rem;font-size:clamp(2.8rem,8vw,4.5rem)}h2{margin:4rem 0 .75rem;font-size:clamp(1.9rem,4vw,2.6rem);color:#8dff4f}h3{margin:1.75rem 0 .35rem;font-size:1.45rem}p{margin:.5rem 0;max-width:42rem}a{color:#ffb454}a:focus-visible,summary:focus-visible{outline:3px solid #8dff4f;outline-offset:3px}ul{padding-left:1.2rem}li{margin:.25rem 0}table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:top;padding:.45rem .75rem .45rem 0;border-bottom:1px solid #1d2029}th{width:34%;font-weight:600;color:#f3f5f7}div[lang=mr]{margin-top:1.5rem;padding:.9rem 1.2rem;background:#101218;border-radius:6px}div[lang=mr] h3{margin-top:.9rem}summary{cursor:pointer;padding:.6rem 0;font-weight:600;color:#f3f5f7}.credits{font-size:.95rem}.credits li{margin:.6rem 0}.play{display:inline-block;margin:.75rem 0;padding:.6em 1.4em .45em;border-radius:5px;background:#8dff4f;color:#0a1204;font:700 1.35rem/1.1 Khand,sans-serif;text-decoration:none}.foot{display:flex;flex-wrap:wrap;gap:.75rem 2rem;justify-content:space-between;margin-top:5rem;padding-top:1.5rem;padding-bottom:3rem;border-top:1px solid #1a1d25}.foot nav{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem}.foot a{color:inherit}`;
+
+// 'name — author — licence — address — what was changed', as in src/game/credits.js
+const credit = (line) => {
+  const [name, by, licence, url, change] = line.split(/\s+—\s+/);
+  return `<li>${/^https?:\/\//.test(url ?? '') ? `<a href="${esc(url.split(',')[0])}" rel="noopener">${esc(name)}</a> by ${esc(by)}, ${esc(licence)}${change ? `. ${esc(change)}` : ''}` : esc(line)}</li>`;
+};
 
 // Plain HTML, no script. Every section ends with its Marathi half
 export function page(site, areas = places()) {
@@ -215,11 +232,12 @@ ${tags(site, { title: PAGE, description: f.summary, at: ABOUT })}
 <style>${STYLE}</style>
 </head>
 <body>
+<nav class="top"><a href="/" aria-label="${NAME}, home">${wordmark()}</a></nav>
 <header>
-<h1>${NAME}</h1>
+<h1>About the game</h1>
 <p>${esc(f.summary)}</p>
 ${half('header')}
-<p><a class="play" href="/">Play the game</a></p>
+<p><a class="play" href="${PLAY}">${SOON ? 'Coming soon' : 'Play the game'}</a></p>
 </header>
 <main>
 ${section('what', 'What it is', paras(f.what))}
@@ -250,9 +268,10 @@ ${section(
     ),
 )}
 ${section('made', 'How it was made', paras(f.made))}
-${section('licences', 'Credits and licences', paras(f.licences) + '\n<p><a href="/licences.txt">Licence texts</a></p>')}
+${section('licences', 'Credits and licences', paras(f.licences) + `\n<p><a href="/licences.txt">Licence texts</a></p>\n<details><summary>All ${CREDITS.length} credits</summary>\n${SOURCES}\n<ul class="credits">${CREDITS.map(credit).join('')}</ul></details>`)}
 ${section('questions', 'Questions and answers', f.questions.map(([q, a]) => `<h3>${esc(q)}</h3>\n<p>${esc(a)}</p>`).join('\n'))}
 </main>
+${foot()}
 </body>
 </html>
 `;
@@ -275,7 +294,7 @@ export function llms(site, areas = places()) {
     '## Questions',
     f.questions.map(([q, a]) => `- ${q} ${a}`).join('\n'),
     '## Links',
-    `- [Play](${site}/)\n- [About the game](${site}${ABOUT}): controls, how it was made, licences`,
+    `- [Website](${site}/)\n- [Play](${site}${PLAY})\n- [About the game](${site}${ABOUT}): controls, how it was made, licences`,
   ]
     .join('\n\n')
     .concat('\n');
@@ -283,23 +302,32 @@ export function llms(site, areas = places()) {
 
 export const robots = (site) => `User-agent: *\nAllow: /\n${site ? `\nSitemap: ${site}/sitemap.xml\n` : ''}`;
 export const sitemap = (site) =>
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', ABOUT].map((p) => `<url><loc>${site}${p}</loc></url>\n`).join('')}</urlset>\n`;
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', ...(SOON ? [] : [PLAY]), ABOUT].map((p) => `<url><loc>${site}${p}</loc></url>\n`).join('')}</urlset>\n`;
 
 // name -> text of every file that the build adds
 export function files(site, areas = places()) {
   return {
     'about.html': page(site, areas),
+    '404.html': lost(),
     'llms.txt': llms(site, areas),
     'robots.txt': robots(site),
     ...(site && { 'sitemap.xml': sitemap(site) }),
   };
 }
 
-const TYPE = { html: 'text/html', txt: 'text/plain', xml: 'application/xml' };
-export const found = (site = address()) => ({
+const TYPE = { html: 'text/html', play: 'text/html', txt: 'text/plain', xml: 'application/xml' };
+// emit: during a build, the files of `files` too
+export const found = ({ site = address(), emit = false } = {}) => ({
   name: 'found',
-  transformIndexHtml: (html) => html.replace('<!--found-->', () => head(site)),
+  transformIndexHtml: {
+    order: 'pre',
+    handler: (html, { filename = '' } = {}) =>
+      html
+        .replace('<!--found-->', () => (filename.endsWith('play.html') ? start(site) : head(site)))
+        .replace('<!--home-->', () => home(SOON)),
+  },
   generateBundle() {
+    if (!emit) return;
     for (const [fileName, source] of Object.entries(files(site))) this.emitFile({ type: 'asset', fileName, source });
     if (!site)
       console.log(
@@ -310,7 +338,7 @@ export const found = (site = address()) => ({
     server.middlewares.use((req, res, next) => {
       let name = req.url.split('?')[0].slice(1);
       if (name === ABOUT.slice(1)) name = 'about.html';
-      const text = APART.includes(name) ? files(site)[name] : undefined;
+      const text = SOON && name === 'play' ? soon() : APART.includes(name) ? files(site)[name] : undefined;
       if (text === undefined) return next();
       res.setHeader('content-type', `${TYPE[name.split('.').at(-1)]}; charset=utf-8`);
       res.end(text);

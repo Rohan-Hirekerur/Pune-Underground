@@ -1,5 +1,5 @@
 // Watches the start of the game: when it fails or stands still, the loading screen says so, with a button to start again.
-// vite.config.js writes this function into index.html as text, before everything else, so it also speaks up when the game itself never arrives.
+// vite.config.js writes this function into play.html as text, before everything else, so it also speaks up when the game itself never arrives.
 // So it may use nothing from outside itself. The game tells it how far it is through `startWatch`:
 //   step(name)          the start has got this far
 //   wait(what, promise) the start waits for this. Gives the promise back

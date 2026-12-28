@@ -5,7 +5,7 @@
 //   npm run area                              lists the areas, and brings the city map and the network of streets up to date after "ready" was changed in an area.json
 // A finished area has to pass the checks of tools/area/sanity.mjs, or both refuse.
 // The draft is part of the game at once, under thin clouds on the city map. `"ready": true` in its area.json takes the clouds away.
-// Afterwards: npm run dev and open http://localhost:5199/?area=kothrud, or npm run check -- --area=kothrud for pictures and speed on the phone.
+// Afterwards: npm run dev and open http://localhost:5199/play?area=kothrud, or npm run check -- --area=kothrud for pictures and speed on the phone.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -311,5 +311,5 @@ console.log(
     .map((f) => `  - ${f.what}`)
     .join(
       '\n',
-    )}\nPictures  ${D}preview.png, ${D}plan.svg\nDrive it  npm run dev, then http://localhost:5199/?area=${id}\nPhone     npm run check -- --area=${id}`,
+    )}\nPictures  ${D}preview.png, ${D}plan.svg\nDrive it  npm run dev, then http://localhost:5199/play?area=${id}\nPhone     npm run check -- --area=${id}`,
 );

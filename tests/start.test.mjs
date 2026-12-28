@@ -239,7 +239,7 @@ test('every text is there in both languages, and short', () => {
   }
 });
 test('it stands in the page before everything that could hold it up', () => {
-  const html = vite.plugins[0].transformIndexHtml.handler(fs.readFileSync('index.html', 'utf8')),
+  const html = vite.plugins[0].transformIndexHtml.handler(fs.readFileSync('play.html', 'utf8')),
     at = (t) => html.indexOf(t);
   assert.ok(at('charset') < at('startWatch') && at('startWatch') < at('<link'));
   assert.equal(

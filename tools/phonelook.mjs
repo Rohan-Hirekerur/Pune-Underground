@@ -130,7 +130,7 @@ try {
     const [width, height] = process.env.SIZE.split('x').map(Number);
     await cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1.5, mobile: true });
   }
-  await cmd('Page.navigate', { url: `${SITE}${other ? query : '/?' + query}` });
+  await cmd('Page.navigate', { url: `${SITE}${other ? query : '/play?' + query}` });
   await sleep(500);
   await ev(`navigator.wakeLock?.request('screen').catch(()=>{})`).catch(() => 0);
   if (!other) {

@@ -142,7 +142,7 @@ These were rendered to pictures (`public/tex/rooms.webp`). The models are not sh
 
 ## Fonts
 
-Used to draw lettering into pictures and shapes, under the SIL Open Font License 1.1. No font file is shipped.
+Under the SIL Open Font License 1.1. In the game they are only drawn into pictures and shapes. The website ships two of them as files, Khand Bold and Mukta (`public/site/fonts/`, only the letters for Marathi and English), with their licence in `public/licences.txt`.
 
 | Font | Designers |
 | --- | --- |
@@ -150,7 +150,8 @@ Used to draw lettering into pictures and shapes, under the SIL Open Font License
 | [Yatra One](https://fonts.google.com/specimen/Yatra+One) | Catherine Leigh Schmidt |
 | [Modak](https://fonts.google.com/specimen/Modak) | Ek Type |
 | [Teko](https://fonts.google.com/specimen/Teko) | Indian Type Foundry |
-| [Mukta](https://fonts.google.com/specimen/Mukta) | Ek Type |
+| [Mukta](https://fonts.google.com/specimen/Mukta) | Girish Dalvi, Ek Type |
+| [Khand](https://fonts.google.com/specimen/Khand) (website only) | Indian Type Foundry |
 | [Rozha One](https://fonts.google.com/specimen/Rozha+One) | Indian Type Foundry |
 | [Tiro Devanagari Marathi](https://fonts.google.com/specimen/Tiro+Devanagari+Marathi) | Tiro Typeworks, John Hudson, Fiona Ross, Paul Hanslow |
 | [Poppins](https://fonts.google.com/specimen/Poppins) | Indian Type Foundry, Jonny Pinhorn, Ninad Kale |

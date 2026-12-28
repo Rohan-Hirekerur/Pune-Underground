@@ -4,7 +4,7 @@
   "short_name": "Pune UG",
   "description": "Drive the real streets of Pune at night, after the rain.",
   "lang": "en",
-  "start_url": "/?app",
+  "start_url": "/play?app",
   "scope": "/",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],

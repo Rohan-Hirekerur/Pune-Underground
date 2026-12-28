@@ -1,6 +1,7 @@
 // Whether an update of the web copy loses nothing, in a Chrome without a window: two versions of the built game, one after the other at the same address, as on the website.
 // Starts the first with a store of 22 December 2026, chooses and discovers something, lets the download of the second break in the middle, takes the network away, and lets the second take over in the end.
 // npm run build && node tools/takeover.mjs      under a minute on a cool laptop. The second version is made from the first: nothing is built twice
+// npm run build && node tools/takeover.mjs --from=<folder>      the first version is another finished build, such as one from before the game moved to /play
 // npm run build && node tools/takeover.mjs --break=lost|stuck|early      the second is broken on purpose, and this has to find it: it forgets the store, it is never noticed, or it throws the first away too early
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -11,8 +12,10 @@ import { chromium } from 'playwright-core';
 const DIST = path.join(import.meta.dirname, '../dist'),
   LIMIT = 90e3, // ms for each step. A hot laptop has a fifth of its speed
   spoilt = /^--break=(\w+)$/.exec(process.argv[2] ?? '')?.[1],
+  FROM = path.resolve(/^--from=(.+)$/.exec(process.argv[2] ?? '')?.[1] ?? DIST),
+  MOVES = !fs.existsSync(path.join(FROM, 'play.html')), // its game is still at the root
   BREAK = {
-    lost: (d) => change(d, 'index.html', (s) => s.replace('<head>', '<head><script>localStorage.clear()</script>')),
+    lost: (d) => change(d, 'play.html', (s) => s.replace('<head>', '<head><script>localStorage.clear()</script>')),
     stuck: (d) => fs.copyFileSync(path.join(DIST, 'sw.js'), path.join(d, 'sw.js')),
     early: (d) => change(d, 'sw.js', (s) => `self.addEventListener('install', (e) => e.waitUntil(caches.keys().then((l) => Promise.all(l.map((k) => caches.delete(k))))));\n${s}`), // prettier-ignore
   },
@@ -22,8 +25,8 @@ const DIST = path.join(import.meta.dirname, '../dist'),
   must = (ok, what) => {
     if (!ok) throw Error(what);
   };
-if (process.argv[2] && !BREAK[spoilt]) {
-  console.error(`Use --break= with one of: ${Object.keys(BREAK).join(', ')}`);
+if (process.argv[2] && !BREAK[spoilt] && FROM === DIST) {
+  console.error(`Use --from=<folder>, or --break= with one of: ${Object.keys(BREAK).join(', ')}`);
   process.exit(1);
 }
 if (!fs.existsSync(path.join(DIST, 'precache.json'))) {
@@ -41,9 +44,10 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pune-takeover-')),
   second = path.join(tmp, 'second'),
   song = `music/${fs.readdirSync(path.join(DIST, 'music')).filter((f) => f.endsWith('.mp3')).sort()[0]}`; // prettier-ignore
 // The address: which version it has, whether it answers at all, and which file breaks off half way
-const web = { root: DIST, down: false, cut: '', cuts: 0 },
+const web = { root: FROM, down: false, cut: '', cuts: 0 },
   server = http.createServer((q, r) => {
-    const name = decodeURIComponent(new URL(q.url, 'http://x').pathname.slice(1)) || 'index.html',
+    const asked = decodeURIComponent(new URL(q.url, 'http://x').pathname.slice(1)) || 'index.html',
+      name = asked === 'play' ? 'play.html' : asked,
       file = path.join(web.root, name);
     if (web.down) return q.socket.destroy();
     if (!file.startsWith(web.root) || !fs.statSync(file, { throwIfNoEntry: false })?.isFile())
@@ -97,21 +101,22 @@ const faults = [],
 
 try {
   fs.cpSync(DIST, second, { recursive: true, mode: fs.constants.COPYFILE_FICLONE });
-  change(second, 'index.html', (s) => s.replace('</head>', '<meta name="copy" content="second"></head>'));
+  change(second, 'play.html', (s) => s.replace('</head>', '<meta name="copy" content="second"></head>'));
   fs.appendFileSync(path.join(second, song), '\0');
   if (spoilt === 'lost') BREAK.lost(second);
   execFileSync(process.execPath, [path.join(import.meta.dirname, 'precache.mjs'), second]);
   if (spoilt && spoilt !== 'lost') BREAK[spoilt](second);
 
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  at = `http://localhost:${server.address().port}/?hold=1`;
+  const home = `http://localhost:${server.address().port}/`;
+  at = `${home}${MOVES ? '' : 'play'}?hold=1`;
   chrome = await chromium.launchPersistentContext(path.join(tmp, 'chrome'), {
     channel: 'chrome',
     viewport: { width: 640, height: 300 },
     args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio'],
   });
   page = await chrome.newPage();
-  await page.goto(at.replace('?hold=1', 'precache.json'));
+  await page.goto(`${home}precache.json`);
   await page.evaluate((o) => localStorage.setItem('garage', JSON.stringify(o)), OLD);
 
   await open();
@@ -158,6 +163,13 @@ try {
 
   await open();
   await same('second', more, 'opened once more');
+  must(new URL(page.url()).pathname === '/play', `the game is at ${page.url()}`);
+  await page.goto(home);
+  must(!(await page.evaluate(() => document.getElementById('view'))), 'the stored game answers for the website');
+  web.down = true;
+  await page.goto(home);
+  must(new URL(page.url()).pathname === '/play', 'without a network the root does not lead to the game');
+  say('the website is at the root, and without a network the root leads to the game');
   must(!faults.length, [...new Set(faults)].slice(0, 3).join(' | '));
   console.log(`ok after ${Math.round((Date.now() - t0) / 1e3)} s`);
 } catch (e) {

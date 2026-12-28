@@ -108,7 +108,7 @@ try {
   await cmd('Page.enable');
   await cmd('Page.bringToFront');
   for (const [k, q] of qs.split(',').entries()) {
-    await cmd('Page.navigate', { url: `${SITE}/?hold&perf&${q}` });
+    await cmd('Page.navigate', { url: `${SITE}/play?hold&perf&${q}` });
     await sleep(400);
     const t0 = Date.now();
     while (!(await ev('return !!(window.G&&G.ready)').catch(() => false))) {

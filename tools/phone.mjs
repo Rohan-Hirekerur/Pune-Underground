@@ -11,7 +11,7 @@ const root = path.resolve(import.meta.dirname, '..'),
   PORT = 5200,
   crt = path.join(root, '.cert'),
   log = path.join(root, 'data/phone-reports.jsonl');
-if (!fs.existsSync(path.join(dist, 'index.html'))) {
+if (!fs.existsSync(path.join(dist, 'play.html'))) {
   console.error('Nothing built yet. Run: npm run phone');
   process.exit(1);
 }
@@ -113,8 +113,9 @@ https
       });
       return;
     }
-    if (u.pathname === '/' && !u.searchParams.has('report')) return r.writeHead(302, { location: '/?report' }).end();
-    const f = files.get(u.pathname === '/' ? '/index.html' : u.pathname);
+    if (/^\/(play)?$/.test(u.pathname) && !u.searchParams.has('report'))
+      return r.writeHead(302, { location: '/play?report' }).end();
+    const f = files.get(u.pathname === '/play' ? '/play.html' : u.pathname);
     if (!f || (q.method !== 'GET' && q.method !== 'HEAD')) return r.writeHead(404).end('Not found');
     const gz = f.gz && /gzip/.test(q.headers['accept-encoding'] ?? ''),
       body = gz ? f.gz : f.raw;

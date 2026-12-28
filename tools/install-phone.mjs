@@ -36,7 +36,7 @@ const read = (n) => {
 
 // --- the built game
 const list = read('precache.json');
-if (!list || !fs.existsSync(path.join(dist, 'index.html')))
+if (!list || !fs.existsSync(path.join(dist, 'play.html')))
   await stop(`There is no finished build in ${dist}.\nRun this first:  npm run build`);
 const TYPE = {
   '.html': 'text/html; charset=utf-8',
@@ -62,7 +62,7 @@ const known = new Map(list.files.map(([n, size, hash]) => [n, { size, hash }])),
 const server = http.createServer((q, r) => {
   let name;
   try {
-    name = decodeURIComponent(new URL(q.url, SITE).pathname).slice(1) || 'index.html';
+    name = decodeURIComponent(new URL(q.url, SITE).pathname).slice(1);
   } catch {
     return r.writeHead(400).end();
   }
@@ -70,13 +70,15 @@ const server = http.createServer((q, r) => {
     q.resume();
     return r.writeHead(204).end();
   }
+  if (!name) return r.writeHead(302, { location: '/play' }).end(); // the website is not for the phone's own copy
+  if (name === 'play') name = 'play.html';
   const f = known.get(name);
   if ((q.method !== 'GET' && q.method !== 'HEAD') || (!f && name !== 'sw.js' && name !== 'precache.json'))
     return r.writeHead(404).end('Not found'); // only listed files, so nothing outside the build can be asked for
   const etag = f ? `"${f.hash}"` : undefined,
     head = {
       'content-type': TYPE[path.extname(name)] ?? 'application/octet-stream',
-      'cache-control': f && name !== 'index.html' ? 'no-cache' : 'no-store',
+      'cache-control': f && name !== 'play.html' ? 'no-cache' : 'no-store',
       ...(etag ? { etag } : {}),
     };
   if (etag && q.headers['if-none-match'] === etag) {
@@ -249,7 +251,7 @@ const before = new Set((await tabs())?.map((t) => t.id));
 say(
   `\nSending the game to the phone: ${list.files.length} files, ${(list.bytes / 1e6).toFixed(0)} MB. Keep the screen on and leave the cable in.`,
 );
-const opened = sh(`am start -a android.intent.action.VIEW -d ${SITE}/ -p com.android.chrome 2>&1`);
+const opened = sh(`am start -a android.intent.action.VIEW -d ${SITE}/play -p com.android.chrome 2>&1`);
 if (/Error|unable to resolve/i.test(opened)) await stop(`Chrome did not open on the phone:\n${opened}`);
 let tab = null;
 for (let i = 0; i < 20 && !tab; i++) {
@@ -389,7 +391,7 @@ if (whole) {
   unlink();
   try {
     await cmd('Page.enable');
-    await cmd('Page.navigate', { url: `${SITE}/?app` });
+    await cmd('Page.navigate', { url: `${SITE}/play?app` });
     await sleep(1500);
     const t0 = Date.now();
     let r = null;

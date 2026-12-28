@@ -55,7 +55,7 @@ export async function drive() {
   }
 }
 async function tour(page) {
-  const at = `http://localhost:${PORT}/`;
+  const at = `http://localhost:${PORT}/play`;
   for (let i = 0; ; i++)
     try {
       await page.goto(`${at}?hold=1&area=deccan`);

@@ -8,7 +8,7 @@ npm run area -- "Kothrud" --at=18.5074,73.8077 --size=1200   # another middle, o
 npm run area -- kothrud                    # builds it again after a change in area.json
 npm run area -- kothrud --download         # the same, with fresh map data
 npm run area                               # lists the areas and how much is left in each, and brings the city map up to date after "ready" was changed
-npm run dev                                # then open http://localhost:5199/?area=kothrud
+npm run dev                                # then open http://localhost:5199/play?area=kothrud
 npm run check -- --area=kothrud            # speed and pictures on the phone
 ```
 

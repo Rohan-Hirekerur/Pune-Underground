@@ -6,5 +6,5 @@
   "workers_dev": true,
   "preview_urls": false,
   // html_handling is the default, written out because public/sw.js and tools/site.mjs rely on it: about.html is served at /about, and /about.html leads there
-  "assets": { "directory": "./dist", "html_handling": "auto-trailing-slash" },
+  "assets": { "directory": "./dist", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" },
 }

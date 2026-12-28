@@ -1,5 +1,5 @@
 // Starts the film behind the first screen (tools/intro.mjs) before anything of the game has arrived, so that there is something to see from the first second.
-// vite.config.js writes this function into index.html as text, right behind the empty <video>, so it may use nothing from outside itself.
+// vite.config.js writes this function into play.html as text, right behind the empty <video>, so it may use nothing from outside itself.
 // The film is a picture and nothing else: it makes no sound, nothing waits for it, and where it cannot play the painted title stays. Then #boot has no class `rolling`.
 export function roll(win) {
   const doc = win.document,
@@ -17,7 +17,9 @@ export function roll(win) {
       film.src = name();
       play();
     },
-    name = () => `/intro/${upright.matches ? 'tall' : 'wide'}.mp4`,
+    // the website has a sharper one for large screens (data-wide)
+    name = () =>
+      upright.matches ? '/intro/tall.mp4' : (win.innerWidth > 1100 && film.dataset?.wide) || '/intro/wide.mp4',
     // Safari plays only from a host that hands out parts of a file, and ours does not (Cloudflare, December 2026). So there the film is fetched whole, once
     failed = async () => {
       boot.classList.remove('rolling');

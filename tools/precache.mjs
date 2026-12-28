@@ -8,9 +8,9 @@ const out = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, '../d
   worker = path.join(out, 'sw.js'),
   MARK = /const VERSION = '[^']*'/,
   // _headers is for the web host and cannot be fetched. The upright film is only for the first visit: a stored game opens sideways.
-  // APART: the pages about the game, which are not part of it
+  // APART: the website, which is not part of the game. The same goes for the folder site/
   SKIP = new Set(['sw.js', 'precache.json', '_headers', 'intro/tall.mp4', ...APART]);
-if (!fs.existsSync(path.join(out, 'index.html')) || !fs.existsSync(worker)) {
+if (!fs.existsSync(path.join(out, 'play.html')) || !fs.existsSync(worker)) {
   console.error(`No built game in ${out}. Run: npm run build`);
   process.exit(1);
 }
@@ -20,7 +20,7 @@ const walk = (d) => {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     const f = path.join(d, e.name),
       name = path.relative(out, f).split(path.sep).join('/');
-    if (e.name.startsWith('.') || SKIP.has(name) || name.endsWith('.map')) continue;
+    if (e.name.startsWith('.') || SKIP.has(name) || name === 'site' || name.endsWith('.map')) continue;
     if (e.isDirectory()) walk(f);
     else if (e.isFile()) {
       const b = fs.readFileSync(f);

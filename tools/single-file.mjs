@@ -12,11 +12,11 @@ if (!fs.existsSync(path.join(dist, 'precache.json'))) {
 }
 const list = JSON.parse(read('precache.json')),
   names = list.files.map((f) => f[0]),
-  html = read('index.html').toString(),
-  main = /src="\/(assets\/index-[^"]+\.js)"/.exec(html)[1],
-  css = /href="\/(assets\/index-[^"]+\.css)"/.exec(html)[1];
+  html = read('play.html').toString(),
+  main = /src="\/(assets\/play-[^"]+\.js)"/.exec(html)[1],
+  css = /href="\/(assets\/play-[^"]+\.css)"/.exec(html)[1];
 const SKIP = (n) =>
-    n === 'index.html' ||
+    n === 'play.html' ||
     n === main ||
     n === css ||
     n.startsWith('icons/') ||

@@ -7,7 +7,7 @@ paths:
   - "vite.config.js"
   - "public/sw.js"
   - "tools/single-file.mjs"
-  - "index.html"
+  - "play.html"
 ---
 
 # Menus, controls, sound and offline play: easy to get wrong

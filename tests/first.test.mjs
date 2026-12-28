@@ -105,7 +105,7 @@ test('no film for a player who saves data or wants a calm screen', () => {
 test('the film stands in the page itself, and what starts it needs nothing from outside', () => {
   const html = vite.plugins
     .find((p) => p.name === 'start')
-    .transformIndexHtml.handler(fs.readFileSync('index.html', 'utf8'));
+    .transformIndexHtml.handler(fs.readFileSync('play.html', 'utf8'));
   assert.match(html, /<section id="boot"><video id="reel" muted loop playsinline/);
   assert.doesNotThrow(() => new Function(`return (${roll})`)()({ document: { getElementById: () => null }, navigator: {}, matchMedia: () => ({}) })); // prettier-ignore
 });

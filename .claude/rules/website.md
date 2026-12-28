@@ -1,0 +1,23 @@
+---
+paths:
+  - "index.html"
+  - "vite.site.js"
+  - "src/site/**"
+  - "tools/site/**"
+  - "tools/site.mjs"
+  - "public/site/**"
+  - "public/_headers"
+  - "wrangler.jsonc"
+---
+
+# The website: easy to get wrong
+
+- **The game is at `/play`, the website at the root** (#113). The service worker belongs to the game but sees both, because an installed game of before December 2026 is known to the browser by the root. So `public/sw.js` lets everything of the website through to the network (`APART`), and leads to `/play` only when there is none. A new page or folder of the website goes into `APART` there and stays out of the offline list (`tools/precache.mjs`), or players store the website with the city.
+- **Old links keep working:** the root with one of the game's options (`?app`, `?area`, `?at`, `?gfx`, `?gl`, `?hold`) goes on to `/play`. The installed game opens `/play?app`, but keeps `/` as its id and scope in the manifest, or it would become a second app.
+- **Nothing is written twice.** What the page says about places, cars, paints and songs comes from the game's own lists at build time (`tools/site/home.mjs`). Write a fact by hand only when no list has it.
+- **Only what is true** (user's page, but also the law of advertising): numbers with the day they were true, no invented players or likes, and no shot that the game does not look like. Whatever has no address yet is left out or says "soon"; `tests/found.test.mjs` looks for links that lead nowhere.
+- **The page must be whole without its script:** the text is in the HTML, and `map.js` and `garage.js` are loaded when they are nearly on the screen. The garage falls back to pictures on an iPhone, on an iPad, and wherever three dimensions fail.
+- **The host hands out no parts of a file,** and Safari plays no film then. Films and songs go through `src/site/sound.js` or `src/roll.js`, which fetch the file whole in that case. No file may be larger than 25 MB.
+- **`npm run build:soon` empties `dist/`.** Run `npm run build` afterwards, before the phone or a release gets anything from there.
+- **Private:** the address of the test site and the bought domain stay out of the code, the notes and the cards until the user makes them public.
+- **Look at it at 1440 x 860 and at 390 x 780,** upright: most visitors come from Instagram on a phone. This page may be checked on the laptop; speed and touch on the phone as always.

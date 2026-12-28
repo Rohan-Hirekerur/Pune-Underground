@@ -40,7 +40,7 @@ The Wi-Fi address from `npm run phone` cannot do this, because Chrome does not s
 
 ### The website
 
-The game is made to be served as plain files. Cloudflare builds the branch `live` and sends them out; nothing runs there but files. Only a stable release moves that branch (`.github/workflows/release.yml`), so an experimental one never reaches the website.
+The website is at the root, the game at `/play`, a page of text at `/about` (#113). All of it is plain files. Cloudflare builds the branch `live` and sends them out; nothing runs there but files. Only a stable release moves that branch (`.github/workflows/release.yml`), so an experimental one never reaches the website.
 
 Set up once, in the Cloudflare dashboard, with a free account:
 
@@ -49,6 +49,12 @@ Set up once, in the Cloudflare dashboard, with a free account:
 3. Settings, Build, Branch control: production branch `live`, builds for other branches off.
 
 `public/_headers` tells the host to send maps and models packed. A first visit then fetches about 27 MB before the first metre, instead of 42. After that the game stores the whole city on the device, except on mobile data: there it asks first (`src/offline.js`).
+
+**Two builds, one folder.** `npm run build` makes the game (`play.html`, `vite.config.js`) and then the website into the same `dist/` (`index.html`, `vite.site.js`, `src/site/`, `tools/site/`). So a new word on the website is not a new version of the game, and nobody's stored city is fetched again for it. The front page is written at build time from the game's own lists: areas, famous places, cars, paints, songs. Its garage shows the real cars with the game's own code. What only a person knows stands in `src/site/links.js`: the addresses of the profiles, the page for support, the numbers of the teaser and the lyric videos. Whatever is empty there is left out or says "soon".
+
+**The website without the game:** `npm run build:soon` builds the same website, but `/play` says "coming soon" and the game itself is not in the folder at all. On a host, set `PUNE_PLAY=soon`. It empties `dist/`, so run `npm run build` before anything else that needs the game.
+
+**Its pictures and films** are in `public/site/`, made by `node tools/site/pictures.mjs` (with `films` for the teaser, too) and `node tools/intro.mjs site` for the wide film at the top, both from what `tools/teaser/film.mjs` has filmed.
 
 **The test site** is a second, separate one, `pune-underground-dev`, on a free address of Cloudflare that is in its dashboard under Workers & Pages. It is for trying a version on real devices before it goes to `live`, and the public website knows nothing of it. Anyone who has the address can play, search engines are told to stay away. After `npx wrangler login`:
 
@@ -60,9 +66,9 @@ npx wrangler deploy --name pune-underground-dev
 
 In the first minute after an upload some files are "not found", until Cloudflare has them everywhere. Wait before trying it.
 
-**What search engines, link previews and assistants read** comes from `tools/site.mjs`: the tags in the head of the first page, a page about the game at `/about` in English and Marathi, `llms.txt`, `robots.txt` and `sitemap.xml`. Every build writes them from the areas, the famous places, the controls and the credits, so they do not go out of date. Once the address of the website is known, write it into `ADDRESS` in that file, or set `PUNE_SITE` in the build settings of the host: until then everything that needs a full address is left out, the preview picture `public/share.jpg` among it. Then tell Google Search Console and Bing Webmaster Tools about `sitemap.xml`.
+**What search engines, link previews and assistants read** comes from `tools/site.mjs`: the tags in the head of the front page and of `/play`, a page about the game at `/about` in English and Marathi with all credits, the page for a wrong address, `llms.txt`, `robots.txt` and `sitemap.xml`. Every build writes them from the areas, the famous places, the controls and the credits, so they do not go out of date. Once the address of the website is known, write it into `ADDRESS` in that file, or set `PUNE_SITE` in the build settings of the host: until then everything that needs a full address is left out, the preview picture `public/share.jpg` among it. Then tell Google Search Console and Bing Webmaster Tools about `sitemap.xml`.
 
-**An update loses nothing,** and `npm run build && node tools/takeover.mjs` proves it in under a minute: it starts one version with a store of December 2026, breaks the download of the next one in the middle, takes the network away, and then lets the next one take over. Run it before a stable release when `public/sw.js`, `src/keep.js` or `src/game/choices.js` have changed.
+**An update loses nothing,** and `npm run build && node tools/takeover.mjs` proves it in under a minute: it starts one version with a store of December 2026, breaks the download of the next one in the middle, takes the network away, and then lets the next one take over. With `--from=<folder>` the first version is an older build, such as one from before the game moved to `/play`. Run it before a stable release when `public/sw.js`, `src/keep.js` or `src/game/choices.js` have changed.
 
 **Going back.** If a bad version was published, move `live` to the last good release: `git fetch --tags`, then `git push --force origin "v2026.12.28^{commit}:refs/heads/live"` with that release's tag. Cloudflare builds it again. Players get it like any update: the game fetches it in the background and starts it at a later opening, even if the bad version does not start. What they chose and found stays. Then `gh release edit <bad tag> --prerelease` and `gh release edit <good tag> --latest`, so that the download link and the prompt in the one-file version lead to the good one too. The next stable release moves `live` forward again. Going back was tried on the laptop; the commands for git and GitHub were not tried yet.
 
@@ -182,6 +188,7 @@ The figures in the garage are measured with the driving model, so they are true 
 | `public/areas/` | The drafts as the game loads them, and `index.json`: every part of the city, finished or not, for the menu and the city map. Written by the script |
 | `src/areas.js`, `src/keep.js`, `src/game/clouds.js` | Which part of the city opens, choices that outlive a reload, and the clouds on the city map (`tools/build-clouds.mjs` paints them) |
 | `src/roll.js`, `src/game/reel.js`, `tools/intro.mjs` | The film on the first screen while the city loads: what starts it, its scenes and words, and the tool that cuts it out of the shots of the teaser into `public/intro/` (needs ffmpeg) |
+| `index.html`, `src/site/`, `tools/site/`, `tools/site.mjs`, `vite.site.js` | The website: `home.mjs` writes the front page, `map.js` draws the streets with the riddles, `garage.js` shows the cars, `boards.mjs` says which shop boards hang there, `links.js` holds addresses and numbers |
 | `src/inside.js` | Notices when a link was opened inside Instagram or another app, and offers the real browser before the game is fetched |
 | `src/game/menus.js` | The screens, the way between them, and moving about with keys or a controller. Each screen has its own file: `title.js`, `atlas.js` (city map), `bay.js` (garage), `setup.js` (handling), `settings.js` |
 | `src/game/choices.js`, `src/screen.js` | What the player chose, kept on the device, and full screen |
@@ -223,7 +230,7 @@ After changing `SITES` in `landmarks.js` or a sign list, run `npm run map` again
 
 ```sh
 npm run area -- "Kothrud"      # about a minute and a half: downloads the map data, builds a first draft, lists what it could not do
-npm run dev                    # then open http://localhost:5199/?area=kothrud
+npm run dev                    # then open http://localhost:5199/play?area=kothrud
 ```
 
 The draft has streets with dividers, houses, shops, signals, traffic, bus stops, the metro line, Marathi road boards and start places. `areas/kothrud/todo.md` says what still needs a person. The draft is part of the game at once, under thin clouds on the city map. `"ready": true` in its settings takes the clouds, the darker picture and the road-works board away. Settings: [areas/README.md](areas/README.md).

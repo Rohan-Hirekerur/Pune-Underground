@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { APART, address, files, head, page, places, structured } from '../tools/site.mjs';
+import { APART, address, files, head, page, places, start, structured } from '../tools/site.mjs';
+import { home, soon } from '../tools/site/home.mjs';
 const SITE = 'https://example.invalid', // a name that can never exist
   read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url));
 
@@ -24,6 +25,7 @@ test('with an address all of it appears', () => {
   ])
     // prettier-ignore
     assert.ok(h.includes(t), t);
+  assert.ok(start(SITE).includes(`<link rel="canonical" href="${SITE}/play">`));
   assert.ok(f['about.html'].includes(`<link rel="canonical" href="${SITE}/about">`));
   assert.match(f['robots.txt'], new RegExp(`Sitemap: ${SITE}/sitemap.xml`));
   assert.ok(f['sitemap.xml'].includes(`<loc>${SITE}/</loc>`) && f['sitemap.xml'].includes(`<loc>${SITE}/about</loc>`));
@@ -58,7 +60,7 @@ test('page and llms.txt name every part of the city and every famous place', () 
 test('the page is whole HTML with a Marathi half in every section, and needs no script', () => {
   const html = page(SITE),
     open = [],
-    VOID = new Set(['meta', 'link', 'br', 'img', '!doctype']),
+    VOID = new Set(['meta', 'link', 'br', 'img', 'path', '!doctype']),
     bare = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<style>[\s\S]*?<\/style>/, '');
   for (const [, end, tag] of bare.matchAll(/<(\/?)([a-z0-9!]+)(?:\s(?:"[^"]*"|[^>"])*)?>/gi)) {
     if (VOID.has(tag.toLowerCase())) continue;
@@ -67,17 +69,39 @@ test('the page is whole HTML with a Marathi half in every section, and needs no 
   }
   assert.deepEqual(open, []);
   assert.doesNotMatch(bare.replace(/<(?:"[^"]*"|[^>"])*>/g, ''), /[<>]/);
-  assert.doesNotMatch(html, /<script|<svg/);
+  assert.doesNotMatch(html, /<script/);
   const ids = [...html.matchAll(/<section id="(\w+)">/g)].map((m) => m[1]);
   assert.equal(ids.length, 7);
   const halves = [...html.matchAll(/<div lang="mr">([\s\S]*?)<\/div>/g)].map((m) => m[1]);
   assert.equal(halves.length, ids.length + 1);
   for (const t of halves) assert.match(t, /[\u0900-\u097f]{3}/);
 });
-test('index.html has the place for the head, and no second title', () => {
-  const html = read('index.html').toString();
-  assert.equal(html.split('<!--found-->').length, 2);
-  assert.doesNotMatch(html, /<title>|name="description"/);
+test('website and game have the place for the head, and no second title', () => {
+  for (const f of ['index.html', 'play.html']) {
+    const html = read(f).toString();
+    assert.equal(html.split('<!--found-->').length, 2, f);
+    assert.doesNotMatch(html, /<title>|name="description"/, f);
+  }
+});
+test('the front page shows only pictures and films that are there, and leads nowhere that is empty', () => {
+  for (const html of [home(false), home(true), soon(), files('')['404.html']]) {
+    for (const [, u] of html.matchAll(/(?:src|srcset|poster|data-wide|data-song)="([^"]+)"/g))
+      for (const one of u.split(','))
+        assert.ok(fs.existsSync(new URL(`../public${one.trim().split(' ')[0]}`, import.meta.url)), one);
+    assert.doesNotMatch(html, /href=""|href="undefined|>undefined</);
+    const ids = new Set([...html.matchAll(/ id="([\w-]+)"/g)].map((m) => m[1]));
+    for (const [, id] of html.matchAll(/href="#([\w-]+)"/g)) assert.ok(ids.has(id), `#${id}`);
+  }
+});
+test('every famous place is a riddle on the front page', () => {
+  const html = home(false),
+    sights = JSON.parse(read('public/areas/index.json')).flatMap((a) => a.sights);
+  assert.equal(html.match(/class="pin"/g).length, sights.length);
+  for (const s of sights) assert.ok(html.includes(`data-id="${s.id}"`), s.id);
+});
+test('until the game is public, nothing on the website leads into it', () => {
+  assert.match(home(false), /href="\/play"/);
+  assert.doesNotMatch(home(true) + soon(), /href="\/play/);
 });
 test('the picture for shared links is there, in the size the tags say, and light', () => {
   const b = read('public/share.jpg');
@@ -92,7 +116,7 @@ function worker(network) {
   const on = {},
     asked = [],
     scope = `${SITE}/`,
-    stored = { files: [['index.html', 1, 'abc']] },
+    stored = { files: [['play.html', 1, 'abc']] },
     self = { registration: { scope }, clients: { matchAll: async () => [] }, addEventListener: (t, f) => (on[t] = f) };
   const caches = {
     open: async (n) => ({ match: async () => (n === 'pune-lists' ? Response.json(stored) : new Response('THE GAME')) }),
@@ -102,25 +126,32 @@ function worker(network) {
     setTimeout: (f) => setTimeout(f, 20),
     fetch: (q) => (asked.push(q.url), network(q)),
   }); // prettier-ignore
-  return async (path, mode = 'navigate') => {
+  return async (path, mode = 'navigate', whole = false) => {
     let answer;
     on.fetch({ request: { url: SITE + path, method: 'GET', mode, headers: new Headers() }, respondWith: (p) => (answer = p) }); // prettier-ignore
-    return (await answer).text();
+    return whole ? answer : (await answer).text();
   };
 }
-const PAGES = ['/about', '/about.html', '/about/', ...APART.map((n) => `/${n}`)];
+const PAGES = ['/', '/about', '/about.html', '/about/', ...APART.map((n) => `/${n}`)];
 test('a stored game leaves the pages about it to the network', async () => {
   const get = worker(async () => new Response('FROM THE WEB'));
   for (const p of PAGES) {
     assert.equal(await get(p), 'FROM THE WEB', p);
     assert.equal(await get(`${p}?from=chat`, 'cors'), 'FROM THE WEB', p);
   }
-  for (const p of ['/', '/?at=1,2', '/aboutus']) assert.equal(await get(p), 'THE GAME', p);
+  for (const p of ['/', '/?igsh=abc', '/site/hero.webp', '/aboutus']) assert.equal(await get(p), 'FROM THE WEB', p);
+  for (const p of ['/play', '/play/', '/play.html', '/play?at=1,2']) assert.equal(await get(p), 'THE GAME', p);
+});
+test('what opened the game at the root still does', async () => {
+  const get = worker(async () => new Response('FROM THE WEB'));
+  for (const o of ['?app', '?area=kothrud&at=1,2'])
+    assert.equal((await get(`/${o}`, 'navigate', true)).headers.get('location'), `${SITE}/play${o}`);
 });
 test('with no network, or one that never answers, such a page says so instead of waiting', async () => {
   for (const network of [async () => Promise.reject(new TypeError('offline')), () => new Promise(() => {})]) {
     const get = worker(network);
     assert.match(await get('/about'), /needs a network/);
-    assert.equal(await get('/'), 'THE GAME');
+    assert.equal(await get('/play'), 'THE GAME');
+    assert.equal((await get('/', 'navigate', true)).headers.get('location'), `${SITE}/play`); // the game needs no network
   }
 });

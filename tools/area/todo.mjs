@@ -34,7 +34,7 @@ export function writeTodo({ id, title, area, findings, date, source }, before = 
     seen = new Set(findings.map((f) => f.id)),
     look = (f) => {
       const l = [];
-      if (f.at) l.push(`[in the game](http://localhost:5199/?area=${id}&at=${f.at.join()},0)`);
+      if (f.at) l.push(`[in the game](http://localhost:5199/play?area=${id}&at=${f.at.join()},0)`);
       if (f.osm) l.push(`[on the map](https://www.openstreetmap.org/${f.osm})`);
       else if (f.at) {
         const [lon, lat] = toLL(...f.at);

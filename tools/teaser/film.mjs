@@ -68,7 +68,7 @@ await page.setViewportSize(WIDE ? { width: 1920, height: 1080 } : { width: 1080,
 // Ultra, and dpr=2: without it the game draws the city in 2160 x 3840 too, but gives away a picture of half that
 const GAME = `?hold=1&touch=0&gfx=ultra&dpr=2&area=deccan&${WIDE ? 'wide' : 'tall'}`;
 if (!(await page.evaluate((q) => !!window.G?.ready && location.search === q, GAME).catch(() => false))) {
-  await page.goto(`http://localhost:${PORT}/${GAME}`);
+  await page.goto(`http://localhost:${PORT}/play${GAME}`);
   await page.waitForFunction(() => window.G?.ready);
 }
 const begin = async () => {

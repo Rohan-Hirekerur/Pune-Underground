@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { roll } from './src/roll.js';
 import { watch } from './src/start.js';
 import { found } from './tools/site.mjs';
+// Builds the game, play.html. The website at the root is built by vite.site.js; the dev server here shows both.
 // Which build this is (src/game/update.js). On GitHub GITHUB_REF_NAME is the tag of a release (.github/workflows/release.yml); elsewhere it is missing or the
 // name of a branch, and then the game goes by the day and the commit and never asks for a newer version
 const commit = () => {
@@ -34,9 +35,10 @@ const start = {
   },
 };
 export default {
+  appType: 'mpa', // an address that does not exist is not answered with the website
   plugins: [start, found()],
   define: { __BUILD__: JSON.stringify(build) },
   server: { port: 5199, strictPort: true }, // work in progress
   preview: { port: 5210, strictPort: true }, // the finished game, at the same address as on the phone
-  build: { target: 'esnext', chunkSizeWarningLimit: 4000 },
+  build: { target: 'esnext', chunkSizeWarningLimit: 4000, rollupOptions: { input: 'play.html' } },
 };
