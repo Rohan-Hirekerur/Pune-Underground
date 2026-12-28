@@ -59,6 +59,14 @@ export const THUMBS = [
   ['Round map', 'Tap for the city map'],
   ['Below the map', 'Horn. Headlamps: tap to flash, hold for full beam'],
 ];
+// The same for who steers by tilting
+const TILTED = [
+  ['Turn the device', 'Steer, like a wheel. The middle is taken anew after every pause'],
+  ['Left thumb', 'Brake. Beside it: drag to look around'],
+  ['Right thumb', 'Go, Drift, Nitro. It slides from one to the next'],
+  ['Drift', 'Lasts as long as you hold it. Turned all the way, a slow car turns round'],
+  ...THUMBS.slice(3),
+];
 const kbd = (k) => `<kbd>${k}</kbd>`;
 // How a button is written in the middle of a sentence: [PlayStation, other controllers, keys]
 const NAMES = {
@@ -77,13 +85,15 @@ export const glyph = (kind) =>
         'Hold',
       )
     : NAMES.sight[{ sony: 0, other: 1, keys: 2 }[kind]];
-// kind: 'sony', 'other', 'keys' or 'touch'
+// kind: 'sony', 'other', 'keys', 'touch' or 'tilt'
 export const table = (kind) =>
   (kind === 'touch'
     ? THUMBS
-    : kind === 'keys'
-      ? KEYS
-      : PAD.map(([a, b, t]) => [kind === 'sony' ? a : b, t]).filter(([k]) => k)
+    : kind === 'tilt'
+      ? TILTED
+      : kind === 'keys'
+        ? KEYS
+        : PAD.map(([a, b, t]) => [kind === 'sony' ? a : b, t]).filter(([k]) => k)
   )
     .map(([k, t]) => `<div>${kbd(k)}<span>${t}</span></div>`)
     .join('');

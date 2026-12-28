@@ -112,6 +112,8 @@ Connect a controller over Bluetooth or USB before or during the game, and press 
 
 On a touch screen, the left thumb slides to steer from wherever it lands. The right thumb slides between Go, Brake, Drift and Nitro without lifting; Drift and Nitro keep the accelerator pressed. A drift lasts as long as the button is held. With the manual gearbox, + and − beside the left thumb change gear. Tap the small map to open the city map. The two small buttons below the map are the horn and the headlamps: tap to flash, hold for full beam. The two beside the map change the song. Slides refill nitrous.
 
+**Steering by tilting** is under Settings, Controls: turn the phone or tablet like a wheel, and brake with the left thumb. The middle is how you hold it when you drive off, and it is taken anew after every pause. Tilt strength says how far to turn. It needs a sensor and a secure page, so it is offered only where one answers; until then, and when the browser says no, the thumb steers as before.
+
 ## Famous places
 
 Near a famous place its name comes up on the right. Hold the button, or the name itself on a touch screen: the car stops, and a short film goes round the place, with a line or two on why it matters. Any press leads back to the car. There are 19 so far, from Bal Gandharva Ranga Mandir to the metro at Vanaz. The **Progress** tab of the pause menu counts them, and has a riddle for each one that is still missing. Stand still beside a place that was found, and its film can be seen again.

@@ -19,6 +19,15 @@ export const TIPS = [
     say: 'Settings, About saves your progress in a small file. Load it on another device, and your cars and places are there.',
   },
   {
+    id: 'tilt',
+    fresh: true,
+    mr: 'फोन हेच स्टिअरिंग',
+    say: {
+      touch:
+        'Settings, Controls lets you steer by turning the phone like a wheel. The brake then waits under your left thumb.',
+    },
+  },
+  {
     id: 'triggers',
     mr: 'बोटांनाही कळतं',
     say: {

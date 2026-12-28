@@ -16,8 +16,9 @@ import { turn } from './touch.js';
 import { B, curve } from './pad.js';
 const SURE = 0.7; // seconds the left stick is held in until the car goes back on the road: who only steers hard must not be moved
 export class Input {
-  constructor(onAction, touch, pad) {
+  constructor(onAction, touch, pad, tilt = null) {
     this.touch = touch;
+    this.tilt = tilt;
     this.pad = pad;
     this.down = new Set();
     this.state = {
@@ -106,6 +107,7 @@ export class Input {
   update(dt, manual = false) {
     this.manual = manual;
     this.touch?.gears(manual);
+    if (this.tilt) this.touch?.tilt(this.tilt.on);
     const on = (k) => (KEYS[k].some((c) => this.down.has(c)) ? 1 : 0),
       s = this.state,
       ease = (k, v, up, dn) => {
@@ -140,6 +142,13 @@ export class Input {
     const was = this.stuck;
     this.stuck = p.on && p.held(B.l3) ? was + dt : 0;
     if (was < SURE && this.stuck >= SURE) this.onAction('reset');
+    // a phone in the clip of a controller moves with it, and must not steer then
+    const lean = this.tilt?.update(dt) ?? 0;
+    if (this.tilt?.on && !p.used && !steer) {
+      steer = lean;
+      analog = true;
+      if (Math.abs(lean) > 0.4) this.touch.hint.hidden = true;
+    }
     const t = this.touch?.state;
     if (t?.active) {
       thr = Math.max(thr, t.throttle);

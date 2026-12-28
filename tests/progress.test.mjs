@@ -36,6 +36,8 @@ const AREAS = JSON.parse(fs.readFileSync(new URL('../public/areas/index.json', i
     song: '/music/dipper-maar.mp3',
     shake: false,
     triggers: 'strong',
+    steer: 'tilt',
+    tilt: 'strong',
     full: false,
     updates: false,
     found: ['goodluck', 'nalstop'],
@@ -143,6 +145,7 @@ const VERSIONS = [
   ['7a09938, 26 Dec', { updates: false }],
   ['2a70573, 26 Dec', { drizzle: 'off' }],
   ['d010f88, 28 Dec', { found: ['goodluck', 'karve'], tips: ['sights'] }],
+  ['#83, 28 Dec', { steer: 'tilt', tilt: 'strong' }],
 ];
 test('whatever version was played last, today’s reads all of it and loses nothing by storing its own', () => {
   const o = {};

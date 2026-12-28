@@ -174,7 +174,9 @@ test('hints: what is new comes first, none twice before all were shown, and each
       assert.match(n.mr, /[ऀ-ॿ]/);
     }
     assert.ok(seen.length > 8, `${kind}: ${seen}`);
-    const fresh = TIPS.filter((q) => q.fresh).map((q) => q.id);
+    // some are only for one kind of controls
+    const mine = (q) => typeof q.say === 'string' || q.say[kind] || (/sony|other/.test(kind) && q.say.pad),
+      fresh = TIPS.filter((q) => q.fresh && mine(q)).map((q) => q.id);
     assert.deepEqual(seen.slice(0, fresh.length).sort(), fresh.sort());
   }
   assert.equal(new Set(TIPS.map((t) => t.id)).size, TIPS.length);

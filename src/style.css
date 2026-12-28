@@ -1482,6 +1482,9 @@ kbd path {
   gap: 12px 44px;
   align-content: start;
 }
+[data-page='controls'] .row {
+  grid-column: 1 / -1;
+}
 .sheet h3 {
   margin-bottom: 8px;
   font-size: 19px;
@@ -2600,6 +2603,14 @@ kbd path {
   background: rgba(63, 182, 255, 0.55);
   box-shadow: inset 0 0 0 3px #c4ecff;
 }
+/* steering by turning the device: the left thumb is free for the brake */
+.tilted .pad.brake {
+  width: 96px;
+  height: 96px;
+  font-size: 23px;
+  left: calc(var(--l) + 4px);
+  right: auto;
+}
 /* the gears, to the right of where the left thumb usually steers and below the round map */
 .levers {
   position: absolute;
@@ -2723,6 +2734,9 @@ kbd path {
   font-style: italic;
   font-weight: 700;
   pointer-events: none;
+}
+.tilted .hint {
+  bottom: calc(var(--b) + 104px);
 }
 .is-touch .mini {
   left: calc(var(--l) + 4px);

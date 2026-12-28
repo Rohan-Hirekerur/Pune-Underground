@@ -49,6 +49,7 @@ import { Input } from './game/input.js';
 import { Pad, B } from './game/pad.js';
 import { Triggers } from './game/trigger.js';
 import { Touch } from './game/touch.js';
+import { Tilt } from './game/tilt.js';
 import { Audio } from './game/audio.js';
 import { Hud } from './game/hud.js';
 import { StreetMap } from './game/streetmap.js';
@@ -187,6 +188,7 @@ async function boot() {
       if (k === 'full') v ? screenful.enter() : screenful.leave();
       else if (k === 'traffic') G.sim.setDensity(choices.density * (LIGHT ? 0.75 : 1));
       else if (k === 'handling') handle();
+      else if (k === 'steer') feel();
       else tune();
       if (k === 'driveMusic' && v) audio.music.sample('drive');
       else if (k === 'menuMusic') audio.music.sample('menu');
@@ -211,10 +213,18 @@ async function boot() {
     if (fresh) tell(song);
   });
   tune();
+  // Steering by turning the device. An iPhone has to be asked during a tap, and again each time the game was opened
+  const hands = TOUCH ? new Tilt(window, choices, () => settings.redraw('controls')) : null,
+    feel = async () => {
+      if (!(await hands.ask())) choices.set({ steer: 'slide' });
+      settings.redraw('controls');
+    };
+  if (hands?.asks) addEventListener('click', () => choices.steer === 'tilt' && !hands.may && feel());
   const settings = new Settings({
     choices,
     set,
     triggers,
+    tilt: hands,
     restart: async (level) => {
       baton.pass({ go: 'settings', from: menus.base, at: [hud.at.x, hud.at.z, hud.at.h] });
       await menus.unguard();
@@ -723,7 +733,7 @@ async function boot() {
       }
     },
     touch = TOUCH ? new Touch(document.getElementById('ui'), onAction) : null,
-    input = new Input(onAction, touch, pad),
+    input = new Input(onAction, touch, pad, hands),
     padMenu = new PadMenu(menus, pad),
     dipper = new Dipper();
   // the controller is in use from its first press until the screen, the mouse or a key is used
@@ -837,6 +847,7 @@ async function boot() {
     audio.music.screen(view);
     touch?.show(view === 'drive');
     if (view === 'drive') {
+      hands?.rest(); // the way it is held now is straight ahead
       if (was === 'menu') {
         S.camH = P.h;
         S.boom = 1;

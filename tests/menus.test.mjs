@@ -182,6 +182,7 @@ test('the controls page tells what changes gear, what drifts and what pulls the 
     for (const [key, does] of Object.entries(l)) assert.ok(table(kind).includes(`<kbd>${key}</kbd><span>${does}`), key);
   assert.match(table('sony'), /aria-label="Circle".*?<span>Drift.*?aria-label="Square".*?<span>Handbrake/s);
   assert.match(table('touch'), /Gear up and down/);
+  assert.match(table('tilt'), /Turn the device.*Left thumb<\/kbd><span>Brake.*Gear up and down/s);
 });
 
 test('every screen has its hints, for keys and for both kinds of controller', () => {

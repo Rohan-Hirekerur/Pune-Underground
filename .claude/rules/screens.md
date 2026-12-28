@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/game/{menus,lines,settings,setup,atlas,labels,update,prompt,bay,title,reel,pause,sights,tips,progress,hud,pad,trigger,input,keys,touch,signals,horn,dom,choices,audio,music,roar,squeal,voices}.js"
+  - "src/game/{menus,lines,settings,setup,atlas,labels,update,prompt,bay,title,reel,pause,sights,tips,progress,tilt,hud,pad,trigger,input,keys,touch,signals,horn,dom,choices,audio,music,roar,squeal,voices}.js"
   - "tools/sound/*.mjs"
   - "src/style.css"
   - "src/{keep,offline,screen,main,start,roll,inside}.js"
@@ -48,3 +48,4 @@ paths:
 - **D-pad down is the horn, up the headlamps** (user, 24 Dec 2026): a short press flashes, a long one switches full beam on or off. So "Back on the road" is L3, held for 0.7 s, because that stick is also pressed by accident, and Handling is the touchpad. On the touch screen the two small buttons below the round map do it, and work for as long as the finger stays.
 - **L1 and R1 are the gears and nothing else** (user, 23 Dec 2026), □ is the handbrake and ○ drifts. The touch screen has one button for both and sends both.
 - **What the player has collected is never lost** (#103). A new choice is stored under a new name in `Choices` and read with a fallback; a name that is in use never changes its meaning. `tests/progress.test.mjs` has what every version since 22 December 2026 wrote into the store, so add a line there for what is new. Lists that only grow (`found`, `tips`) are joined when a file is loaded: a new one of this kind, such as parking spots, goes into `LISTS` in `src/game/progress.js`.
+- **Only a sensor that has answered takes the steering from the thumb** (`src/game/tilt.js`, #83). An iPhone gives the angles only when it is asked during a tap, and again after each opening of the page; other devices promise a sensor and have none. So `on` asks for an answer, never for the setting alone. A phone in the clip of a controller moves with it and must not steer.

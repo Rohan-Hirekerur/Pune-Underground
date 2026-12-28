@@ -57,6 +57,7 @@ export class Touch {
     this.knob = this.stick.firstElementChild;
     this.hint = el.querySelector('.hint');
     this.pads = [...el.querySelectorAll('.pad')];
+    this.tilted = false; // the player steers by turning the device, so the left half does not (tilt.js)
     this.levers = el.querySelector('.levers');
     this.signs = [...el.querySelectorAll('.sign')];
     el.addEventListener('click', (e) => {
@@ -79,7 +80,8 @@ export class Touch {
         return this.read();
       }
       if (e.pointerType === 'mouse') el.setPointerCapture(e.pointerId);
-      /* fingers already stay with what they first touched */ const left = e.clientX < innerWidth * 0.48;
+      /* fingers already stay with what they first touched */ const left =
+        !this.tilted && e.clientX < innerWidth * 0.48;
       const pad = left ? null : this.at(e.clientX, e.clientY);
       this.fingers.set(
         e.pointerId,
@@ -163,6 +165,14 @@ export class Touch {
   // Full beam stays on: its button is lit blue, like the lamp in every dashboard
   beam(on) {
     this.signs[1]?.classList.toggle('lit', on);
+  }
+  // Steering by turning the device: the brake goes to the left thumb, and the hint says what to do
+  tilt(on) {
+    if (this.tilted === on) return;
+    this.tilted = on;
+    this.el.classList.toggle('tilted', on);
+    this.hint.textContent = on ? 'Tilt to steer' : 'Slide to steer';
+    this.hint.hidden = false;
   }
   // The two buttons for the gears, only for who changes them by hand
   gears(on) {

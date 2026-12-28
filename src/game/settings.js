@@ -3,6 +3,7 @@ import { $ } from './dom.js';
 import { Lines } from './lines.js';
 import { TRAFFIC, CAMERAS, DRIZZLE } from './choices.js';
 import { MODES } from '../vehicle/handling.js';
+import { STEERS, TILTS } from './tilt.js';
 import { STRENGTHS } from './trigger.js';
 import { table } from './keys.js';
 import { LEVEL, WEBGL, TOUCH, GPU } from '../quality.js';
@@ -56,7 +57,8 @@ const give = (name, text) => {
 export class Settings {
   // set(name, value): a choice was made. restart(level): draw at another level, which opens the game again. reload(): open it again with what is in the store
   // triggers: the connection from trigger.js. famous(ids): how many famous places of today are among them
-  constructor({ choices, set, restart, reload, triggers, famous }) {
+  // tilt: the sensor of a phone or tablet from tilt.js, or null
+  constructor({ choices, set, restart, reload, triggers, famous, tilt = null }) {
     this.c = choices;
     this.set = set;
     this.restart = restart;
@@ -133,10 +135,20 @@ export class Settings {
         steps('menuMusic', 'Menu music', tune('menu'), c.menuMusic) +
         steps('driveMusic', 'Driving music', tune('drive'), c.driveMusic),
       controls: () =>
-        (TOUCH ? ['touch', 'pad'] : ['keys', 'pad'])
+        (tilt?.here
+          ? row(
+              'steer',
+              'Steering',
+              tilt.refused
+                ? '<span role="status">No sensor answers. If the browser asks about motion, allow it, or go on sliding</span>'
+                : about(STEERS, c.steer),
+              pick('steer', STEERS, c.steer),
+            ) + (tilt.on ? row('tilt', 'Tilt strength', about(TILTS, c.tilt), pick('tilt', TILTS, c.tilt)) : '')
+          : '') +
+        (TOUCH ? [tilt?.on ? 'tilt' : 'touch', 'pad'] : ['keys', 'pad'])
           .map(
             (k) =>
-              `<div class="sheet"><h3>${{ touch: 'Thumbs', keys: 'Keyboard and mouse', pad: `Controller${this.kind ? '' : '. Plug one in, or pair it over Bluetooth'}` }[k]}</h3><div class="keys">${table(k === 'pad' ? this.kind || 'sony' : k)}</div></div>`,
+              `<div class="sheet"><h3>${{ touch: 'Thumbs', tilt: 'Hands and thumbs', keys: 'Keyboard and mouse', pad: `Controller${this.kind ? '' : '. Plug one in, or pair it over Bluetooth'}` }[k]}</h3><div class="keys">${table(k === 'pad' ? this.kind || 'sony' : k)}</div></div>`,
           )
           .join(''),
       about: () =>
@@ -287,9 +299,9 @@ export class Settings {
     this.page.scrollTop = 0;
     if (focus) this.lines.focus(this.first);
   }
-  // The same, if About is what the player still looks at
-  redraw() {
-    if (!this.el.hidden && this.at === 'about') this.fill();
+  // The same, if this page is what the player still looks at
+  redraw(page = 'about') {
+    if (!this.el.hidden && this.at === page) this.fill();
   }
   // Draws the page again, also when something was changed from elsewhere, such as M for the sound
   fill() {

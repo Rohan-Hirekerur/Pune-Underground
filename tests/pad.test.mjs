@@ -388,4 +388,24 @@ test('the gear buttons on the screen work as the finger lands, and leave the ste
   }
   touch.beam(true);
   assert.ok(signs[1].classList.all.has('lit') && !signs[0].classList.all.has('lit'));
+  // steering by turning the device: the wheel follows the hands without a finger on the glass, the left thumb brakes, and it steers no more
+  at('pointerup', 1, street, 150);
+  const hands = { on: true, update: () => 0.6 };
+  input.tilt = hands;
+  assert.equal(input.update(1 / 60).steer, 0.6);
+  assert.equal(parts['.hint'].hidden, true);
+  touch.pads = [{ dataset: { k: 'brake' }, classList: list(), getBoundingClientRect: () => ({ x: 20, y: 250, width: 96, height: 96 }) }]; // prettier-ignore
+  at('pointerdown', 6, street, 60);
+  at('pointermove', 6, street, 110);
+  assert.deepEqual([touch.state.brake, touch.state.steer], [1, 0]);
+  assert.equal(input.update(1 / 60).steer, 0.6);
+  at('pointerup', 6, street, 110);
+  // a phone in the clip of a controller moves with it
+  input.pad.used = true;
+  assert.equal(input.update(1 / 60).steer < 0.6, true);
+  input.pad.used = hands.on = false;
+  input.update(1 / 60);
+  at('pointerdown', 7, street, 100);
+  at('pointermove', 7, street, 150);
+  assert.ok(touch.state.steer > 0.5, 'the thumb steers again');
 });

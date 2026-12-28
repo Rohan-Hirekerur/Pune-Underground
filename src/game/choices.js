@@ -2,6 +2,7 @@
 import { CARS, COLOURS, carById } from '../vehicle/cars.js';
 import { MODES, setting } from '../vehicle/handling.js';
 import { STRENGTHS } from './trigger.js';
+import { STEERS, TILTS } from './tilt.js';
 import { garage as store } from '../keep.js';
 // How busy the streets are: share of a full rush hour
 export const TRAFFIC = [
@@ -59,6 +60,8 @@ export class Choices {
     this.song = typeof o.song === 'string' ? o.song : ''; // the file of the driving song heard last
     this.shake = yes(o.shake);
     this.triggers = one(STRENGTHS, o.triggers, 'light');
+    this.steer = one(STEERS, o.steer, 'slide'); // on a touch screen: with the thumb, or by turning the device
+    this.tilt = one(TILTS, o.tilt, 'normal');
     this.full = yes(o.full);
     this.updates = yes(o.updates); // ask GitHub for a newer version
     this.found = names(o.found); // famous places discovered (sights.js)
