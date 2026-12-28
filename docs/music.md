@@ -833,7 +833,7 @@ The music is `tools/teaser/score.mjs`: the group from Thane as in the songs for 
 
 ## 8. Second teaser: our own soundtrack, no words
 
-**No song and no voices** (user, 28 December 2026, #107): "Chuck this idea. ... we won't be able to add good models for grandpa or grandson either in the teaser. The video is more driving focused than human models". So the music is made like the first time, in `tools/teaser/score.mjs`, with the sounds of the game's own cars over it, and what has to be said stands on the screen. The new outline is being agreed on the card.
+**No song and no voices** (user, 28 December 2026, #107): "Chuck this idea. ... we won't be able to add good models for grandpa or grandson either in the teaser. The video is more driving focused than human models". So the music is made like the first time, in `tools/teaser/score.mjs`, with the sounds of the game's own cars over it, and what has to be said stands on the screen. The plan is below.
 
 What was tried that day, and why it failed:
 
@@ -852,6 +852,30 @@ Found out for it:
 - 120 beats a minute instead of 150: the recording of the group from Thane was made at 119, and a beat is exactly 15 pictures at 30 a second.
 - The game has no sound of a starter motor. In the first teaser every shot rang on for 0.12 s after its cut; here silence has to be silence.
 - The first teaser had its drop on a drift round a statue too, that of Maharshi Karve, seen from low down. So this one has to look different.
+
+**The ending is the user's too** (the same day): both cars race on FC Road, seen from one place by a camera that only turns, "like f1 shots". A fast pan follows them from the left, where the statue is, towards Fergusson College. They leave the picture, the camera zooms onto one of the blue road boards of the game, and instead of a place it says "लवकरच".
+
+**The plan,** about 52 seconds. Agreed are the opening and the ending, the middle is our proposal:
+
+| From | Picture | Sound |
+| --- | --- | --- |
+| 0:00 | Black, the line on the screen | The line, then silence |
+| 0:03.5 | Ignition, low right side, drone over JM Road, then three glimpses, with black after each: 1.5 s, 1 s, 0.5 s, 0.25 s | Only the car. One stroke of the tasha ends each black, each heavier than the one before; the last ones become a roll that is cut off |
+| 0:15.5 | Black | Nothing for a second, then tyres |
+| 0:17.5 | 270 degrees round the statue in one shot, from high above, coming down. Then other streets, not FC Road, which is kept for the end | The drop: half as many kicks for the turn, then the street runs |
+| 0:29 | Black once more, engine off, rain; the lamps of the Maval come on behind | Strokes with the lamps |
+| 0:33 | Purple Dakkhan against black Maval, a cut on every beat | Second drop |
+| 0:43.5 | FC Road, the pan | The music stops with one stroke. Two engines come, pass and go |
+| 0:48 | The empty road, then the board | "आवाज कमी करा.", quiet, and the last stroke when the zoom stops |
+
+**A sketch of the sound** with the opening, four bars of the drop and the ending, 34 s, waits for the user's ears: `data/teaser/two/sketch.mp4`, with shots of the first teaser as stand-ins, and its scripts in `src/` beside it (not in git, a draft). What it showed:
+
+- The cars need no film. Revs, gear, foot and slip drawn by hand go through the game's own sound code, and eight sounds are ready in four seconds. So the sound can be made first and the shots filmed to it.
+- **Starter motor:** cranking from [a Volvo 245](https://freesound.org/s/322974/) by nissse (26.0 to 27.0 s, very quiet), the moment it catches from [a Mini](https://freesound.org/s/572307/) by Urkki69 (1.6 s), both CC0, then our own Dakkhan. Only the listening copies are there. Into `CREDITS.md` when they are used.
+- The pass on FC Road is computed: 55 m/s, 7 m from the camera, each moment heard as late as its way is long. The pitch falls by itself.
+- The line is 9 dB too quiet beside the cars and has to be brought closer.
+- Black pictures and pictures from JPG have different ranges of brightness. Put together without care, black becomes dark grey.
+- The board carries two signs, as at a crossing: the name of the game above, "लवकरच" below. Otherwise the name would be nowhere in the film.
 
 ## What was found (23 December 2026)
 
