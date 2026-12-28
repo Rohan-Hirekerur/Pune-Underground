@@ -841,7 +841,17 @@ What was tried that day, and why it failed:
 - **Street rap with the user's story of a grandfather, his grandson and a car meet** (commit 0262fe3, with the message for Gemini). "Dialogs seem like they are force fit into the music."
 - **The same story with spoken lines over a soundtrack.** No recordings to be had, and no people in the game that stand up to a close look.
 
-What stays: for people of 18 to 24 first and 25 to 34 second, street, sarcastic, "thrilling and anticipative". The Dakkhan in Paithani purple. A tempo made for cuts: at 150 beats a minute a beat is exactly 12 pictures at 30 a second. A dead stop before each drop. "लवकरच" at the end.
+What stays: for people of 18 to 24 first and 25 to 34 second, street, sarcastic, "thrilling and anticipative". The Dakkhan in Paithani purple. "लवकरच" at the end.
+
+**The opening is the user's** (28 December 2026): black, and the old man from the end of "एक ते चार बंद" says "आवाज कमी करा. एक वाजलाय." Then shots with nothing but the sound of the car, each cut off to black and silence, shorter and shorter: ignition, the car pulling away from low on its right, JM Road from a drone. A single stroke of the tasha ends each black. The music drops with a drift of 270 degrees round the statue of Sambhaji Maharaj. A version with messages on the screen ("५ मिनिटात आलो") was turned down: "still not sold on the dialogs".
+
+Found out for it:
+
+- The line stands alone in `public/music/one-to-four.mp3`, from 136.9 to 139.5 s, without music under it.
+- 270 degrees round the statue, with the island on the right as traffic goes, lead from JM Road straight into FC Road. The road there is 7 m wide at its narrowest, north of the island, and up to 20 m elsewhere. A line 12 m from the statue is 56 m long.
+- 120 beats a minute instead of 150: the recording of the group from Thane was made at 119, and a beat is exactly 15 pictures at 30 a second.
+- The game has no sound of a starter motor. In the first teaser every shot rang on for 0.12 s after its cut; here silence has to be silence.
+- The first teaser had its drop on a drift round a statue too, that of Maharshi Karve, seen from low down. So this one has to look different.
 
 ## What was found (23 December 2026)
 
