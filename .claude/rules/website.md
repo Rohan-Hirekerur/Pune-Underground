@@ -26,5 +26,6 @@ paths:
 - **The logo is one drawing,** `src/logo.js`, flush on both sides. After a change there run `node tools/icons.mjs`, or icons and the picture for shared links show the old one.
 - **`npm run build:soon` empties `dist/`.** Run `npm run build` afterwards, before the phone or a release gets anything from there.
 - **Public since 28 December 2026:** puneunderground.com, with "coming soon" in place of the game. `npm run site` uploads it. Whatever is new on the page has to be right in both kinds: `tests/found.test.mjs` looks for ways into the game and to its download.
+- **The host changes pages on the domain:** Cloudflare puts its visitor counter into them, not on the test site. Switch: Cloudflare dashboard, Web Analytics.
 - **Never upload `dist/` with the game to the domain** before the user opens it. The test site is `--env dev`; its address stays out of the code, the notes and the cards.
 - **Look at it upright on a phone first,** 390 x 780, then 320 x 568, 844 x 390 and 1440 x 860: "first visit will most likely be on phone in portrait orientation" (user). Play has to be on the first screen in each of them. This page may be checked on the laptop; speed and touch on the phone as always.
