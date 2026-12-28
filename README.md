@@ -53,7 +53,7 @@ Set up once, in the Cloudflare dashboard, with a free account:
 ### One file for a tablet or another computer
 
 ```sh
-npm run file    # builds, then writes release/Pune-Underground.html (about 133 MB)
+npm run file    # builds, then writes release/Pune-Underground.html (about 134 MB)
 npm run release -- "What changed"    # publishes the committed version as a GitHub release, built and tested by GitHub
 npm run release -- --experimental "What to try"    # the same as a pre-release: the link below stays on the last good version
 ```
@@ -122,7 +122,7 @@ With the **manual** gearbox every press is one gear, and the gear stays until yo
 
 ## Screens
 
-The first tap, click or key on the title fills the screen and turns the sound on. Browsers allow neither before that. The main menu has four ways on, and the pause menu has the same ones and Handling:
+While the city loads, the title shows a film of it, except in the one-file version. The first tap, click or key fills the screen and turns the sound on, also while it still loads. Browsers allow neither before that. The main menu has four ways on, and the pause menu has the same ones and Handling:
 
 - **Drive** starts where the car stands.
 - **City map** has the parts of the city as tabs, and one card for the chosen place. Go through the places with the arrows, or tap any street to start right there.
