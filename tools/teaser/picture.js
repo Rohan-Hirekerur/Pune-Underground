@@ -38,8 +38,12 @@ export async function film({ look, want, size = 1, wide, plan }, part) {
   g.putImageData(d, 0, 0);
   const long = {},
     get = async (name, i) => {
-      const r = await fetch(`${from}${name}/${String(i).padStart(4, '0')}.jpg`);
-      return r.ok ? createImageBitmap(await r.blob()) : null;
+      // past the last picture of a shot it stands still, rather than going black
+      for (let k = i; k > Math.max(0, i - 12); k--) {
+        const r = await fetch(`${from}${name}/${String(k).padStart(4, '0')}.jpg`);
+        if (r.ok) return createImageBitmap(await r.blob());
+      }
+      return null;
     };
   for (const [, name] of CUTS) {
     if (!name || long[name]) continue;

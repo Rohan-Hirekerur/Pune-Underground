@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tap the lyrics</title>
+<meta name="claude:search" content="A page for timing song lyrics by ear. It plays one of four Marathi songs of Pune Underground, and a tap or the space bar marks the moment each line begins. Lines can be skipped, reworded, moved by a tenth of a second and copied as text. Black, white and lime, large Devanagari letters.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Khand:wght@500;700&family=Mukta:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b0d0c;--up:#171b19;--ink:#fff;--dim:#a9b3ad;--lime:#8dff4f;--amber:#ffc23c;--red:#ff6a5e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Mukta,system-ui,sans-serif;overflow-x:clip;padding-bottom:40px}
+h1,.big,.next,nav b,.row .words{font-family:Khand,Mukta,sans-serif;font-weight:700}
+main,header{max-width:1100px;margin:auto;padding:0 16px}
+header{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;padding-top:18px}
+h1{font-size:34px;line-height:1.05;margin:0}
+header p{margin:0;color:var(--dim)}
+button{font:600 16px Mukta,system-ui,sans-serif;color:var(--ink);background:var(--up);border:0;border-radius:8px;min-height:44px;padding:6px 16px;cursor:pointer}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}
+nav button{text-align:left;padding:8px 14px;line-height:1.25}
+nav b{display:block;font-size:22px}
+nav span{color:var(--dim);font-weight:400;font-size:14px}
+nav [aria-pressed=true]{background:var(--lime);color:#0b0d0c}
+nav [aria-pressed=true] span{color:#1f3a10}
+#pad{display:block;width:100%;min-height:270px;border-radius:14px;background:#12351a;text-align:center;padding:20px 16px;position:relative;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#pad.hit{background:#1f6b2a}
+#pad .now{color:var(--dim);font-size:18px;min-height:27px}
+.big{font-size:clamp(34px,6.4vw,64px);line-height:1.15;margin:8px 0 6px;color:var(--lime);overflow-wrap:anywhere}
+.next{font-size:24px;color:#fff;opacity:.75;line-height:1.25}
+#pad .how{margin-top:14px;font-size:16px;color:#d5e6d2;font-weight:400}
+.bar{height:44px;display:flex;align-items:center;gap:12px;margin:10px 0}
+.bar input{flex:1;accent-color:var(--lime);height:44px}
+.bar output{font-variant-numeric:tabular-nums;min-width:92px;text-align:right;color:var(--dim)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.tools .go{background:var(--lime);color:#0b0d0c}
+h2{font:700 26px/1.1 Khand,sans-serif;margin:0 0 4px}
+.hint{color:var(--dim);margin:0 0 12px;max-width:68ch}
+.part{color:var(--amber);font-weight:600;padding:14px 0 4px}
+.row{display:grid;grid-template-columns:74px 44px 44px minmax(0,1fr) auto;gap:6px;align-items:center;padding:3px 0}
+.row .t{font-variant-numeric:tabular-nums;padding:0;background:none;color:var(--dim);text-align:left}
+.row.set .t{color:var(--lime)}
+.row input{width:100%;background:var(--up);border:0;border-radius:8px;color:var(--ink);font:500 21px/1.3 Khand,Mukta,sans-serif;padding:7px 12px;min-height:44px}
+.row.on input{background:#12351a;color:var(--lime)}
+.row.off input{text-decoration:line-through;color:#7d8781}
+.row .n{padding:0}
+.row .x{color:var(--dim);font-size:14px;padding:0 12px}
+#say{color:var(--amber);min-height:24px;margin:0}
+textarea{width:100%;height:150px;background:var(--up);color:var(--ink);border:0;border-radius:8px;padding:12px;font:14px/1.5 ui-monospace,monospace;margin-top:10px}
+@media(max-width:700px){nav{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:62px 44px 44px minmax(0,1fr)}.row input{grid-column:1/-1;grid-row:1}.row .x{justify-self:end}#pad{min-height:230px}.row{padding:8px 0;border-bottom:1px solid #222825}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><h1>Tap the lyrics</h1><p>One press at the start of each line. Four songs, about ten minutes.</p></header>
+<main>
+<nav id="songs"></nav>
+<div id="pad" role="button" tabindex="0" aria-label="Mark the start of the next line">
+  <div class="now" id="now"></div>
+  <div class="big" id="big">Loading…</div>
+  <div class="next" id="next"></div>
+  <div class="how" id="how"></div>
+</div>
+<div class="bar"><input type="range" id="seek" min="0" max="100" step="0.05" value="0" aria-label="Position in the song"><output id="clock">0:00</output></div>
+<div class="tools">
+  <button class="go" id="play">Play</button>
+  <button id="skip">Not sung (N)</button>
+  <button id="undo">Undo, 4 s back (Z)</button>
+  <button id="check">Check from the start</button>
+  <button id="copy">Copy the times</button>
+</div>
+<p id="say" role="status"></p>
+<h2>The lines</h2>
+<p class="hint">Press a time to hear that line again. − and + move it by a tenth of a second. If other words are sung, write them in. Everything is kept in this browser.</p>
+<div id="lines"></div>
+<div id="out"></div>
+</main>
+<script>
+{
+const $ = (i) => document.getElementById(i), audio = new Audio(), LATE = 0.12; // a finger comes a little after the ear
+let songs = [], song, at = 0, mode = 'tap', turn = 0, saved = {};
+try { saved = JSON.parse(localStorage.getItem('lyrics') || '{}'); } catch {}
+const keep = () => { try { saved[song.id] = song.rows; localStorage.setItem('lyrics', JSON.stringify(saved)); } catch {} };
+const time = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+const say = (t) => ($('say').textContent = t);
+const next = () => song.rows.findIndex((r, i) => i >= at && !r.off);
+function pad() {
+  const i = next(), r = song.rows[i], before = song.rows.slice(0, i < 0 ? undefined : i).filter((q) => q.t != null && !q.off).at(-1);
+  if (mode === 'check') {
+    const now = song.rows.filter((q) => q.t != null && !q.off && q.t <= audio.currentTime + 0.05).sort((a, b) => a.t - b.t).at(-1);
+    $('now').textContent = 'Checking: does each line appear when it is sung?';
+    $('big').textContent = now ? now.line : '…'; $('next').textContent = '';
+    $('how').textContent = 'Tap to go back to marking.';
+    return;
+  }
+  $('now').textContent = before ? before.line : r?.part ?? '';
+  $('big').textContent = r ? r.line : 'Done!';
+  const after = song.rows.slice(i + 1).find((q) => !q.off);
+  $('next').textContent = r && after ? after.line : '';
+  $('how').textContent = !r ? 'Now press “Check from the start”, then “Copy the times”.' : audio.paused ? 'Press Play. Then tap here, or press space, the moment this line begins.' : 'Tap here or press space when this line begins';
+}
+function list() {
+  $('lines').replaceChildren(...song.rows.flatMap((r, i) => {
+    const out = [];
+    if (r.part) out.push(Object.assign(document.createElement('div'), { className: 'part', textContent: r.part }));
+    const d = document.createElement('div'), b = (cls, text, label, f) => { const e = Object.assign(document.createElement('button'), { className: cls, textContent: text }); e.setAttribute('aria-label', label); e.onclick = f; return e; };
+    d.className = 'row'; d.id = `row${i}`;
+    const input = Object.assign(document.createElement('input'), { value: r.line, id: `line${i}` });
+    input.setAttribute('aria-label', `Words of line ${i + 1}`);
+    input.oninput = () => { r.line = input.value; keep(); };
+    d.append(
+      b('t', '', 'Hear this line', () => { if (r.t == null) return; mode = 'check'; audio.currentTime = Math.max(0, r.t - 1); audio.play(); }),
+      b('n', '−', 'A tenth of a second earlier', () => move(i, -0.1)), b('n', '+', 'A tenth of a second later', () => move(i, 0.1)), input,
+      b('x', '', 'Is this line sung', () => { r.off = !r.off; if (r.off) r.t = null; keep(); show(); pad(); }));
+    out.push(d);
+    return out;
+  }));
+  show();
+}
+function show() {
+  song.rows.forEach((r, i) => {
+    const d = $(`row${i}`);
+    d.className = `row${r.t != null ? ' set' : ''}${r.off ? ' off' : ''}${i === next() && mode === 'tap' ? ' on' : ''}`;
+    d.querySelector('.t').textContent = r.t != null ? time(r.t) : '–';
+    d.querySelector('.x').textContent = r.off ? 'It is sung' : 'Not sung';
+  });
+  const n = song.rows.filter((r) => r.t != null || r.off).length;
+  const s = $(`song-${song.id}`)?.querySelector('span'); if (s) s.textContent = `${n} of ${song.rows.length} lines`;
+}
+const move = (i, d) => { const r = song.rows[i]; if (r.t == null) return; r.t = Math.max(0, +(r.t + d).toFixed(2)); keep(); show(); };
+function tap() {
+  if (!song?.ready) return;
+  if (mode === 'check') { mode = 'tap'; const last = song.rows.findLastIndex((r) => r.t != null || r.off); at = last + 1; pad(); show(); return; }
+  const i = next();
+  if (i < 0) return;
+  if (audio.paused) return void audio.play();
+  song.rows[i].t = +Math.max(0, audio.currentTime - LATE).toFixed(2);
+  at = i + 1; keep(); pad(); show();
+  $('pad').classList.add('hit'); setTimeout(() => $('pad').classList.remove('hit'), 110);
+}
+function skip() { if (mode !== 'tap') return; const i = next(); if (i < 0) return; song.rows[i].off = true; song.rows[i].t = null; at = i + 1; keep(); pad(); show(); }
+function undo() {
+  mode = 'tap';
+  let i = at - 1; if (i < 0) return;
+  const r = song.rows[i]; r.t = null; r.off = false; at = i;
+  audio.currentTime = Math.max(0, audio.currentTime - 4); keep(); pad(); show();
+}
+async function pick(s) {
+  const mine = ++turn;
+  audio.pause(); song = s; mode = 'tap'; say('');
+  s.rows ??= saved[s.id]?.length ? saved[s.id] : s.lines.map((l) => ({ ...l, t: null, off: false }));
+  at = s.rows.findLastIndex((r) => r.t != null || r.off) + 1;
+  for (const b of $('songs').children) b.setAttribute('aria-pressed', b.id === `song-${s.id}`);
+  $('out').replaceChildren(); list(); $('play').disabled = true;
+  if (!s.url) {
+    $('now').textContent = s.mr; $('next').textContent = ''; $('how').textContent = '';
+    try {
+      const r = await fetch(`${s.id}.mp3`), read = r.body.getReader(), bits = []; let n = 0;
+      if (!r.ok) throw Error(r.status);
+      for (let q; !(q = await read.read()).done; ) { bits.push(q.value); n += q.value.length; if (mine === turn) $('big').textContent = `Loading the song, ${Math.min(100, Math.round((n / s.bytes) * 100))} %`; }
+      s.url = URL.createObjectURL(new Blob(bits, { type: 'audio/mpeg' }));
+    } catch (e) { if (mine === turn) $('big').textContent = 'The song did not load. Reload the page.'; return; }
+  }
+  if (mine !== turn) return;
+  audio.src = s.url; s.ready = true; $('play').disabled = false;
+  const before = s.rows[at - 1]?.t;
+  if (before) audio.addEventListener('loadedmetadata', () => (audio.currentTime = Math.max(0, before - 2)), { once: true });
+  pad();
+}
+audio.onloadedmetadata = () => ($('seek').max = audio.duration);
+audio.onplay = audio.onpause = () => { $('play').textContent = audio.paused ? 'Play' : 'Pause'; pad(); };
+setInterval(() => { if (!song?.ready) return; if (document.activeElement !== $('seek') || !audio.paused) $('seek').value = audio.currentTime; $('clock').textContent = `${time(audio.currentTime)}`; if (mode === 'check') pad(); }, 60);
+$('seek').oninput = () => (audio.currentTime = +$('seek').value);
+$('play').onclick = () => (audio.paused ? audio.play() : audio.pause());
+$('pad').onpointerdown = (e) => { e.preventDefault(); tap(); };
+$('skip').onclick = skip; $('undo').onclick = undo;
+$('check').onclick = () => { mode = 'check'; audio.currentTime = 0; audio.play(); show(); };
+addEventListener('keydown', (e) => {
+  if (e.target.matches('input:not([type=range]),textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) tap(); }
+  else if (e.repeat) return;
+  else if (e.code === 'KeyN') skip();
+  else if (e.code === 'KeyZ') undo();
+});
+$('copy').onclick = async () => {
+  const text = songs.filter((s) => (s.rows ?? saved[s.id])?.some((r) => r.t != null)).map((s) => `# ${s.id}\n` + (s.rows ?? saved[s.id]).map((r) => `${r.off ? '--' : r.t == null ? '??' : r.t.toFixed(2)} ${r.line}`).join('\n')).join('\n\n');
+  if (!text) return say('No line has a time yet.');
+  const box = Object.assign(document.createElement('textarea'), { value: text, readOnly: true }); box.setAttribute('aria-label', 'The times of all songs');
+  $('out').replaceChildren(box);
+  try { await navigator.clipboard.writeText(text); say('Copied. Paste it into the chat with Claude.'); } catch { box.select(); say('Copy the text at the foot of the page and paste it into the chat.'); }
+};
+const start = async (state) => {
+  if (state?.saved) saved = state.saved;
+  try { const r = await fetch('songs.json'); songs = await r.json(); } catch { $('big').textContent = 'The words did not load. Reload the page.'; return; }
+  $('songs').replaceChildren(...songs.map((s) => { const b = document.createElement('button'), n = document.createElement('b'), w = document.createElement('span'); n.textContent = s.mr; const d = saved[s.id]?.filter((r) => r.t != null || r.off).length ?? 0; w.textContent = d ? `${d} of ${s.lines.length} lines` : `${s.lines.length} lines`; b.append(n, w); b.id = `song-${s.id}`; b.onclick = () => { b.blur(); pick(s); }; return b; }));
+  pick(songs.find((s) => s.id === state?.id) ?? songs[0]);
+};
+window.claude?.hot?.snapshot?.(() => ({ saved: Object.fromEntries(songs.map((s) => [s.id, s.rows ?? saved[s.id]]).filter((q) => q[1])), id: song?.id }));
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

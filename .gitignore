@@ -6,6 +6,8 @@ data/check/
 data/areas/
 # the shots and the finished teaser, made by tools/teaser: about 2 GB
 data/teaser/
+# the whole takes of the songs and their lyric videos (tools/lyrics)
+data/lyrics/
 .DS_Store
 .env*
 .cert/
