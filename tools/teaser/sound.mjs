@@ -20,12 +20,18 @@ const ROOT = path.join(import.meta.dirname, '../..'),
   ),
   TYPE = { '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.json': 'application/json' };
 // A shot that lasts two seconds cruises in one gear. revs: [[second, rpm], ...] lets the engine climb and change gear instead, for the ear only; second.revs for the other car
-const PAGE = `<!doctype html><script type="module">
-import { Audio } from '/src/game/audio.js';
-import { SHOTS } from '/${SCENES}';
+// The shots bring the film's smoke along, which asks for the drawing library by name
+const BUILD = '/node_modules/three/build/',
+  NAMES = {
+    three: `${BUILD}three.webgpu.js`,
+    'three/webgpu': `${BUILD}three.webgpu.js`,
+    'three/tsl': `${BUILD}three.tsl.js`,
+  };
+const PAGE = `<!doctype html><script type="importmap">${JSON.stringify({ imports: NAMES })}</script><script type="module">
 const say = (u, b) => fetch(u, { method: 'POST', body: b });
 const at = (l, t) => { let i = 0; while (i < l.length - 2 && t >= l[i + 1][0]) i++; const [[a, v], [z, w]] = [l[i], l[i + 1]]; return v + (w - v) * Math.min(1, Math.max(0, (t - a) / (z - a))); };
 try {
+  const { Audio } = await import('/src/game/audio.js'), { SHOTS } = await import('/${SCENES}'); // in here, so that a failure is reported
   const APART = ${JSON.stringify(APART)};
   for (const [name, part] of ${JSON.stringify(names)}.flatMap((n) => [[n, ''], ...(SHOTS[n].second ? [[n, '-2']] : []), ...(APART.includes(n) ? [[n, '-engine'], [n, '-tyres']] : [])])) {
     const { log, calls, moves } = await (await fetch('/data/teaser/${WIDE ? 'wide/' : ''}' + name + '.json')).json(), shot = SHOTS[name], second = part === '-2', car = second ? shot.second.car : shot.car, revs = second ? shot.second.revs : shot.revs, SR = 44100,

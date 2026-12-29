@@ -850,22 +850,31 @@ What stays: for people of 18 to 24 first and 25 to 34 second, street, sarcastic,
 
 **The middle is ours,** and the user agreed: engine off, rain, and the white lamps of the Maval come on behind the purple Dakkhan. The Dakkhan starts its engine, and that is the answer.
 
-**The plan,** 57 seconds at 120 beats a minute:
+**After the first cut** (user, 29 December 2026): "The clips feel short in between blacks. Let's keep them same length instead of reducing it. Look at how movie trailers manage the length between these pauses (Typically they have a high pitch piano note, we're replacing that with our stroke). Transition from that into the beat can also be improved." No close look at the arm on the gear lever ("looks weird"), "show faster cars while they race", and the old man's line stands on the first black as text.
+
+**The plan,** 59 seconds at 120 beats a minute:
 
 | From | Picture | Sound |
 | --- | --- | --- |
-| 0:00 | Black | The line, then silence |
-| 0:04 | Ignition, 2.5 s | Starter, the engine catches, one short rev |
-| 0:06.5 | Black, 2 s | Silence, and a stroke at its end, as after every black |
-| 0:08.5 | From low on the right, the car pulls away, 3 s | Tyres screech, bangs in the exhaust |
-| 0:11.5 | Black, 1.5 s; JM Road from a drone, 2 s; black, 1 s; the gear lever, 1 s; black, half a second; the needle; black, a quarter | Only the car |
-| 0:18.2 | No black any more: brake lamp, tyre, nose, needle, tyre | A stroke on every cut, faster and faster |
-| 0:20 | The Dakkhan comes to the statue | Hush, then the tyres |
-| 0:22 | 270 degrees round the statue, from high above, coming down | The drop: half as many kicks for the turn, then the street runs |
-| 0:27 | Z bridge, arches, neon, nose, gear | Bell, bass, the group from Thane |
-| 0:34 | Black, rain, two cars | The band stops like a tape. A key, metal cooling down, lamps, a starter |
-| 0:38 | Purple Dakkhan against black Maval | Second drop |
-| 0:48 | FC Road, the pan, the board | Two engines come, pass and go. A last stroke when the zoom stops |
+| 0:00 | Black, 4 s: "आवाज कमी करा." and "१ वाजलाय.", each when it is said | The line, then silence |
+| 0:04 | Ignition, 3 s, and 1 s of black after it, as after each of these five | A stroke on the cut out of the black, always 4 s after the last. Starter, the engine catches |
+| 0:08 | From low on the right, the car pulls away | Tyres screech, bangs in the exhaust |
+| 0:12 | JM Road from the air, down through the trees to the bumper | The engine comes nearer. From here on a soft low beat each second |
+| 0:16 | FC Road from the driver's seat, 107 to 175 km/h | Only the car |
+| 0:20 | The Dakkhan comes to the statue, its tail breaks out | The tasha rolls, softly at first, the dhols join, the low end goes away. All of it is cut off on the last picture |
+| 0:23 | Black | Half a second of nothing, a drum backwards, a breath of nothing |
+| 0:24 | 270 degrees round the statue, from above and from low beside it | The drop: all the dhols, a horn, one bar with half as many kicks, then the street runs |
+| 0:29 | Z bridge, arches, neon, nose, brakes | Bell, bass, the group from Thane |
+| 0:36 | Black, rain, two cars | The band stops like a tape. A key, metal cooling down, lamps, a starter |
+| 0:40 | Purple Dakkhan against black Maval, 175 to 218 km/h | Second drop |
+| 0:50 | FC Road, the pan, the board | Two engines come, pass and go. A last stroke when the zoom stops |
+
+**How trailers do it,** read on 29 December 2026. Nobody writes down the exact length of a black or the distance between two notes, so four seconds from stroke to stroke is our own choice.
+
+- The single high note with a long echo is ["a ubiquitous element"](https://www.rareformaudio.com/blog/sound-design-in-film-trailers) of them. Ours is a stroke of the tasha, and what rings after it is the bell that counts the group in on the same recording (about 2 kHz, most of a second). The five are tuned to the first five notes of our tune, so the drop answers them.
+- [The first act](https://cinematicsfx.com/guides/how-to-sound-design-a-movie-trailer/) has low, slow pulses under one single sound, and ends with "a beat of near silence. That silence is the inhale". [One low note each second](https://add.app/sound-effects/sound-design-for-trailers-hits-rises-drones-pulses/) is the usual way.
+- What climbs has its peak on the last picture before the cut, not after it. It [loses its bass](https://www.ujam.com/tutorials/secrets-of-trailer-soundtracks/) on the way, so that the bass can come back with the hit.
+- The music ["suddenly cuts out for a beat, then returns with impact"](https://www.rareformaudio.com/blog/trailer-music-drop-vs-stopdown), and the last swell [stops about 80 milliseconds](https://violetrecording.com/sound-design-for-trailers/) before the hit.
 
 What was learned:
 
@@ -880,6 +889,8 @@ What was learned:
 - **A phone has no low notes.** The idle of the Maval is almost nothing else, so its overtones are brought out.
 - The first mix was pressed to -8.4 LUFS. The first teaser has -13, and the breath between loud and quiet is what this one lives from.
 - Black pictures and pictures from JPG have different ranges of brightness. Put together without care, black becomes dark grey.
+- **The group from Thane begins like a trailer:** the tasha alone, a third of a second of nothing, all the dhols at once. So the build before the drop is that passage as it was played, from soft to loud and slightly faster. Dhols of our own fall on its accents and nowhere else.
+- The font of the words, Khand, draws "१" like a Latin 1. The digit comes from another one (Anek).
 - The board carries two signs, as at a crossing: the name of the game above, "लवकरच" below. Otherwise the name would be nowhere in the film.
 
 ## What was found (23 December 2026)

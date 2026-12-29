@@ -93,7 +93,8 @@ const M = new Mix(LONG),
 
 // ---- the cuts: when a shot is on the screen, and the way from its own time to that of the film
 const RUN = CUTS.map(([b, name, from], i) => ({ b, name, from, t: b * BEAT, z: (CUTS[i + 1]?.[0] ?? END) * BEAT, dark: !CUTS[i + 1]?.[1] })), // prettier-ignore
-  cut = (b) => RUN.find((c) => c.b === b),
+  // the first cut of a shot
+  cut = (name) => RUN.find((c) => c.name === name),
   logs = new Map(),
   log = (name) => {
     if (!logs.has(name)) logs.set(name, JSON.parse(fs.readFileSync(path.join(SHOTS, `${name}.json`))).log);
@@ -247,28 +248,110 @@ const CANE = (() => {
       0.6,
     );
   };
-cane(8 * BEAT, 0, 0.72, 1, 0.6);
-cane(17 * BEAT, 1, 0.78, 1, 0.5);
-boom(17 * BEAT, 0, 0.45);
-cane(26 * BEAT, 2, 0.82, 2);
-boom(26 * BEAT, 1, 0.65);
-blow(26 * BEAT, 0.25, 1.2);
-cane(32 * BEAT, 3, 0.86, 3, 0.4);
-boom(32 * BEAT, 2, 0.8);
-cane(35 * BEAT, 4, 0.9, 3, 0.3);
-boom(35 * BEAT, 3, 0.85);
-cane(36.5 * BEAT, 5, 0.95, 3, 0.3);
-boom(36.5 * BEAT, 4, 0.9);
-{
-  const a = 37.5 * BEAT,
-    long = 2.5 * BEAT,
-    to = (s) => Math.round((5.9 + s * (0.98 + (0.2 * s) / long)) * RATE);
-  M.add(glide(CANE, to, Math.round(long * RATE)).map((v, i, b) => v * (0.4 + 0.85 * (i / b.length) ** 1.6) * Math.min(1, i / 200, (b.length - i) / 200)), a, 1, 0, 0.25); // prettier-ignore
-  for (const [i, b] of [37.5, 38.5, 39, 39.5].entries()) {
-    cane(b * BEAT, i + 6, 0.62 + 0.08 * i, 3, 0.3);
-    boom(b * BEAT, i + 5, 0.7 + 0.08 * i, 0.25);
+// Trailers let one high note of a piano ring over each cut, always after the same time. Here it is a stroke of the tasha, and what rings is the bell that counts the drummers in on the same recording.
+// The five of them are the first five notes of the tune, so that the music answers a question asked long before
+const TOLL = high(high(part(load('thane-open.mp3'), 1.145, 0.85, 0.001, 0.4), 700), 700),
+  toll = (t, k, v, wet = 0.7) => {
+    // its loudest tone lies at 2060 Hz, a little under a Sa
+    const f = (2 ** (k / 12) * SA * 16) / 2060,
+      b = Float32Array.from({ length: Math.floor(TOLL.length / f) }, (_, i) => { const s = i * f, j = Math.floor(s); return TOLL[j] * (1 - s + j) + (TOLL[j + 1] ?? 0) * (s - j); }), // prettier-ignore
+      // under it the same note two octaves down, as soft as the string of a piano
+      deep = make(2.6);
+    for (let i = 0; i < deep.length; i++) {
+      const s = i / RATE,
+        w = TAU * SA * 4 * 2 ** (k / 12) * s;
+      deep[i] = (Math.sin(w) * Math.exp(-s / 0.9) + 0.4 * Math.sin(2.003 * w) * Math.exp(-s / 0.5) + 0.16 * Math.sin(3.01 * w) * Math.exp(-s / 0.25)) * Math.min(1, i / 120, (deep.length - i) / 9000); // prettier-ignore
+    }
+    M.add(at([b], -15)[0], t, v, 0.12, wet);
+    M.add(at([deep], -21)[0], t, v, -0.12, wet);
+  },
+  // it comes back from the houses, each time softer and darker, until the car has the street for itself
+  echo = (x, t, v) => [0.375, 0.75, 1.125, 1.5].forEach((d, i) => M.add(low(x.slice(), 4200 / (i + 1)), t + d, v * 0.4 ** (i + 1), i % 2 ? 0.6 : -0.6, 0.6)), // prettier-ignore
+  ping = (beat, i, k, v, players) => {
+    const t = beat * BEAT,
+      [a, long] = CANES[(i * 2) % 5];
+    cane(t, i, v, players, 0.55);
+    echo(part(CANE, a, long, 0.002, 0.12), t, v);
+    toll(t, k, 0.75 + 0.06 * i);
+  },
+  OPEN = RUN.filter((c) => c.name && c.b < DROP);
+if (OPEN.length !== 5) throw Error('The opening has five strokes, one for each of its shots.');
+for (const [i, k] of [0, 0, 3, 1, 0].entries()) {
+  const b = OPEN[i].b;
+  ping(b, i, k, [0.66, 1.3, 1.1, 0.9, 0.95][i], 1 + Math.min(2, i >> 1)); // the recorded strokes are not equally strong: measured, each cut is a little louder than the last
+  if (i) boom(b * BEAT, i, 0.3 + 0.13 * i, 0.5);
+  if (i > 1) blow(b * BEAT, 0.12 * i, 1 + 0.3 * i);
+}
+// From the third shot on a heart beats under the car, once a second, and a little nearer in each
+const heart = (t, v) => {
+  const b = make(0.42);
+  let p = 0;
+  for (let i = 0; i < b.length; i++) {
+    const s = i / RATE;
+    p += (TAU * (54 + 40 * Math.exp(-s / 0.02))) / RATE;
+    b[i] = Math.tanh(2.2 * Math.sin(p)) * Math.exp(-s / 0.11) * Math.min(1, i / 60, (b.length - i) / 900);
   }
-  M.add(rise(long), a, 0.5, 0, 0.1);
+  M.add(b, t, v, 0, 0.12);
+};
+for (const [i, v] of [[2, 0.2], [3, 0.3]]) for (const b of [2, 4]) heart((OPEN[i].b + b) * BEAT, v); // prettier-ignore
+// The last of them runs into the music. The group from Thane begins just like that: the tasha rolls alone, stops for a third of a second, and then all the dhols come in at once. So this is their own roll up to their own stop, from soft to loud and a little faster all the time.
+// Single dhols fall in, on the accents of the tasha and nowhere else: first on the hard ones, in the end on each. Wind and a tone climb with it, and the deep end goes away. On the last picture everything is cut off at once
+{
+  const c = OPEN[4],
+    t = (b) => (c.b + b) * BEAT,
+    long = c.z - c.t,
+    n = Math.round(long * RATE),
+    from = 10.02 - long,
+    // the seconds of the recording by the seconds of the film: from 0.85 of its speed to 1.3
+    where = (s) => from + 0.85 * s + (0.45 * s ** 3) / (3 * long * long),
+    roll = glide(CANE, (s) => Math.round(where(s) * RATE), n),
+    HOP = Math.round(0.005 * RATE),
+    // where a stick lands: suddenly much louder than just before
+    e = Array.from({ length: Math.floor(n / HOP) }, (_, i) => { let q = 0; for (let k = i * HOP; k < (i + 1) * HOP; k++) q += roll[k] ** 2; return Math.sqrt(q / HOP); }), // prettier-ignore
+    up = e.map((v, i) => v - Math.min(...e.slice(Math.max(0, i - 6), i + 1))),
+    hits = up.map((v, i) => [i * 0.005, v]).filter(([, v], i) => v > 0.02 && v === Math.max(...up.slice(Math.max(0, i - 14), i + 15))), // prettier-ignore
+    hard = hits.map((h) => h[1]).sort((p, q) => q - p);
+  M.add(roll.map((v, i) => v * 1.2 * (0.05 + 0.95 * (i / n) ** 1.5) * Math.min(1, i / 9000, (n - i) / 60)), c.t, 1, 0, 0.25); // prettier-ignore
+  let k = 0;
+  for (const [s, v] of hits) {
+    const u = s / long;
+    if (u < 0.12 || v < hard[Math.min(hard.length - 1, Math.floor(hard.length * (0.25 + 0.75 * u * u)))]) continue;
+    boom(c.t + s, k, 0.3 + 0.55 * u, 0.25);
+    if (u > 0.6) cane(c.t + s, k, 0.35 * u, 2, 0.2);
+    k++;
+  }
+  console.log(`the roll: ${hits.length} strokes of the tasha, ${k} dhols with it`);
+  M.add(rise(long - 0.5), t(1), 0.85, 0, 0.12);
+  for (const [ear, off] of [
+    [-0.7, 1],
+    [0.7, 1.006],
+  ]) {
+    const m = Math.round((long - 0.5) * RATE),
+      b = make(long - 0.5);
+    let p = 0;
+    for (let i = 0; i < m; i++) {
+      const k = i / m;
+      p = (p + (SA * off * 2 ** (2 * k * k)) / RATE) % 1;
+      b[i] = (p * 2 - 1 + ((p * 1.5) % 1) - 0.5) * k * k;
+    }
+    M.add(low(low(high(b, 260), 2600), 5200), t(1), 0.16, ear, 0.25);
+  }
+}
+// Then nothing. Half a second before the music the drum of the drop is heard backwards, and just before it nothing once more
+const BREATH = DROP * BEAT - 0.5,
+  STILL = 0.08;
+{
+  const n = Math.round((0.5 - STILL) * RATE),
+    back = zanj(0.9).slice(0, n).reverse(),
+    drum = low(high(BOOM[0].slice(), 60), 900).reverse();
+  M.add(
+    back.map((v, i) => v * (i / n) ** 1.4 * Math.min(1, (n - i) / 80)),
+    BREATH,
+    0.75,
+    0,
+    0.12,
+  );
+  M.add(drum, DROP * BEAT - STILL - drum.length / RATE, 0.8, 0, 0.1);
 }
 
 // ---- small things made of noise: a click, a relay, a bang in the exhaust
@@ -308,7 +391,7 @@ const click = (f, long = 0.012, q = 3) => {
 
 // ---- the key is turned: a real starter that labours, a real engine that catches, and under it our own
 {
-  const c = cut(8),
+  const c = cut('start'),
     film = (s) => c.t + s - c.from,
     CATCH = 1.45,
     FAST = 1.1255; // so that each push of the starter falls on the moment when the lamps are dimmest
@@ -340,7 +423,7 @@ const click = (f, long = 0.012, q = 3) => {
 }
 // the first time it revs: the brakes hold, the engine climbs, and the rear tyres scream louder and louder until it may go
 {
-  const c = cut(17),
+  const c = cut('launch'),
     l = log('launch'),
     rpm = (t) => {
       const f = clamp(t * 30 - 1, 0, l.length - 2),
@@ -362,29 +445,24 @@ const click = (f, long = 0.012, q = 3) => {
   for (const [t, v] of [[0.21, 0.6], [0.27, 0.8], [0.33, 0.5], [0.68, 0.8], [0.76, 0.6], [1.17, 0.9], [1.24, 0.6], [1.32, 0.9], [1.86, 1]]) pop(c.t + t, v, 0.15); // prettier-ignore
   rush(c, -24, { by: (t) => clamp((t - 1.8) / 0.8) });
 }
-heard(cut(26), -12, { x: grit(mono('drone')), near: 10, wide: 0.6, wet: 0.25 });
-rush(cut(26), -21, { near: 10, wet: 0.2 });
-inside(cut(32), -11);
-inside(cut(35), -10.5);
-heard(cut(36.5), -11.5, { near: 3 });
-heard(cut(37.5), -12, { near: 3 });
-heard(cut(38.5), -13, { near: 3 });
-inside(cut(39), -12);
-heard(cut(39.5), -12, { near: 3 });
-// two seconds with nothing but the car, coming nearer
+// it falls from above the trees to the bumper, and the sound with it
+heard(cut('drone'), -11, { x: grit(mono('drone')), near: 8, far: 0.8, wide: 0.6, wet: 0.2 });
+rush(cut('drone'), -19, { near: 8, wet: 0.2 });
+inside(cut('cabin'), -10.5);
+// it comes nearer, and its tail breaks out on the way into the roll. The low end is taken from the engine meanwhile, so that it can come back with the music
 {
-  const c = cut(40),
-    hold = (t) => (t < 2.3 ? 1 : Math.max(0.42, 1 - (t - 2.3) * 1.6)); // then the music has the word
-  heard(c, -11, { x: mono('come-engine'), near: 5, by: hold, wet: 0.2 });
-  heard(c, -11.5, {
-    x: mono('come-tyres'),
+  const c = cut('come'),
+    // from the second beat to the last
+    k = (t) => clamp((t - c.from - 0.8) / (c.z - c.t - 1)),
+    thin = (x) => { const y = high(high(x.slice(), 420), 420); return x.map((v, i) => { const q = k(i / RATE); return v * (1 - q) + y[i] * q * 1.25; }); }; // prettier-ignore
+  heard(c, -11, { x: thin(mono('come-engine')), near: 5, wet: 0.2 });
+  heard(c, -10.5, {
+    x: thin(mono('come-tyres')),
     near: 5,
     wet: 0.25,
-    by: (t) => curve([[0.3, 0], [1.2, 0.12], [2.1, 0.7], [2.3, 1], [2.7, 0.8], [3.4, 0.45]], t), // prettier-ignore
+    by: (t) => curve([[0.3, 0], [1.2, 0.12], [2.1, 0.7], [2.3, 1], [3.4, 1]], t), // prettier-ignore
   });
-  rush(c, -20, { near: 5, by: hold });
-  cane(43.5 * BEAT, 2, 0.6, 2, 0.35);
-  cane(43.75 * BEAT, 3, 0.75, 3, 0.35);
+  rush(c, -20, { near: 5 });
 }
 
 // ---- the music: the group from Thane at its own tempo, a bass that slides, and the tune on a bell in Bhairavi
@@ -527,24 +605,35 @@ const S = 0,
       wide((ear) => strings(CHORDS[i], SA, BAR, ear), to(0), 0.26, 0.3);
     }
   };
-// round the statue: half as many kicks, and room for the tyres
-for (let i = 0; i < 2; i++) {
-  const t = (FIRST + i) * BAR;
-  play(FIRST + i, i, false);
-  for (const s of [0, 6, 11]) thud(t + s * STEP, s ? 0.8 : 1.1);
+// the first bar round the statue has half as many kicks, because the blow needs room. Then it runs
+{
+  const t = FIRST * BAR;
+  play(FIRST, 0, true);
+  for (const s of [0, 6, 11, 14]) thud(t + s * STEP, s ? 0.85 : 1.2);
   drums.add(clap(), live(t + 2 * BEAT), 1.25, 0, 0.45);
-  drums.add(BOOM[7], live(t + 2 * BEAT), 0.6, 0, 0.4);
+  for (const [b, i] of [[0, 7], [0, 2], [2, 7], [3.5, 5]]) drums.add(BOOM[i], live(t + b * BEAT), 0.75, 0, 0.4); // prettier-ignore
+  crowd(live(t + 3 * BEAT), 0.8);
 }
-crowd(live((FIRST + 1) * BAR + 3 * BEAT), 0.7);
-for (let i = 2; i < 6; i++) {
+for (let i = 1; i < 6; i++) {
   play(FIRST + i, i % 4, i > 3);
   run(FIRST + i, i % 4, { horns: i > 3 });
   if (i % 2) crowd(live((FIRST + i) * BAR + 3 * BEAT), 0.75);
 }
-blow(DROP * BEAT, 1.1);
-M.add(zanj(0.9), DROP * BEAT, 0.55, 0, 0.5);
-M.add(zanj(0.9), (DROP + 8) * BEAT, 0.4, 0.2, 0.4);
-boom(live((DROP + 8) * BEAT), 3, 0.7);
+// the blow they have waited for: deeper and longer than all before it, and the horns call once
+blow(DROP * BEAT, 1.5, 3);
+{
+  // the moment when all the dhols of the group come in, as it was played
+  const x = high(high(load('thane-open.mp3'), 38), 38),
+    i = x.findIndex((v, k) => k > 10.4 * RATE && Math.abs(v) > 0.25) - 60;
+  drums.add(part(x, i / RATE, 0.62, 0.001, 0.3), DROP * BEAT, 0.95, 0, 0.3);
+}
+toll(DROP * BEAT, 0, 1.1);
+toll(DROP * BEAT, 7, 0.7);
+tune.add(tutari(SA, [[S, 0.75], [P, 1.1]]), DROP * BEAT, 0.42, -0.2, 0.45); // prettier-ignore
+tune.add(tutari(SA * 1.005, [[S, 0.75], [P, 1.1]]), DROP * BEAT + 0.015, 0.3, 0.4, 0.45); // prettier-ignore
+M.add(zanj(0.9), DROP * BEAT, 0.7, 0, 0.5);
+M.add(zanj(0.9), (DROP + 4) * BEAT, 0.4, 0.2, 0.4);
+boom(live((DROP + 4) * BEAT), 3, 0.7);
 // the race
 for (let i = 0; i < 4; i++) {
   play(AGAIN + i, i, true);
@@ -568,22 +657,23 @@ tune.duck(kicks, 0.45, 0.1);
 
 // ---- the cars under the music
 {
-  const c = cut(46);
+  const c = cut('ring');
   heard(c, -16, { x: mono('ring-engine'), near: 20, wide: 0.6 });
   heard(c, -14, { x: mono('ring-tyres'), near: 20, wide: 0.6 });
 }
-inside(cut(52), -15);
-heard(cut(54), -15, { near: 20, wide: 0.7 });
-rush(cut(54), -22, { near: 20 });
-heard(cut(59), -13, { near: 10, wet: 0.35 });
-rush(cut(59), -18, { near: 10, wet: 0.3 });
-heard(cut(63), -14);
-heard(cut(66), -14, { near: 3 });
-inside(cut(67), -12);
+heard(cut('slide'), -16, { x: mono('slide-engine'), near: 12, wide: 0.7 });
+heard(cut('slide'), -14, { x: mono('slide-tyres'), near: 12, wide: 0.7 });
+heard(cut('zed'), -15, { near: 20, wide: 0.7 });
+rush(cut('zed'), -22, { near: 20 });
+heard(cut('arches'), -13, { near: 10, wet: 0.35 });
+rush(cut('arches'), -18, { near: 10, wet: 0.3 });
+heard(cut('neon'), -14);
+heard(cut('nose'), -14, { near: 3 });
+inside(cut('stop'), -12);
 
 // ---- everything is off, and it rains
 {
-  const c = cut(69),
+  const c = cut('dark'),
     film = (s) => c.t + s - c.from,
     from = OFF * BEAT,
     long = RACE * BEAT - from,
@@ -631,43 +721,43 @@ for (const [beat, shot, from] of CUTS)
     for (const t of [1.1, 1.21, 1.35, 1.46]) M.add(click(1800, 0.007), beat * BEAT + t - from, 0.8, 0.25, 0.2);
 // ---- the race
 {
-  const c = cut(76);
+  const c = cut('off');
   heard(c, -13.5, { x: mono('off-engine'), near: 4 });
   heard(c, -14, { x: mono('off-tyres'), near: 4 });
   heard(c, -15, { second: true, near: 4 });
 }
-heard(cut(79), -14);
-heard(cut(79), -15.5, { second: true });
-inside(cut(81), -13.5);
-heard(cut(82), -14);
-heard(cut(82), -15, { second: true });
-inside(cut(84), -13.5);
-inside(cut(84), -17, { name: 'behind-2' });
+heard(cut('front'), -14);
+heard(cut('front'), -15.5, { second: true });
+inside(cut('needle'), -13.5);
+heard(cut('flank'), -14);
+heard(cut('flank'), -15, { second: true });
+inside(cut('behind'), -13.5);
+inside(cut('behind'), -17, { name: 'behind-2' });
 {
   // the horn with the dipper there too: the log knows when
-  const c = cut(84),
+  const c = cut('behind'),
     k = log('behind').findIndex((l) => l.horn);
   if (k > 0 && k / 30 > c.from && k / 30 - c.from < c.z - c.t)
     both(at([0, 1].map((e) => part(wav('face')[e], 0.13, 0.2, 0.006, 0.07)), -15), c.t + k / 30 - c.from, 1, 0.2); // prettier-ignore
 }
-heard(cut(87), -14, { near: 14, wide: 0.6 });
-heard(cut(87), -15, { second: true, near: 14, wide: 0.6 });
-rush(cut(87), -20, { near: 14 });
-heard(cut(90), -14, { wet: 0.3 });
-heard(cut(90), -13, { second: true, wet: 0.3 });
-rush(cut(90), -17, { second: true });
-heard(cut(92), -11, { near: 3 });
-heard(cut(92), -11, { second: true, near: 3 });
-rush(cut(92), -14);
-heard(cut(95), -11.5, { near: 3 });
+heard(cut('sky'), -14, { near: 14, wide: 0.6 });
+heard(cut('sky'), -15, { second: true, near: 14, wide: 0.6 });
+rush(cut('sky'), -20, { near: 14 });
+heard(cut('past'), -14, { wet: 0.3 });
+heard(cut('past'), -13, { second: true, wet: 0.3 });
+rush(cut('past'), -17, { second: true });
+heard(cut('split'), -11, { near: 3 });
+heard(cut('split'), -11, { second: true, near: 3 });
+rush(cut('split'), -14);
+heard(cut('tyre'), -11.5, { near: 3 });
 
 // ---- one stroke stops the music, and the two are heard from where the lens stands
 blow(PAN * BEAT, 0.65, 1.1);
 cane(PAN * BEAT, 2, 0.95, 3, 0.5);
 {
-  const c = cut(96),
+  const c = cut('race'),
     end = END * BEAT - c.t,
-    gone = (t) => clamp((7 - t) / 2.2);
+    gone = (t) => clamp((6 - t) / 1.7);
   heard(c, -8, { x: grit(mono('race'), 0.8), by: gone, wet: 0.22, wide: 0.9 });
   heard(c, -9, { x: grit(mono('race-2'), 0.6), second: true, near: 4, by: gone, wet: 0.22, wide: 0.9 });
   rush(c, -14, { by: gone, wide: 0.9 });
@@ -689,7 +779,8 @@ cane(PAN * BEAT, 2, 0.95, 3, 0.5);
   });
   M.add(at([cricket], -42)[0], c.t, 1, -0.6, 0.4);
   // drawn towards the board, and the last stroke
-  const pull = (STROKE - 108) * BEAT,
+  const PULL = PAN + 12;
+  const pull = (STROKE - PULL) * BEAT,
     hum = make(pull);
   let q = 0;
   for (let i = 0; i < hum.length; i++) {
@@ -697,9 +788,10 @@ cane(PAN * BEAT, 2, 0.95, 3, 0.5);
     q += (TAU * SA * 0.5 * (1 + 0.06 * k)) / RATE;
     hum[i] = (Math.sin(q) + 0.35 * Math.sin(2 * q)) * k * k * Math.min(1, (hum.length - i) / 400);
   }
-  M.add(hum, 108 * BEAT, 0.2, 0, 0.2);
-  M.add(rise(pull), 108 * BEAT, 0.45, 0, 0.2);
+  M.add(hum, PULL * BEAT, 0.2, 0, 0.2);
+  M.add(rise(pull), PULL * BEAT, 0.45, 0, 0.2);
   cane(STROKE * BEAT, 0, 1.05, 3, 0.7);
+  toll(STROKE * BEAT, 0, 1.1);
   blow(STROKE * BEAT, 0.9, 1.6);
   M.add(zanj(0.9), STROKE * BEAT, 0.3, 0, 0.6);
 }
@@ -742,7 +834,8 @@ const quiet = (a, z, up = 40, down = 130) => {
     for (let i = 0; i < down; i++) x[s - 1 - i] *= i / down;
   }
 };
-for (const c of RUN) if (!c.name && c.b !== 0 && c.b !== OFF) quiet(c.t, c.z);
+for (const c of RUN) if (!c.name && c.b !== 0 && c.b !== OFF) quiet(c.t, c.z === DROP * BEAT ? BREATH : c.z);
+quiet(DROP * BEAT - STILL, DROP * BEAT);
 // it ends in silence and begins in silence, so that the start may follow the end
 for (const x of [M.l, M.r]) {
   for (let i = 0; i < 0.25 * RATE; i++) x[i] *= i / (0.25 * RATE);

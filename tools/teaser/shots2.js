@@ -11,7 +11,7 @@ const BEAT = 60 / 120,
   CRANK = [[0, 0], [0.12, 0], [0.2, 230], [CATCH - 0.1, 260], [CATCH, 500], [CATCH + 0.3, 1100], [CATCH + 0.57, 3600], [CATCH + 0.8, 3100], [CATCH + 1.15, 1700], [CATCH + 1.75, 950]], // prettier-ignore
   GO = 1.75,
   REV = [[0, 950], [0.16, 4300], [0.36, 1900], [0.62, 6900], [0.8, 6400], [1.1, 7300], [1.4, 6700], [GO, 7400]], // prettier-ignore
-  FC = [[-566.1, -160], [-564.6, -140], [-561.4, -110], [-558.2, -80], [-553.3, -40], [-547.7, 0], [-545, 20], [-539.6, 60]], // prettier-ignore
+  FC = [[-530.4, -417], [-548, -339], [-561.3, -280], [-568.3, -240], [-567.3, -189], [-566.1, -160], [-564.6, -140], [-561.4, -110], [-558.2, -80], [-553.3, -40], [-547.7, 0], [-545, 20], [-539.6, 60], [-534.9, 90], [-531.7, 109], [-524.1, 156]], // prettier-ignore
   // the middle of FC Road, which is 12 m wide
   fc = (z) => {
     const i = clamp(
@@ -71,14 +71,15 @@ const raised = (R, x, z, h, side = 0) => {
   R.G.sim.player.y = R.G.ground.height(q.x, q.z, 30);
   return line;
 };
-// Both cars on the street that the purple one stands on. lead, side: where the Maval is, metres ahead and to the right. v, v2: how fast each of them goes. lamps2: the headlamps of the Maval
-const two = ({ lead = 0, side = 3.2, v = 34, v2 = v, gear = 4, up, revs2, lamps2 = 0.5, ...more }) =>
+// Both cars on the street that the purple one stands on. lead, side: where the Maval is, metres ahead and to the right. v, v2: how fast each of them goes. lamps2, lens2: the headlamps of the Maval and their glass
+const two = ({ lead = 0, side = 3.2, v = 58, v2 = v, gear = 5, up, revs2, lamps2 = 0.5, lens2, ...more }) =>
   star({
-    sub: 14,
-    at: [231.6, -306.2, 2.081],
+    sub: 28, // at 58 m a second fewer exposures than that would stand beside each other as lines
+    open: 0.6, // a longer shutter: more blur, more speed
+    at: [185.6, -237.4, 2.27], // from here JM Road is straight for 600 m
     before: 0.6,
     lamps: 0.55,
-    second: { car: 'maval', at: [0, 0, 0], lamps: lamps2, revs: revs2 },
+    second: { car: 'maval', at: [0, 0, 0], lamps: lamps2, lens: lens2, revs: revs2 },
     set: (R, s) => {
       const l = up ? raised(R, ...up) : R.ahead(),
         [x, , z] = R.at([lead, 0, side]);
@@ -92,25 +93,23 @@ const two = ({ lead = 0, side = 3.2, v = 34, v2 = v, gear = 4, up, revs2, lamps2
     ...more,
   });
 export const SHOTS = {
-  // Straight down on JM Road, at the one place where the crowns open: the car shoots out from under the leaves and through the light of the lamps
+  // Straight down on JM Road. At the one place where the crowns open the lens dives after the car, down between the trees and behind its tail
   drone: star({
     sub: 14,
-    secs: beats(5),
-    revs: [[0, 4600], [1.6, 7400], [1.72, 5300], [2.7, 6900]], // prettier-ignore
+    secs: beats(6),
+    revs: [[0, 4600], [1.2, 7400], [1.32, 5300], [3.2, 7300]], // prettier-ignore
     at: [-239, 288, 2.27],
     fog: 0.0012,
-    // so that it is out in the open for more than half of the two seconds
-    before: 3.12,
-    light: () => 1.7,
+    before: 2.45,
+    light: (t) => mix(1.7, 1.25, ease((t - 1) / 1.4)),
     set: (R, s) => {
-      s.go = R.follow(R.route([['JM Road', -239, 288], ['JM Road', -404, 494]]), 22, () => ({ nitro: 1 })); // prettier-ignore
+      s.go = R.follow(R.route([['JM Road', -239, 288], ['JM Road', -404, 494]]), 27, () => ({ nitro: 1 })); // prettier-ignore
       R.roll(21.5, 4);
     },
     drive: (t, R, s) => s.go(t),
     cam: (t, k, R) => {
-      const at = R.at([mix(5, 1, k), 0, -1]),
-        h = 2.26 + mix(-0.32, 0.2, ease(k));
-      R.cam([at[0], at[1] + mix(33, 24, ease(k)), at[2]], [at[0] + Math.cos(h) * 0.8, at[1], at[2] + Math.sin(h) * 0.8], 60); // prettier-ignore
+      const e = ease((t - 0.05) / 1.75);
+      R.cam(R.at([mix(-1.5, -7, e), mix(36, 1.7, e), mix(0, 0.9, e)]), R.at([mix(0, 5, e), mix(0, 0.8, e), 0]), mix(56, 66, e), 0.05 * e); // prettier-ignore
     },
   }),
   // silence, and the car comes past the lens to the statue. After two seconds its tail breaks out, and the music drops
@@ -143,7 +142,7 @@ export const SHOTS = {
     at: [-404.6, 495, 2.3],
     fog: 0.0016,
     before: 4,
-    rate: () => 1.2,
+    rate: () => 1.5,
     set: (R, s) => {
       round(R, s, 11);
       const q = s.line[0];
@@ -201,23 +200,25 @@ export const SHOTS = {
   // both cars from the statue to Fergusson College, and the camera only turns. It comes to rest on a board by the road, and goes there
   race: star({
     sub: 14,
+    fine: (t) => (t > 1.7 && t < 3.6 ? 28 : 14), // while they are near
+    open: 0.55,
     secs: beats(18),
     revs: [[0, 5500], [2.6, 7500], [2.73, 5400], [4.5, 7400], [4.63, 5700], [9.2, 7500]], // prettier-ignore
-    at: [fc(12) - 3, 12, -1.705],
+    at: [fc(80) - 3, 80, -1.74],
     before: 0.5,
     second: {
       car: 'maval',
-      at: [fc(16) + 0.2, 16, -1.705],
+      at: [fc(84) + 0.2, 84, -1.74],
       lamps: 0.5,
       revs: [[0, 3000], [2.9, 4500], [3.05, 3200], [5, 4400], [5.15, 3300], [9.2, 4500]], // prettier-ignore
     },
     lamps: 0.6,
     set: async (R, s) => {
-      const l = R.line([...FC.map(([x, z]) => [x, z]).reverse(), [-568, -240], [-572, -330]]); // prettier-ignore
-      s.go = R.follow(l, 36, () => ({ nitro: 1 }), -3.2);
-      s.other = R.follow(l, 36.5, () => ({ nitro: 1 }), 0.1, R.second.P);
-      R.roll(34, 5);
-      R.roll(34, 5, R.second.P);
+      const l = R.line([...FC].reverse());
+      s.go = R.follow(l, 58, () => ({ nitro: 1 }), -3.2);
+      s.other = R.follow(l, 58.8, () => ({ nitro: 1 }), 0.1, R.second.P);
+      R.roll(56, 5);
+      R.roll(56, 5, R.second.P);
       s.from = R.on(fc(-95) + 4.6, 1.35, -95);
       const at = await R.board(
         fc(-132.6) - 6.7,
@@ -231,9 +232,9 @@ export const SHOTS = {
       s.sign = [at.x, at.y + 2.28, at.z];
       s.to = [at.x + (fc(-108.6) + 2 - at.x) * 0.2, at.y + 2.1, at.z + 24 * 0.2];
     },
-    // out of the picture they brake, or they meet the wall where the line ends, and that would be heard
+    // out of the picture they brake: the road bends there
     drive: (t, R, s) => {
-      const stop = t > 5.2 ? { throttle: 0, nitro: 0, brake: 0.7 } : {};
+      const stop = t > 4.6 ? { throttle: 0, nitro: 0, brake: 0.7 } : {};
       R.second.input = { ...s.other(t), ...stop };
       return { ...s.go(t), ...stop };
     },
@@ -255,28 +256,28 @@ export const SHOTS = {
   // Snaps for the last blacks, each shorter than a second: the needle at the red line, the tail as it squats, the rear wheel, the front of the car as it comes
   needle: star({
     secs: beats(3),
-    at: [231.6, -306.2, 2.081],
+    at: [185.6, -237.4, 2.27],
     view: 3,
     seat: true,
     before: 0.4,
+    set: (R) => R.roll(50, 5),
     drive: () => ({ throttle: 1, nitro: 1 }),
     slip: (t) => ({ rpm: curve([[0, 4200], [0.75, 7500], [0.86, 7250], [1, 7500], [1.7, 7450]], Math.max(0, t)) }), // prettier-ignore
-    cam: (t, k, R) => R.cam(R.inside([mix(0.22, 0.26, k), 0.99, 0.43]), R.inside([0.579, 0.8, 0.43]), 40, 0.06),
+    cam: (t, k, R) => R.cam(R.inside([mix(0.2, 0.24, k), 0.99, 0.41]), R.inside([0.579, 0.8, 0.395]), 48, 0.06),
   }),
-  gear: star({
-    secs: beats(4),
-    at: [231.6, -306.2, 2.081],
+  // From the driver's seat, as the game shows it: the neon of FC Road comes in, the needle climbs, and it takes the next gear
+  cabin: star({
+    sub: 18,
+    secs: beats(6),
+    revs: [[0, 4300], [1.5, 7450], [1.62, 5200], [3.2, 7300]], // prettier-ignore
+    at: [-468, 453.9, -1.81],
     view: 3,
-    seat: true,
-    before: 0.3,
-    manual: true, // or the hand would have nothing to do
-    set: (R) => R.roll(19.5, 2),
-    drive: (t, R, s) => {
-      if (t > 0.3 && !s.up) s.up = R.P.wish = 1;
-      return { throttle: 1 };
+    before: 0.6,
+    set: (R, s) => {
+      s.go = R.follow(R.ahead(), 48, () => ({ nitro: 1 }));
+      R.roll(24, 3);
     },
-    light: () => 3,
-    cam: (t, k, R) => R.cam(R.inside([-0.02, 0.98, 0.2]), R.inside([0.4, 0.62, 0.1]), 58, -0.04),
+    drive: (t, R, s) => s.go(t),
   }),
   stop: star({
     sub: 14,
@@ -288,28 +289,31 @@ export const SHOTS = {
     cam: (t, k, R) => sees(R, [mix(-4.6, -3.9, k), 0.42, mix(1.6, 1.2, k)], [-1.4, 0.72, 0.35], 46, -0.04),
   }),
   tyre: star({
-    sub: 14,
+    sub: 28,
+    open: 0.55,
     secs: beats(4),
     revs: [[0, 5200], [0.95, 7400], [1.07, 5600], [2, 7300]], // prettier-ignore
-    at: [231.6, -306.2, 2.081],
+    at: [185.6, -237.4, 2.27],
     before: 0.5,
     set: (R, s) => {
-      s.go = R.follow(R.ahead(), 34, () => ({ nitro: 1 }));
-      R.roll(22, 3);
+      s.go = R.follow(R.ahead(), 56, () => ({ nitro: 1 }));
+      R.roll(46, 5);
     },
     drive: (t, R, s) => s.go(t),
     cam: (t, k, R) => sees(R, [mix(-0.2, -0.5, k), 0.32, 2.0], [-1.35, 0.36, 0.8], 50, 0.08),
   }),
   nose: star({
-    sub: 14,
+    sub: 28,
+    open: 0.55,
     secs: beats(4),
     revs: [[0, 6000], [0.62, 7400], [0.74, 5700], [1.6, 7300], [2.2, 7400]], // prettier-ignore
-    at: [231.6, -306.2, 2.081],
+    at: [185.6, -237.4, 2.27],
     before: 0.8,
-    lamps: 0.45,
+    lamps: 0, // the glass glows, the road stays black
+    lens: 0.5,
     set: (R, s) => {
-      s.go = R.follow(R.ahead(), 34, () => ({ nitro: 1 }));
-      R.roll(26, 4);
+      s.go = R.follow(R.ahead(), 54, () => ({ nitro: 1 }));
+      R.roll(48, 5);
     },
     drive: (t, R, s) => s.go(t),
     cam: (t, k, R) => sees(R, [mix(5.2, 4.2, k), 0.3, mix(1.5, 0.6, k)], [0.4, 0.72, 0], 58, -0.07),
@@ -335,15 +339,15 @@ export const SHOTS = {
       R.second.glow(twice ? 2 : on);
     },
   }),
-  // --- The middle: places that the first teaser did not show
-  // the hands while the car goes round
-  grip: star({
-    secs: beats(4),
+  // The same from the road: it comes sideways at a lens that lies there, and its smoke goes over it
+  slide: star({
+    smoke: { many: 150, a: 0.17, wild: 2.2, carry: 0.3 },
+    sub: 14,
+    secs: beats(5),
     at: [-404.6, 495, 2.3],
-    view: 3,
-    seat: true,
-    before: 4.4,
-    light: () => 1.4,
+    before: 5.2,
+    rate: () => 1.3,
+    lamps: 0.35,
     set: (R, s) => {
       round(R, s, 11);
       const q = s.line[0];
@@ -351,7 +355,10 @@ export const SHOTS = {
       R.roll(13, 3);
     },
     drive: (t, R, s) => s.go(t),
-    cam: (t, k, R) => R.cam(R.inside([mix(-0.3, -0.22, k), 1.16, -0.02]), R.inside([0.45, 0.98, 0.33]), 52, 0.05),
+    cam: (t, k, R, s) => {
+      s.p ??= about(R, Math.atan2(R.P.z - STATUE[1], R.P.x - STATUE[0]) + 1.25, 17, 0.32);
+      R.cam(s.p, R.at([0.2, 0.75, 0]), 54, -0.05);
+    },
   }),
   // the bend of the Z bridge from above
   zed: star({
@@ -425,15 +432,18 @@ export const SHOTS = {
     secs: beats(5),
     revs: [[0, 6900], [0.3, 6000], [1.2, 7500], [1.32, 5300], [2.7, 7500]], // prettier-ignore
     revs2: [[0, 1500], [0.2, 3500], [1.1, 4500], [1.25, 3000], [2.7, 4500]], // prettier-ignore
+    at: [231.6, -306.2, 2.081],
     lead: 0.4,
     side: 3.4,
+    sub: 20,
     before: 0.7,
+    rate: () => 1.45,
     set: (R, s) => {
       const l = R.ahead(),
         [x, , z] = R.at([0.4, 0, 3.4]);
-      s.go = R.follow(l, 40, () => ({ nitro: 1 }));
+      s.go = R.follow(l, 60, () => ({ nitro: 1 }));
       R.second.put(x, z, R.P.h);
-      s.other = R.follow(l, 40, () => ({ nitro: 1 }), 3.4, R.second.P);
+      s.other = R.follow(l, 60, () => ({ nitro: 1 }), 3.4, R.second.P);
     },
     drive: (t, R, s) => {
       if (t < 0.1) return ((R.second.input = { handbrake: 1, brake: 1 }), { handbrake: 1, brake: 1, throttle: 1 });
@@ -450,11 +460,14 @@ export const SHOTS = {
     secs: beats(4),
     revs: [[0, 5600], [1.4, 7400], [2.2, 7500]], // prettier-ignore
     revs2: [[0, 3100], [1.4, 4300], [2.2, 4500]], // prettier-ignore
+    at: [-468, 453.9, -1.81],
     lead: -1.2,
     side: 3.1,
-    lamps: 0.16, // or they burn a white patch into the wet road
-    lamps2: 0.16,
-    cam: (t, k, R) => sees(R, [mix(8.4, 7.2, k), 0.34, mix(0.4, 1.9, k)], [0, 0.95, 1.5], 56, -0.05),
+    lamps: 0, // no beam on the road, or it is two pale pools instead of a black mirror
+    lens: 0.6,
+    lamps2: 0,
+    lens2: 0.4,
+    cam: (t, k, R) => sees(R, [mix(6.6, 5.4, k), 0.42, mix(0.7, 1.7, k)], [0, 1.45, 1.5], 58, -0.05), // little of the road: at this speed its glints run into one pale sheet
   }),
   flank: two({
     secs: beats(5),
@@ -462,7 +475,8 @@ export const SHOTS = {
     revs2: [[0, 3000], [1.6, 4500], [2.7, 4500]], // prettier-ignore
     at: [-503, 280, -1.73],
     lead: 3.2,
-    v2: 33,
+    v: 56,
+    v2: 54,
     side: 3.1,
     cam: (t, k, R) => sees(R, [mix(5.4, 4.2, k), mix(0.8, 0.66, k), mix(-2.7, -3, k)], [0.9, 0.86, 1.1], 60, 0.04),
   }),
@@ -474,18 +488,19 @@ export const SHOTS = {
     lead: -1.5,
     side: 3.4,
     before: 0.2,
-    lamps: 0.4,
+    lamps: 0.2,
+    lamps2: 0.15,
     cam: (t, k, R, s) => {
-      s.p ??= R.at([30, 0.28, 1.9]);
+      s.p ??= R.at([48, 0.28, 1.9]);
       s.q ??= R.at([0, 0.9, 1.9]);
-      s.r ??= R.at([70, 1.4, 1.9]);
+      s.r ??= R.at([98, 1.4, 1.9]);
       const w = ease((t - 0.8) / 0.35);
-      R.cam(s.p, s.q.map((v, i) => s.p[i] + mix((v - s.p[i]) / 30, (s.r[i] - s.p[i]) / 40, w) + (i === 1 ? 0 : (w * (1 - w) * 0.8 * (i ? -1 : 1)))), 66); // prettier-ignore
+      R.cam(s.p, s.q.map((v, i) => s.p[i] + mix((v - s.p[i]) / 48, (s.r[i] - s.p[i]) / 50, w) + (i === 1 ? 0 : (w * (1 - w) * 0.8 * (i ? -1 : 1)))), 66); // prettier-ignore
     },
   }),
   // the Maval's driver flashes at the purple car ahead
   behind: {
-    ...two({ secs: beats(6), lead: 11, side: -0.6, v: 35.5, v2: 34 }),
+    ...two({ secs: beats(6), lead: 12, side: -0.6, v: 58, v2: 57 }),
     car: 'maval',
     paint: 5,
     revs: [[0, 2900], [1.05, 4400], [1.2, 3100], [3.2, 4400]], // prettier-ignore
@@ -509,9 +524,11 @@ export const SHOTS = {
     area: 'shivajinagar',
     at: [-330, -1287, 0.38],
     up: [-330, -1287, 0.38, -1.4],
+    sub: 18,
     lead: -7,
     side: 2.7,
-    v2: 36,
+    v: 48,
+    v2: 50,
     lamps: 1,
     light: () => 1.7,
     fog: 0.0012,
@@ -527,10 +544,10 @@ export const SHOTS = {
     revs2: [[0, 3100], [1.3, 4500], [1.45, 3200], [2.7, 4300]], // prettier-ignore
     area: 'karve-road',
     at: [-872, 944, 2.66],
-    lead: 5,
+    lead: 10,
     side: 3.2,
-    v: 38,
-    v2: 32,
+    v: 60,
+    v2: 52,
     cam: (t, k, R) => {
       const Q = R.second.P;
       R.cam(R.at([mix(-6.4, -5.2, k), 0.9, -1.5], Q.h, Q), R.at([2, 0.8, mix(-1.2, -2.2, k)], Q.h, Q), 60, 0.04);

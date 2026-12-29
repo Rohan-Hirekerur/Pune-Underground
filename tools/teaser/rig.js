@@ -168,9 +168,13 @@ export async function rig(G) {
     P.gear = gear;
     P.turns = [v, v];
   };
+  // The streak that a headlamp draws on the wet road is a flat strip, and a lens near the ground sees where it is cut off. Without a beam there is none, only the mirror
+  const bare = (c) => {
+    for (const q of c.lamps) if (q.type === 2) q.rgb = [0, 0, 0];
+  };
   // Another of our own cars in the same picture, which the game never shows on the street. Any car that was chosen once stays in the scene, only hidden.
   // It gets physics of its own, on the same streets, and is posed as the game poses the player's
-  const second = async ({ car, paint, lamps = 1 }) => {
+  const second = async ({ car, paint, lamps = 1, lens }) => {
     G.choices.set({ car });
     await G.useCar(car);
     const c = G.car,
@@ -189,12 +193,13 @@ export async function rig(G) {
           l.visible = true;
           l.userData.full ??= l.intensity;
         }
-        o.glow(lamps);
+        o.glow(lamps, lens);
       },
-      // its headlamps, 0 is off
-      glow: (k) => {
+      // its headlamps, 0 is off. lens: how much of that the glass shows
+      glow: (k, lens = k) => {
         for (const l of c.beams) l.intensity = l.userData.full * k;
-        c.lamps.head(k < 0.02 ? 0 : 0.35 + 0.65 * Math.min(2, k));
+        c.lamps.head(lens < 0.02 ? 0 : 0.35 + 0.65 * Math.min(2, lens));
+        if (!k) bare(c);
       },
       step: (dt) => {
         if (dt) Q.update(dt, { ...REST, ...o.input }, G.sim.world);
@@ -338,13 +343,15 @@ export async function rig(G) {
     G.frame(dt);
   };
   // How strong the headlamps are, compared with the game: from the front and against walls they are too much for a lens
-  R.lamps = (k) => {
+  // lens: the glass glows as if it were this much. With k = 0 no beam falls on the road: in the wet even a hundredth of it is a pale pool
+  R.lamps = (k, lens = k) => {
     const { lamp } = G.car.info;
     for (const l of G.car.beams) {
       l.userData.full ??= l.intensity;
       l.intensity = l.userData.full * k;
     }
-    G.car.lamps.head(k < 0.02 ? 0 : 0.35 + 0.65 * Math.min(1, k), lamp);
+    G.car.lamps.head(lens < 0.02 ? 0 : 0.35 + 0.65 * Math.min(1, lens), lamp);
+    if (!k) bare(G.car);
   };
   // Dipped again: a long press at the end of the last shot leaves the full beam on, and in the rain that makes a white road
   const dipped = () => {
@@ -445,8 +452,8 @@ export async function rig(G) {
       return was(...a);
     };
   }
-  // shot: { area, at: [x, z, h], car, paint, traffic, rain, before: seconds, set(R), drive(t, R), cam(t, k, R), light, rate: how fast time goes, secs, tick, seed: which traffic, wide: the lens in landscape, 1 is as upright, sub: exposures for each picture,
-  // seat: the lens is in the cabin (view 3, R.inside), second: { car, at, paint, lamps } another of our cars in the picture, driven by R.second.input, slip(t, R): see above, manual: gears by hand (P.wish = 1 is one up), fog and far: how thick the haze is and how far one sees where much of it moves, revs: for the ear only, see sound.mjs, smoke: { many, a, lit, dark } the tyre smoke of smoke.js instead of the game's. fast: with 8 the blur falls apart into lines at 4K }. Gives a line of what the car did for every picture, for the sound
+  // shot: { area, at: [x, z, h], car, paint, traffic, rain, before: seconds, set(R), drive(t, R), cam(t, k, R), light, rate: how fast time goes, secs, tick, seed: which traffic, wide: the lens in landscape, 1 is as upright, sub: exposures for each picture, fine(seconds): the same where it changes within a shot,
+  // lamps, lens: see R.lamps, seat: the lens is in the cabin (view 3, R.inside), second: { car, at, paint, lamps, lens } another of our cars in the picture, driven by R.second.input, slip(t, R): see above, manual: gears by hand (P.wish = 1 is one up), fog and far: how thick the haze is and how far one sees where much of it moves, revs: for the ear only, see sound.mjs, smoke: { many, a, lit, dark } the tyre smoke of smoke.js instead of the game's. fast: with 8 the blur falls apart into lines at 4K }. Gives a line of what the car did for every picture, for the sound
   R.film = async (shot, { fps = 30, sub = 4, every = 1, send, seed, only, secs = shot.secs }) => {
     const area = areas.find((a) => a.id === shot.area);
     G.choices.drizzle = shot.rain ? 'on' : 'off';
@@ -478,7 +485,7 @@ export async function rig(G) {
     P.reset(shot.at[0], shot.at[1], shot.at[2]);
     P.nitro = 1;
     P.tune = { ...P.tune, gearbox: shot.manual ? 'manual' : 'auto' };
-    R.lamps(shot.lamps ?? 1);
+    R.lamps(shot.lamps ?? 1, shot.lens);
     R.lens = W > H ? (shot.wide ?? 0.62) : 1;
     const state = (R.now = {});
     let input = {};
@@ -519,12 +526,12 @@ export async function rig(G) {
       shown = 0;
       if (take && f && only && !only.has(f - 1)) await settle(); // the streets ahead may still be on their way
       // the shutter is open for a part of the time
-      const m = take ? sub : 1;
+      const m = take ? (sub > 5 ? (shot.fine?.(f / fps) ?? sub) : sub) : 1;
       if (m > 1) await new Promise(requestAnimationFrame);
       for (let s = 0; s < m; s++) {
         input = shot.drive?.(t, R, state) ?? {};
-        const dt = take ? (sub > 1 ? (long * open) / (sub - 1) : long) : long;
-        const d = s === 0 && take && sub > 1 ? 0 : dt;
+        const dt = m > 1 ? (long * open) / (m - 1) : long;
+        const d = s === 0 && m > 1 ? 0 : dt;
         when = t += d;
         pass(shot, d, t, k);
         if (take) lay();
