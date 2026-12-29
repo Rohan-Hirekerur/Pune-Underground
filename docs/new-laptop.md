@@ -72,7 +72,7 @@ tar xf "$P/pune-data.tar"
    ```
 
    `mirrored` lets both sides reach each other's programs at `localhost`. The limit leaves enough memory for the model, which runs on the Windows side.
-3. `wsl --shutdown`, and open Ubuntu again.
+3. `wsl --shutdown`, and open Ubuntu again. Without it the file is not read, and `wslinfo --networking-mode` says `nat` instead of `mirrored`.
 4. `sudo apt update && sudo apt install -y git ffmpeg unzip curl build-essential python3 bubblewrap`
 
 **Right when** `wsl -l -v` shows version 2, and `free -g` in Ubuntu shows about 28 GB.
@@ -102,9 +102,13 @@ Both stay on Windows, because there they reach the graphics card and the USB por
 
    Not port 9333, which the phone tools use. Without `--headless=new` one can watch it. A Chrome that runs already takes no switches from the tools, so all of them stand here. In WSL2: `export CHROME_AT=http://127.0.0.1:9334`
 2. Google's platform tools on Windows, then `adb start-server`. The same version of `adb` in WSL2, or the two throw each other out. In WSL2: `export ADB_SERVER_SOCKET=tcp:127.0.0.1:5037`
+   On the laptop they are in `C:\platform-tools` and in `.tools/platform-tools/`, both 37.0.3. Both `export` lines stand in `~/.bashrc`.
 3. Connect the phone, tap Allow.
+4. After each restart of Windows, Chrome (1) and the `adb` server (2) have to be started again.
 
-**Right when** `curl -s 127.0.0.1:9334/json/version` in WSL2 names Chrome, `adb devices` in WSL2 shows the phone, and `node tools/drive.mjs` makes a picture of the game that looks like the one from the MacBook.
+**Right when** `curl -s 127.0.0.1:9334/json/version` in WSL2 names Chrome, `adb devices` in WSL2 shows the phone, `node tools/drive.mjs` says ok, and a picture of the game in that Chrome looks right.
+
+**Which graphics card Chrome uses:** on battery the laptop switches the RTX 5080 off, Windows no longer lists it, and Chrome draws on the AMD graphics of the processor (29 Dec 2026). The game runs there too, but films and measurements need the RTX: plug in, choose the GPU mode in the ASUS app, start the Chrome of the tools again and see which card it names. The switches `--force_high_performance_gpu` and `--use-webgpu-power-preference=force-high-performance` did not help while the card was off, and with them WebGPU was gone.
 
 **If Chrome cannot be reached,** first look whether `networkingMode=mirrored` is in force (`wslinfo --networking-mode`), then at the Windows firewall.
 
