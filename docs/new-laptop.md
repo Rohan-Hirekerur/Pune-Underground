@@ -27,7 +27,7 @@ What git does not have:
 | `data/models/` | 580 MB | the models that vehicles, people and signs are built from |
 | `data/areas/`, `data/raw/heights.bin` | 245 MB | map data as it was downloaded. New downloads could give other houses |
 | `data/lyrics/` | 430 MB | the whole takes of the songs |
-| `data/teaser/` | 15 GB | shots and films. Can follow later |
+| `data/teaser/` | 21 GB | shots and films. Can follow later |
 | `data/phone-reports.jsonl` | small | measured frame times |
 | `.cert/` | small | the certificate for the phone over Wi-Fi |
 | `.tools/waiting/` | small | a change that waits for its turn (#76) |
@@ -36,6 +36,18 @@ What git does not have:
 Not needed: `node_modules/`, `dist/`, `release/`, `data/check/`, and the programs in `.tools/`, which are for the Mac. Copied along, the `adb` in there would even be taken first.
 
 A drive formatted as exFAT works on both. It forgets which files are programs, which does not matter for these.
+
+**Packed on 29 December 2026 onto the user's phone,** in `Download/Pune-Underground`, as archives, because thousands of single files take hours over USB into Windows. Copy the folder onto the new laptop, then in WSL2, where `$P` is that folder:
+
+```bash
+(cd "$P" && sha256sum -c SHA256SUMS.txt)      # every line must say OK
+git clone "$P/pune.bundle" pune-underground   # or clone from GitHub, which has the same main
+cd pune-underground
+git remote set-url origin https://github.com/Rohan-Hirekerur/Pune-Underground.git
+tar xf "$P/pune-data.tar"
+```
+
+`pune-data.tar` holds everything of the table but git, the memory and most of `data/teaser/`: of that only sound and timing (`.wav`, `.json`, `.f32`). The videos and shots of the teasers, 21 GB, stay on the MacBook for now (user, 29 Dec 2026), so cutting the second teaser again needs them from there first. `claude-memory.tar` is the folder `memory` for step 8 of part 4.
 
 **Right when** `git bundle verify pune.bundle` says that it is complete, and number and size of the files on the drive are the same as on the MacBook.
 
