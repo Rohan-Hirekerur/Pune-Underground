@@ -674,3 +674,17 @@ Finished work, oldest first, with the measurements behind it. What is still to d
   - **From the driver's seat no arm is needed:** the cockpit of the game as it is, with both hands on the wheel, is the better picture.
   - **A dive from the air ends well behind the car,** if it goes down through the one gap in the crowns.
   - **A script that waits in silence for two minutes** had not been slow, it had never begun: the smoke of the film asks for three.js by name, which the bare page of `sound.mjs` could not resolve, and an import that fails outside of `try` tells nobody. It is inside now, and all 42 sounds take 12 seconds.
+- **The new laptop, first whole check** (29 Dec 2026, #117). An ASUS ProArt P16 with an RTX 5080, the project in WSL2, Chrome and the phone on the Windows side (`docs/new-laptop.md`). `npm run check` passes with the phone: 59.8, 59.9 and 60 fps at Goodluck, FC Road and Deccan, at 31 °C.
+  - **How long it takes,** plugged in where it needs the graphics card:
+
+    | Job | New laptop | Before |
+    | --- | --- | --- |
+    | All 678 tests, a quarter of the processor | 66 s | 1.5 minutes on GitHub's machines |
+    | Build | 2 s | not noted |
+    | Whole check without the phone, with it | 100 s, 239 s | not noted |
+    | The light of all 466 squares, eight helpers | 64 s in two runs | about 8 minutes on the MacBook, 45 when hot, 3 to 4 on GitHub's machines |
+    | The cockpit shot in 4K, 39 pictures | 7 s, 26 s with the start | 10 to 50 s for a shot of 2 s on the MacBook |
+
+  - **The same results as on the MacBook:** the light has the same value in every dot of all 482 squares (the files differ by some bytes when it is made in two runs), and the car in the cockpit shot is at the same place in all 93 steps. The picture is the same as the still on the website, but for the letters on the radio.
+  - **The letters are not the same everywhere.** The game asks for "Avenir Next Condensed", "DIN Condensed" and "Kohinoor Devanagari", which only Apple has, and takes what is there on Windows. `tools/teaser/picture.js` writes its titles in the first of them, so titles made here look different too.
+  - **Filming writes over `<shot>.json`,** also the one that came from the MacBook. It was put back from `pune-data.tar`.

@@ -97,7 +97,7 @@ Both stay on Windows, because there they reach the graphics card and the USB por
 1. Chrome for the tools, with a folder of its own. Chrome opens this door only for a separate folder:
 
    ```
-   chrome.exe --remote-debugging-port=9334 --user-data-dir=C:\pune-chrome --headless=new --mute-audio --enable-unsafe-webgpu --ignore-gpu-blocklist
+   chrome.exe --remote-debugging-port=9334 --user-data-dir=C:\pune-chrome --headless=new --mute-audio --enable-unsafe-webgpu --ignore-gpu-blocklist --force_high_performance_gpu
    ```
 
    Not port 9333, which the phone tools use. Without `--headless=new` one can watch it. A Chrome that runs already takes no switches from the tools, so all of them stand here. In WSL2: `export CHROME_AT=http://127.0.0.1:9334`
@@ -108,7 +108,7 @@ Both stay on Windows, because there they reach the graphics card and the USB por
 
 **Right when** `curl -s 127.0.0.1:9334/json/version` in WSL2 names Chrome, `adb devices` in WSL2 shows the phone, `node tools/drive.mjs` says ok, and a picture of the game in that Chrome looks right.
 
-**Which graphics card Chrome uses:** on battery the laptop switches the RTX 5080 off, Windows no longer lists it, and Chrome draws on the AMD graphics of the processor (29 Dec 2026). The game runs there too, but films and measurements need the RTX: plug in, choose the GPU mode in the ASUS app, start the Chrome of the tools again and see which card it names. The switches `--force_high_performance_gpu` and `--use-webgpu-power-preference=force-high-performance` did not help while the card was off, and with them WebGPU was gone.
+**Which graphics card Chrome uses:** the laptop has two. Without `--force_high_performance_gpu` Chrome draws on the AMD graphics of the processor, with it on the RTX 5080. On battery the RTX was switched off, Windows no longer listed it, and no switch helped (29 Dec 2026): plug in first, then start the Chrome of the tools. The game runs on both, but films and measurements need the RTX.
 
 **If Chrome cannot be reached,** first look whether `networkingMode=mirrored` is in force (`wslinfo --networking-mode`), then at the Windows firewall.
 
@@ -116,7 +116,7 @@ Both stay on Windows, because there they reach the graphics card and the USB por
 
 1. `npm run check` with the phone connected. It compares speed with the numbers from before.
 2. `npm run preview`, and drive a round on the laptop.
-3. One shot of the teaser in 4K, as the notes in `tools/teaser/` say, and compare it with the same one in `data/teaser/`.
+3. One shot of the teaser in 4K, as the notes in `tools/teaser/` say, and compare it with the same one in `data/teaser/`. The films stayed on the MacBook, but `public/site/` has stills from them (`STILLS` in `tools/site/pictures.mjs`).
 4. Time a few heavy jobs, such as the build, all tests and the light of one area, and write them into `docs/history.md` next to those of the MacBook.
 
 **Right when** the check passes and the shot shows the same picture. From now on work happens here. The MacBook keeps its copy for two more weeks, then ask the user.
