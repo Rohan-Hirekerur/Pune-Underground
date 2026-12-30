@@ -133,7 +133,21 @@ Run by the guard, never by the worker, because small models claim that all tests
 
 ## Dashboard and metrics
 
-A page drawn by the guard from the record, without any model. On the phone at home behind a PIN: look, answer, pause. Changes of the rules only on the laptop. Views: the game, now, waiting for you, one piece, Claude, workers, rules.
+**The user's main window onto the crew** (asked for on 30 December 2026), so that nothing is a black box. A page drawn by the guard from the record, by an ordinary program and never by a model: a model could smooth over a mistake, and would take time from the work. On the phone at home behind a PIN: look, answer, pause. Changes of the rules only on the laptop. Views: the game, now, waiting for you, one piece, Claude, workers, rules.
+
+**Five layers, each opened from the one above:**
+
+1. **Overview:** what is happening now, and whether anything waits for the user.
+2. **One wish,** and the pieces it was split into.
+3. **One piece:** its way through the stations, drawn from `process.json`, with a light where it is now.
+4. **One station:** who worked, how long, passed or failed, and why.
+5. **The raw record:** every command, change and output of a test, at full length.
+
+- **Plain words** in the first three layers, so that they can be understood without knowing how to program.
+- **It must not slow the work down.** It changes when an entry is added to the record, not by a clock, sends only what is new, and stands still while nobody looks at it. No 3D and little movement, because the model needs nearly all the memory of the graphics card.
+- **It is a web page,** which can also be opened in the preview of VS Code.
+- **What it cannot show:** every thought inside a model. It shows what was done and said, and the reasons that were written down.
+- **A simple live view comes first,** together with the guard: all five layers, for looking only. Approving, metrics and the phone follow in step 4.
 
 **How usage is counted,** so that the numbers of 28 December 2026 in `docs/history.md` can be made again: from the session logs of Claude Code, each message once by its id, helpers included. In units of one Opus input token: input 1, output 5, cache read 0.05, cache write 2 (one hour) or 1.25 (five minutes); Sonnet half of all that, Haiku a fortieth for prompts up to 100,000 tokens. How Anthropic weighs usage against the limits of a plan is not published.
 
@@ -182,7 +196,8 @@ Nobody reports a number about themselves, and workers never see theirs. What fol
 | `guard.mjs`, `log.mjs`, `confirm.mjs` | The guard, the record, the check of a confirmation | 1 |
 | `gates.mjs`, `run.mjs`, `engine.mjs` | Gates and planted breaks, sandboxes, the models | 2 |
 | `mcp.mjs` | The commands above | 3 |
-| `dash.mjs`, `metrics.mjs` | Dashboard and metrics | 4 |
+| `dash.mjs` | The live view: the five layers of the dashboard, for looking only | 1, after the guard |
+| `dash.mjs`, `metrics.mjs` | Approving on the dashboard, metrics, the phone | 4 |
 | `web.mjs` | Search and page reading for researchers, who see their question and no code | 5 |
 
 Reused: the file list and the patch of `tools/copy.mjs`, `tools/turn.mjs` (gets a lower rank for the crew), `tools/check.mjs` with the commit hook, `tools/area/sanity.mjs`, `tools/area/todo.mjs`, `tools/preview.mjs`, `tools/sheet.mjs`. No new packages, except for the official MCP library if the protocol turns out to be more than a page of code.
