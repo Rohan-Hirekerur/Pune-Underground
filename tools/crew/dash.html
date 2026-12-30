@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crew dashboard</title>
+    <style>
+      :root {
+        --bg: var(--vscode-editor-background, #ffffff);
+        --text: var(--vscode-editor-foreground, #17131f);
+        --quiet: var(--vscode-descriptionForeground, #655f70);
+        --line: var(--vscode-panel-border, #e9e6ee);
+        --soft: color-mix(in srgb, var(--text) 4%, var(--bg));
+        --accent: #5b21b6;
+        --on-accent: #ffffff;
+        --warn: #b45309;
+        --add: #15803d;
+        --del: #b91c1c;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: var(--vscode-editor-background, #000000);
+          --text: var(--vscode-editor-foreground, #f5f3f7);
+          --quiet: var(--vscode-descriptionForeground, #a29cad);
+          --line: var(--vscode-panel-border, #26222d);
+          --soft: color-mix(in srgb, var(--text) 4%, var(--bg));
+          --accent: #c4b5fd;
+          --on-accent: #1c1033;
+          --warn: #fbbf24;
+          --add: #4ade80;
+          --del: #f87171;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 48px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+        font-variant-numeric: tabular-nums;
+      }
+      .page {
+        max-width: 1080px;
+        margin: 0 auto;
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      h1 {
+        margin: 32px 0 8px;
+        font-size: 40px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+      }
+      .summary {
+        margin: 0;
+        color: var(--quiet);
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--quiet);
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand,
+      .status {
+        font-size: 14px;
+      }
+      .status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--quiet);
+      }
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+        flex: none;
+      }
+      .status.offline .status-dot {
+        background: var(--warn);
+      }
+      .offline {
+        margin: 16px 0 0;
+        color: var(--warn);
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 3fr 2fr;
+        gap: 48px;
+        margin-top: 32px;
+        align-items: start;
+      }
+      section {
+        min-width: 0;
+      }
+      .now-panel {
+        background: var(--soft);
+        border-radius: 12px;
+        padding: 24px;
+      }
+      .card {
+        background: var(--accent);
+        color: var(--on-accent);
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 24px;
+      }
+      .card-title {
+        display: block;
+        margin: 0 0 8px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        font-size: 14px;
+        text-align: left;
+        cursor: pointer;
+      }
+      .card-question {
+        margin: 0 0 8px;
+        font-size: 22px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .card-hint {
+        margin: 0;
+        font-size: 14px;
+      }
+      .rows {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        padding: 14px 8px;
+        min-width: 0;
+      }
+      .row + .row {
+        border-top: 1px solid var(--line);
+      }
+      .now-panel .row {
+        padding-left: 0;
+        padding-right: 0;
+      }
+      @media (hover: hover) {
+        .row:hover {
+          background: var(--soft);
+          border-radius: 8px;
+        }
+      }
+      .row-icon {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        margin-top: 2px;
+      }
+      .row-main {
+        flex: 1;
+        min-width: 0;
+      }
+      .row-title {
+        display: block;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        font-size: 16px;
+        font-weight: 600;
+        text-align: left;
+        cursor: pointer;
+        overflow-wrap: anywhere;
+      }
+      .row-line {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--quiet);
+        overflow-wrap: anywhere;
+      }
+      .row-time {
+        flex: none;
+        font-size: 14px;
+        color: var(--quiet);
+      }
+      .dot {
+        flex: none;
+        width: 8px;
+        height: 8px;
+        margin-top: 6px;
+        border-radius: 50%;
+        background: var(--accent);
+        animation: pulse 2s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.35;
+        }
+      }
+      .empty {
+        margin: 0;
+        color: var(--quiet);
+      }
+      .back {
+        padding: 8px;
+        margin: 16px 0 16px -8px;
+        border: 0;
+        background: none;
+        color: var(--quiet);
+        font: inherit;
+        cursor: pointer;
+      }
+      .detail-title {
+        margin: 0 0 8px;
+        font-size: 28px;
+        font-weight: 650;
+        line-height: 1.15;
+        overflow-wrap: anywhere;
+      }
+      .wish {
+        margin: 0 0 32px;
+        color: var(--quiet);
+        overflow-wrap: anywhere;
+      }
+      .events {
+        list-style: none;
+        margin: 0 0 32px;
+        padding: 0 0 0 24px;
+      }
+      .events li {
+        position: relative;
+        padding: 8px 0;
+      }
+      .events li::before {
+        content: "";
+        position: absolute;
+        left: -24px;
+        top: 15.5px;
+        width: 9px;
+        height: 9px;
+        box-sizing: border-box;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .events li::after {
+        content: "";
+        position: absolute;
+        left: -20px;
+        top: 24.5px;
+        bottom: -15.5px;
+        width: 1px;
+        background: var(--line);
+      }
+      .events li:last-child::after {
+        content: none;
+      }
+      .events li.ring::before {
+        background: var(--bg);
+        border: 2px solid var(--warn);
+        width: 9px;
+        height: 9px;
+        box-sizing: border-box;
+      }
+      .event {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        min-width: 0;
+      }
+      .event-text {
+        margin: 0;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .event-time {
+        flex: none;
+        font-size: 14px;
+        color: var(--quiet);
+      }
+      .show-all {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--accent);
+        font: inherit;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      details {
+        border-top: 1px solid var(--line);
+        padding-top: 16px;
+        margin-top: 24px;
+      }
+      summary {
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      details pre {
+        margin: 12px 0 0;
+        padding: 16px;
+        background: var(--soft);
+        border-radius: 8px;
+        font-size: 13px;
+        line-height: 1.5;
+        overflow: auto;
+        white-space: pre;
+      }
+      .add {
+        color: var(--add);
+      }
+      .del {
+        color: var(--del);
+      }
+      .missing {
+        margin: 12px 0 0;
+        color: var(--quiet);
+      }
+      @media (max-width: 899px) {
+        .layout {
+          grid-template-columns: 1fr;
+          gap: 32px;
+        }
+      }
+      @media (max-width: 600px) {
+        body {
+          padding: 20px;
+        }
+        h1 {
+          font-size: 28px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .dot {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="topbar">
+        <span class="brand">Pune Underground crew</span>
+        <span class="status" id="status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="status-text">Live</span>
+        </span>
+      </div>
+      <h1 id="headline"></h1>
+      <p class="summary" id="summary"></p>
+      <p class="offline" id="offline" hidden></p>
+      <div id="view-overview">
+        <div class="layout">
+          <section aria-labelledby="since-heading">
+            <h2 id="since-heading">Since your last visit</h2>
+            <div id="since-content"></div>
+          </section>
+          <section class="now-panel" aria-labelledby="now-heading">
+            <h2 id="now-heading">Now</h2>
+            <div id="now-content"></div>
+          </section>
+        </div>
+      </div>
+      <div id="view-detail" hidden></div>
+    </div>
+    <noscript><p>JavaScript is needed to show this dashboard.</p></noscript>
+    <script>
+      (function () {
+        var STORAGE_KEY = "crew-dash-last-visit";
+        var since = null;
+        try {
+          since = localStorage.getItem(STORAGE_KEY);
+        } catch (e) {
+          since = null;
+        }
+        var lastStateFingerprint = null;
+        var lastPieceFingerprint = null;
+        var lastGood = null;
+        var inFlight = false;
+
+        function el(tag, text, className) {
+          var node = document.createElement(tag);
+          if (className) node.className = className;
+          if (text !== undefined && text !== null) node.textContent = text;
+          return node;
+        }
+        function isMissing(value) {
+          return value === undefined || value === null || value === "";
+        }
+        function valueOrMissing(value) {
+          return isMissing(value) ? "not recorded" : String(value);
+        }
+        function parseDate(value) {
+          if (!value) return null;
+          var date = new Date(value);
+          return isNaN(date.getTime()) ? null : date;
+        }
+        function clock(value) {
+          var date = parseDate(value);
+          if (!date) return "not recorded";
+          return date.toLocaleTimeString("en-GB", {
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+        }
+        function duration(value, nowDate) {
+          var then = parseDate(value);
+          if (!then || !nowDate) return null;
+          var diff = nowDate.getTime() - then.getTime();
+          if (diff < 0) return null;
+          if (diff < 60000) return "just now";
+          var minutes = Math.floor(diff / 60000);
+          if (minutes < 60) return minutes + " min";
+          var hours = Math.floor(minutes / 60);
+          var rest = minutes % 60;
+          if (hours < 24) return rest === 0 ? hours + " h" : hours + " h " + rest + " min";
+          var days = Math.floor(hours / 24);
+          return days + (days === 1 ? " day" : " days");
+        }
+        function timeAgo(value, nowDate) {
+          var text = duration(value, nowDate);
+          if (!text) return "not recorded";
+          return text === "just now" ? text : text + " ago";
+        }
+        function stationText(item) {
+          var round = item.round != null ? ", round " + item.round : "";
+          switch (item.station) {
+            case "working":
+              return "Glimmer is building it" + round;
+            case "checking":
+              return "The tests are running";
+            case "failed":
+              return "A test failed, it goes on";
+            case "review":
+              return "Claude is reviewing it";
+            case "given":
+            case "returned":
+              return "It is about to start";
+            default:
+              return valueOrMissing(item.station);
+          }
+        }
+        function icon(kind) {
+          var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          svg.setAttribute("viewBox", "0 0 20 20");
+          svg.setAttribute("class", "row-icon");
+          svg.setAttribute("aria-hidden", "true");
+          svg.setAttribute("fill", "none");
+          svg.setAttribute("stroke", "currentColor");
+          svg.setAttribute("stroke-width", "1.75");
+          svg.setAttribute("stroke-linecap", "round");
+          svg.setAttribute("stroke-linejoin", "round");
+          if (kind === "tick") {
+            svg.style.color = "var(--accent)";
+            var poly = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            poly.setAttribute("d", "M4 10.5 L8.5 15 L16 5.5");
+            svg.appendChild(poly);
+          } else if (kind === "stuck") {
+            svg.style.color = "var(--warn)";
+            var circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            circle.setAttribute("cx", "10");
+            circle.setAttribute("cy", "10");
+            circle.setAttribute("r", "8");
+            svg.appendChild(circle);
+            var line = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            line.setAttribute("d", "M10 6 L10 11");
+            svg.appendChild(line);
+            var dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            dot.setAttribute("cx", "10");
+            dot.setAttribute("cy", "14");
+            dot.setAttribute("r", "0.9");
+            dot.setAttribute("fill", "currentColor");
+            dot.setAttribute("stroke", "none");
+            svg.appendChild(dot);
+          } else {
+            var dash = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            dash.setAttribute("d", "M4 10 L16 10");
+            svg.appendChild(dash);
+          }
+          return svg;
+        }
+        function titleButton(item) {
+          var button = el("button", valueOrMissing(item.title), "row-title");
+          button.type = "button";
+          button.dataset.piece = String(item.piece);
+          button.dataset.focusKey = "title-" + String(item.piece);
+          button.addEventListener("click", function () {
+            location.hash = "#" + String(item.piece);
+          });
+          return button;
+        }
+        function historyQuiet(item, nowDate) {
+          if (item.result === "taken") {
+            var text = "taken over " + timeAgo(item.at, nowDate);
+            return isMissing(item.why) ? text : text + " — " + item.why;
+          }
+          if (item.result === "dropped") {
+            var dropped = "dropped " + timeAgo(item.at, nowDate);
+            return isMissing(item.why) ? dropped : dropped + " — " + item.why;
+          }
+          var stuck = valueOrMissing(item.by) + " · stuck " + timeAgo(item.at, nowDate);
+          return isMissing(item.why) ? stuck : stuck + " — " + item.why;
+        }
+        function historyRow(item, nowDate) {
+          var li = el("li", null, "row");
+          li.dataset.kind = item.result === "stuck" ? "stuck" : "finished";
+          li.dataset.result = item.result || "";
+          li.dataset.by = item.by || "";
+          li.dataset.why = item.why || "";
+          li.dataset.iso = item.at || "";
+          var kind = item.result === "taken" ? "tick" : item.result === "dropped" ? "dash" : "stuck";
+          li.appendChild(icon(kind));
+          var main = el("div", null, "row-main");
+          main.appendChild(titleButton(item));
+          main.appendChild(el("p", historyQuiet(item, nowDate), "row-line"));
+          li.appendChild(main);
+          li.appendChild(el("span", clock(item.at), "row-time"));
+          return li;
+        }
+        function runningQuiet(item, nowDate) {
+          var base = stationText(item);
+          var text = duration(item.since, nowDate);
+          if (!text) return base;
+          return text === "just now" ? base + ", just now" : base + ", for " + text;
+        }
+        function runningRow(item, nowDate) {
+          var li = el("li", null, "row");
+          li.dataset.kind = "running";
+          li.dataset.station = item.station || "";
+          li.dataset.round = item.round != null ? String(item.round) : "";
+          li.dataset.since = item.since || "";
+          var dot = el("span", null, "dot");
+          dot.setAttribute("aria-hidden", "true");
+          li.appendChild(dot);
+          var main = el("div", null, "row-main");
+          main.appendChild(titleButton(item));
+          main.appendChild(el("p", runningQuiet(item, nowDate), "row-line"));
+          li.appendChild(main);
+          li.appendChild(el("span", clock(item.since), "row-time"));
+          return li;
+        }
+        function waitingCard(item) {
+          var card = el("article", null, "card");
+          var title = el("button", valueOrMissing(item.title), "card-title");
+          title.type = "button";
+          title.dataset.piece = String(item.piece);
+          title.dataset.focusKey = "title-" + String(item.piece);
+          title.addEventListener("click", function () {
+            location.hash = "#" + String(item.piece);
+          });
+          card.appendChild(title);
+          card.appendChild(el("p", valueOrMissing(item.question), "card-question"));
+          card.appendChild(el("p", "Answer Claude in the chat.", "card-hint"));
+          return card;
+        }
+        function renderOverview(data) {
+          var active = document.activeElement;
+          var focusKey = active && active.dataset ? active.dataset.focusKey : null;
+          var headline = document.getElementById("headline");
+          var summary = document.getElementById("summary");
+          var sinceContent = document.getElementById("since-content");
+          var nowContent = document.getElementById("now-content");
+          var waiting = Array.isArray(data.waiting) ? data.waiting : [];
+          var finished = Array.isArray(data.finished) ? data.finished : [];
+          var stuck = Array.isArray(data.stuck) ? data.stuck : [];
+          var running = Array.isArray(data.running) ? data.running : [];
+          var nowDate = parseDate(data.now) || new Date();
+          if (waiting.length === 1) headline.textContent = "1 decision waits for you";
+          else if (waiting.length > 1)
+            headline.textContent = waiting.length + " decisions wait for you";
+          else headline.textContent = "Nothing needs you right now.";
+          var parts = [];
+          if (finished.length) parts.push(finished.length + " finished");
+          if (stuck.length) parts.push(stuck.length + " stuck");
+          if (running.length) parts.push(running.length + " running");
+          summary.textContent = parts.join(", ");
+          sinceContent.textContent = "";
+          nowContent.textContent = "";
+          if (!waiting.length && !finished.length && !stuck.length) {
+            sinceContent.appendChild(el("p", "Nothing happened since your last visit.", "empty"));
+          } else {
+            waiting.forEach(function (item) {
+              sinceContent.appendChild(waitingCard(item));
+            });
+            var rows = finished.concat(stuck);
+            if (rows.length) {
+              var list = el("ul", null, "rows");
+              rows.forEach(function (item) {
+                list.appendChild(historyRow(item, nowDate));
+              });
+              sinceContent.appendChild(list);
+            }
+          }
+          if (!running.length) {
+            nowContent.appendChild(el("p", "Nothing is running right now.", "empty"));
+          } else {
+            var runList = el("ul", null, "rows");
+            running.forEach(function (item) {
+              runList.appendChild(runningRow(item, nowDate));
+            });
+            nowContent.appendChild(runList);
+          }
+          if (focusKey) {
+            var target = document.querySelector('[data-focus-key="' + focusKey + '"]');
+            if (target) target.focus({ preventScroll: true });
+          }
+        }
+        function updateDurations(nowDate) {
+          document.querySelectorAll("#since-content .row[data-kind]").forEach(function (row) {
+            var line = row.querySelector(".row-line");
+            if (!line) return;
+            var item = {
+              result: row.dataset.result || undefined,
+              by: row.dataset.by || undefined,
+              why: row.dataset.why || undefined,
+              at: row.dataset.iso || undefined,
+            };
+            line.textContent = historyQuiet(item, nowDate);
+          });
+          document.querySelectorAll("#now-content .row[data-kind='running']").forEach(function (row) {
+            var line = row.querySelector(".row-line");
+            if (!line) return;
+            var item = {
+              station: row.dataset.station || undefined,
+              round: row.dataset.round ? Number(row.dataset.round) : undefined,
+              since: row.dataset.since || undefined,
+            };
+            line.textContent = runningQuiet(item, nowDate);
+          });
+        }
+        function setLive() {
+          var status = document.getElementById("status");
+          var text = document.getElementById("status-text");
+          var offline = document.getElementById("offline");
+          status.classList.remove("offline");
+          text.textContent = "Live";
+          offline.hidden = true;
+        }
+        function setOffline() {
+          var status = document.getElementById("status");
+          var text = document.getElementById("status-text");
+          var offline = document.getElementById("offline");
+          status.classList.add("offline");
+          text.textContent = "No connection";
+          offline.textContent =
+            "The dashboard has lost its connection. What you see is from " +
+            (lastGood ? clock(lastGood.toISOString()) : "not recorded") +
+            ".";
+          offline.hidden = false;
+        }
+        function loadState() {
+          if (inFlight) return;
+          inFlight = true;
+          var url = "/state" + (since ? "?since=" + encodeURIComponent(since) : "");
+          fetch(url)
+            .then(function (response) {
+              if (!response.ok) throw new Error("state failed");
+              return response.json();
+            })
+            .then(function (data) {
+              var nowDate = parseDate(data && data.now) || new Date();
+              lastGood = nowDate;
+              var fingerprint = JSON.stringify({
+                lastVisit: data.lastVisit,
+                waiting: data.waiting,
+                finished: data.finished,
+                stuck: data.stuck,
+                running: data.running,
+              });
+              if (fingerprint !== lastStateFingerprint) {
+                lastStateFingerprint = fingerprint;
+                renderOverview(data);
+              } else {
+                updateDurations(nowDate);
+              }
+              setLive();
+            })
+            .catch(function () {
+              setOffline();
+            })
+            .finally(function () {
+              inFlight = false;
+            });
+        }
+        function eventPhrase(event, past) {
+          var round = event.round != null ? ", round " + event.round : "";
+          if (past) {
+            switch (event.what) {
+              case "given":
+                return "Given to Glimmer";
+              case "working":
+                return "Glimmer built it" + round;
+              case "checking":
+                return "The tests ran";
+              case "failed":
+                return "A test failed";
+              case "review":
+                return event.by === "the user" ? "You answered" : "Ready for review";
+              case "question":
+                return "Claude asked you";
+              case "returned":
+                return "Sent back by Claude";
+              case "stuck":
+                return "Stuck";
+              case "taken":
+                return "Taken over";
+              case "dropped":
+                return "Dropped";
+              default:
+                return valueOrMissing(event.what);
+            }
+          }
+          switch (event.what) {
+            case "given":
+            case "returned":
+              return "It is about to start";
+            case "working":
+              return "Glimmer is building it" + round;
+            case "checking":
+              return "The tests are running";
+            case "failed":
+              return "A test failed, it goes on";
+            case "review":
+              return event.by === "the user" ? "You answered" : "Claude is reviewing it";
+            case "question":
+              return "Claude asked you";
+            case "stuck":
+              return "Stuck";
+            case "taken":
+              return "Taken over";
+            case "dropped":
+              return "Dropped";
+            default:
+              return valueOrMissing(event.what);
+          }
+        }
+        function eventText(event, past) {
+          return eventPhrase(event, past);
+        }
+        function addWhy(paragraph, why, index) {
+          if (isMissing(why)) return;
+          paragraph.appendChild(document.createTextNode(" — "));
+          if (String(why).length > 200) {
+            var shown = el("span", String(why).slice(0, 200) + "…");
+            paragraph.appendChild(shown);
+            var button = el("button", "Show all", "show-all");
+            button.type = "button";
+            button.dataset.focusKey = "show-all-" + index;
+            button.addEventListener("click", function () {
+              shown.textContent = String(why);
+              button.remove();
+            });
+            paragraph.appendChild(document.createTextNode(" "));
+            paragraph.appendChild(button);
+          } else {
+            paragraph.appendChild(document.createTextNode(String(why)));
+          }
+        }
+        function detailBlock(summaryText, content, isPatch) {
+          var details = document.createElement("details");
+          var summary = document.createElement("summary");
+          summary.textContent = summaryText;
+          details.appendChild(summary);
+          if (isMissing(content)) {
+            details.appendChild(el("p", "not recorded", "missing"));
+            return details;
+          }
+          var pre = document.createElement("pre");
+          if (isPatch) {
+            String(content)
+              .split("\n")
+              .forEach(function (line, index, lines) {
+                var span = el("span", line);
+                if (line.charAt(0) === "+") span.className = "add";
+                else if (line.charAt(0) === "-") span.className = "del";
+                pre.appendChild(span);
+                if (index < lines.length - 1) pre.appendChild(document.createTextNode("\n"));
+              });
+          } else {
+            pre.textContent = String(content);
+          }
+          details.appendChild(pre);
+          return details;
+        }
+        function renderDetail(data) {
+          var view = document.getElementById("view-detail");
+          var openStates = Array.prototype.map.call(
+            view.querySelectorAll("details"),
+            function (d) {
+              return d.open;
+            },
+          );
+          var active = document.activeElement;
+          var focusKey = active && active.dataset ? active.dataset.focusKey : null;
+          view.textContent = "";
+          var back = el("button", "← Back", "back");
+          back.type = "button";
+          back.dataset.focusKey = "back";
+          back.addEventListener("click", function () {
+            location.hash = "";
+          });
+          view.appendChild(back);
+          view.appendChild(el("h1", valueOrMissing(data.title), "detail-title"));
+          view.appendChild(el("p", valueOrMissing(data.wish), "wish"));
+          var list = el("ul", null, "events");
+          var events = Array.isArray(data.events) ? data.events : [];
+          var lastEvent = events[events.length - 1];
+          var stillRunning =
+            lastEvent &&
+            ["question", "stuck", "taken", "dropped"].indexOf(lastEvent.what) === -1;
+          events.forEach(function (event, index) {
+            var li = el("li", null, "event");
+            if (["failed", "returned", "stuck"].indexOf(event.what) !== -1)
+              li.classList.add("ring");
+            var text = el("p", null, "event-text");
+            text.appendChild(
+              document.createTextNode(eventText(event, !(stillRunning && index === events.length - 1))),
+            );
+            addWhy(text, event.why, index);
+            li.appendChild(text);
+            li.appendChild(el("span", clock(event.at), "event-time"));
+            list.appendChild(li);
+          });
+          view.appendChild(list);
+          view.appendChild(detailBlock("What was asked", data.task, false));
+          view.appendChild(detailBlock("What was changed", data.patch, true));
+          var details = view.querySelectorAll("details");
+          openStates.forEach(function (wasOpen, index) {
+            if (details[index]) details[index].open = wasOpen;
+          });
+          if (focusKey) {
+            var target = document.querySelector(
+              '#view-detail [data-focus-key="' + focusKey + '"]',
+            );
+            if (target) target.focus({ preventScroll: true });
+          }
+        }
+        function loadPiece(n) {
+          if (inFlight) return;
+          inFlight = true;
+          fetch("/piece?n=" + encodeURIComponent(n))
+            .then(function (response) {
+              if (!response.ok) throw new Error("piece failed");
+              return response.json();
+            })
+            .then(function (data) {
+              lastGood = new Date();
+              var fingerprint = JSON.stringify(data);
+              if (fingerprint !== lastPieceFingerprint) {
+                lastPieceFingerprint = fingerprint;
+                renderDetail(data);
+              }
+              setLive();
+            })
+            .catch(function () {
+              setOffline();
+            })
+            .finally(function () {
+              inFlight = false;
+            });
+        }
+        function currentPiece() {
+          var match = location.hash.match(/^#(\d+)$/);
+          return match ? Number(match[1]) : null;
+        }
+        function route() {
+          var n = currentPiece();
+          document.getElementById("view-overview").hidden = n !== null;
+          document.getElementById("view-detail").hidden = n === null;
+          document.getElementById("headline").hidden = n !== null;
+          document.getElementById("summary").hidden = n !== null;
+          if (n !== null) {
+            lastPieceFingerprint = null;
+            loadPiece(n);
+          } else {
+            loadState();
+          }
+        }
+        function tick() {
+          if (document.visibilityState !== "visible") return;
+          var n = currentPiece();
+          if (n !== null) loadPiece(n);
+          else loadState();
+        }
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "hidden") {
+            try {
+              localStorage.setItem(STORAGE_KEY, new Date().toISOString());
+            } catch (e) {}
+          } else {
+            tick();
+          }
+        });
+        window.addEventListener("hashchange", route);
+        setInterval(tick, 5000);
+        route();
+      })();
+    </script>
+  </body>
+</html>

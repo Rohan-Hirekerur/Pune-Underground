@@ -78,7 +78,7 @@ Night driving in tuner cars on the real streets of Pune, in the browser, in the 
 
 ## The crew: local workers, Claude as supervisor (#116)
 
-The user, 28 Dec 2026: "Consider this like your promotion", so that both of us "work on more complex or high level tasks" while local models do the routine. Everything about it is in `docs/crew.md`. It is built on the new laptop, step by step as in `docs/new-laptop.md`; until then only the rules, the recipes and the exam exist, in `tools/crew/`. What does not change:
+The user, 28 Dec 2026: "Consider this like your promotion", so that both of us "work on more complex or high level tasks" while local models do the routine. Everything about it is in `docs/crew.md`. It is built on the new laptop, step by step as in `docs/new-laptop.md`; until then small pieces go to Glimmer, the local model, through `tools/crew/give.mjs` and are reviewed by the session (`take`, `again`, `drop`), and the user watches them on `tools/crew/dash.mjs`. What does not change:
 
 - **Three goals, in this order:** the game never gets worse and keeps getting better ("game quality should not deteriorate and keep improving"), less Claude usage for the same work, and everything traceable, repeatable and governed. Saving usage is never a reason to accept a piece.
 - **Workers never talk to each other,** only through the session, "short and crisp". A tester never sees the new code, a developer never the tests.

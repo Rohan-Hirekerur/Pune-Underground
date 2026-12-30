@@ -152,6 +152,7 @@ Run by the guard, never by the worker, because small models claim that all tests
 - **It calls the user** when a decision is theirs, and with a short summary once an hour if something happened. To be changed after some use.
 - **Glimmer, the local model, builds it** (the user, 30 December 2026: get into the habit of giving work out). Claude decides the structure, writes the tasks and the tests, and reviews. It is made with an invented record, in the sealed box of the exam as long as there is no guard. The guard, the locks and the gates are not given to a worker: nobody builds their own locks.
 - **What it cannot show:** every thought inside a model. It shows what was done and said, and the reasons that were written down.
+- **It runs since 30 December 2026** in a simple form, before the guard: `node tools/crew/dash.mjs`, then http://127.0.0.1:5291 in the browser or in VS Code ("Simple Browser: Show"). It shows the overview and one piece with its events, its task and its patch. It only reads, and only this computer reaches it. While it is looked at it asks every five seconds. The user answers in the chat.
 - **A simple live view comes first,** together with the guard: all five layers, for looking only. Approving, metrics and the phone follow in step 4.
 
 **How usage is counted,** so that the numbers of 28 December 2026 in `docs/history.md` can be made again: from the session logs of Claude Code, each message once by its id, helpers included. In units of one Opus input token: input 1, output 5, cache read 0.05, cache write 2 (one hour) or 1.25 (five minutes); Sonnet half of all that, Haiku a fortieth for prompts up to 100,000 tokens. How Anthropic weighs usage against the limits of a plan is not published.
@@ -210,6 +211,8 @@ Nobody reports a number about themselves, and workers never see theirs. What fol
 | `process.json`, `limits.json`, `recipes/`, `exam.json` | The rules, the recipes and the exam | on the Mac, as proposals |
 | `exam.mjs` | Proves that the tasks of the exam are fair: their tests fail before the real commit and pass after it. Lays out the project without its history, and judges an answer | on the Mac |
 | `rules.mjs` | Says what is wrong with a process, limits or recipes. The guard asks it before it installs a proposal | on the Mac |
+| `give.mjs`, `inner.mjs` | **In use until the guard is there:** gives one piece to Glimmer in a sealed box on a copy, refuses files that are not part of the task, runs the check itself, at most three rounds, and writes the record. How to use it stands at its top. `take` brings a piece into the project after Claude's review, without a commit | yes |
+| `dash.mjs`, `dash.html` | The dashboard in its simple form, built by Glimmer | yes |
 | `guard.mjs`, `log.mjs`, `confirm.mjs` | The guard, the record, the check of a confirmation | 1 |
 | `gates.mjs`, `run.mjs`, `engine.mjs` | Gates and planted breaks, sandboxes, the models | 2 |
 | `mcp.mjs` | The commands above | 3 |
