@@ -110,11 +110,21 @@ test('the famous places on film are there, for wide and upright screens, and sma
     }
 });
 test('once they are on YouTube, the teaser and the songs lead there', () => {
-  assert.doesNotMatch(home(false), /youtube\.com\/watch/);
-  assert.doesNotMatch(home(false) + home(true), /#songs|data-song|id="songs"/, 'no song without a video');
   const was = { ...LINKS },
     songs = { ...VIDEOS };
+  for (const k in VIDEOS) assert.match(VIDEOS[k], /^([\w-]{11})?$/, `${k}: only what stands behind v=`);
   try {
+    for (const k in VIDEOS) VIDEOS[k] = '';
+    assert.doesNotMatch(home(false), /youtube\.com\/watch/);
+    assert.doesNotMatch(home(false) + home(true), /#songs|data-song|id="songs"/, 'no song without a video');
+    for (const k in VIDEOS) {
+      VIDEOS[k] = 'only-one';
+      const page = home(false);
+      assert.equal(page.match(/data-song="([^"]+)" aria-pressed="true"/)[1], k, 'the song with a video is chosen');
+      assert.equal(page.match(/<article class="tv" id="tv-([^"]+)">/)[1], k, 'and on the screen');
+      assert.match(page, /Music video soon, on YouTube/);
+      VIDEOS[k] = '';
+    }
     LINKS.teaser = 'https://youtu.be/abc';
     LINKS.youtube = 'https://www.youtube.com/@somebody';
     for (const k in VIDEOS) VIDEOS[k] = `id-${k}`;

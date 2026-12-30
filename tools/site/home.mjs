@@ -134,7 +134,7 @@ const rules = () => `<section id="rules" class="rules">
 <div class="lead"><h2><span lang="mr">सूचना.</span> <span class="en">House rules.</span></h2></div>
 <ul>${RULES.map(([style, mr, en, more]) => `<li><div class="patya ${style}"><p lang="mr">${esc(mr)}</p><p class="en">${esc(en)}</p></div><p class="more en">${esc(more)}</p></li>`).join('')}</ul>
 </section>`;
-// What stands on the screen beside the list: a picture from the game, until the lyric video of the song is on YouTube
+// What stands on the screen beside the list: a picture from the game, until the music video of the song is on YouTube
 const COVERS = {
   'one-to-four': 'asleep',
   'dipper-maar': 'flash',
@@ -146,16 +146,18 @@ const COVERS = {
 const sung = () => Object.values(VIDEOS).some(Boolean);
 function songs() {
   if (!sung()) return '';
-  const all = [...TRACKS.drive, TRACKS.menu].map((t) => {
-      const secs = Math.round(t.loop + (t.intro ?? 0)),
-        id = path.basename(t.file, '.mp3');
-      return { ...t, id, video: VIDEOS[id], cover: COVERS[id] ?? 'rain', time: `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` }; // prettier-ignore
-    }),
+  const all = [...TRACKS.drive, TRACKS.menu]
+      .map((t) => {
+        const secs = Math.round(t.loop + (t.intro ?? 0)),
+          id = path.basename(t.file, '.mp3');
+        return { ...t, id, video: VIDEOS[id], cover: COVERS[id] ?? 'rain', time: `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` }; // prettier-ignore
+      })
+      .sort((a, b) => !!b.video - !!a.video), // what can be watched comes first, and is on the screen at the start
     name = (t) => `<b lang="mr">${esc(t.mr)}</b><span class="en">${esc(t.en)}</span>`,
     film = (t) => `https://www.youtube.com/watch?v=${encodeURIComponent(t.video)}`,
     img = (t) => `<img src="/site/${t.cover}.webp" srcset="/site/${t.cover}-small.webp 960w,/site/${t.cover}.webp 1920w" sizes="(min-width:900px) 62vw,100vw" width="1920" height="1080" loading="lazy" alt="">`, // prettier-ignore
     screen = (t, i) => `<article class="tv" id="tv-${esc(t.id)}"${i ? ' hidden' : ''}>
-${t.video ? `<a class="cover" href="${film(t)}" target="_blank" rel="noopener" data-video="${esc(t.video)}" aria-label="Play the lyric video of ${esc(t.en)}">${img(t)}<i class="tri"></i><p class="big" lang="mr">${esc(t.mr)}</p></a>` : `<div class="cover">${img(t)}<p class="big" lang="mr">${esc(t.mr)}</p><p class="none"><b lang="mr">व्हिडिओ लवकरच, यूट्यूबवर</b><span class="en">Lyric video soon, on YouTube</span></p></div>`}
+${t.video ? `<a class="cover" href="${film(t)}" target="_blank" rel="noopener" data-video="${esc(t.video)}" aria-label="Play the music video of ${esc(t.en)}">${img(t)}<i class="tri"></i><p class="big" lang="mr">${esc(t.mr)}</p></a>` : `<div class="cover">${img(t)}<p class="big" lang="mr">${esc(t.mr)}</p><p class="none"><b lang="mr">व्हिडिओ लवकरच, यूट्यूबवर</b><span class="en">Music video soon, on YouTube</span></p></div>`}
 <div class="under"><p class="en">${esc(SAYS[t.id] ?? '')}</p>${t.video ? watch(film(t)) : ''}</div></article>`;
   return `<section id="songs" class="songs">
 <div class="lead"><h2><span lang="mr">गाणी.</span> <span class="en">The songs.</span></h2>
