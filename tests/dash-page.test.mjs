@@ -22,6 +22,7 @@ test('it says what it should', () => {
     'Nothing happened since your last visit.',
     'Nothing is running right now.',
     'Answer Claude in the chat.',
+    'Earlier',
     'What was asked',
     'What was changed',
     'not recorded',

@@ -61,6 +61,7 @@ export function state(events, since, now) {
   });
   const waiting = [],
     finished = [],
+    earlier = [],
     stuck = [],
     running = [];
   for (const [piece, { given, last }] of pieces) {
@@ -78,11 +79,15 @@ export function state(events, since, now) {
       stuck.push(base);
     } else if (last.what === 'taken' || last.what === 'dropped') {
       const at = Date.parse(last.at);
-      if (!Number.isNaN(visitTime) && !Number.isNaN(at) && at <= visitTime) continue;
+      const isEarlier = !Number.isNaN(visitTime) && !Number.isNaN(at) && at <= visitTime;
       base.result = last.what;
       if (last.why) base.why = last.why;
       if (last.at) base.at = last.at;
-      finished.push(base);
+      if (isEarlier) {
+        if (earlier.length < 30) earlier.push(base);
+      } else {
+        finished.push(base);
+      }
     } else {
       if (last.by) base.by = last.by;
       base.station = last.what;
@@ -91,7 +96,7 @@ export function state(events, since, now) {
       running.push(base);
     }
   }
-  return { now, lastVisit, waiting, finished, stuck, running };
+  return { now, lastVisit, waiting, finished, earlier, stuck, running };
 }
 
 export function onePiece(events, n) {

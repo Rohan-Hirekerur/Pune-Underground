@@ -111,6 +111,9 @@
       section {
         min-width: 0;
       }
+      #earlier-content {
+        margin-top: 32px;
+      }
       .now-panel {
         background: var(--soft);
         border-radius: 12px;
@@ -379,6 +382,7 @@
           <section aria-labelledby="since-heading">
             <h2 id="since-heading">Since your last visit</h2>
             <div id="since-content"></div>
+            <div id="earlier-content" hidden></div>
           </section>
           <section class="now-panel" aria-labelledby="now-heading">
             <h2 id="now-heading">Now</h2>
@@ -394,10 +398,29 @@
         var STORAGE_KEY = "crew-dash-last-visit";
         var since = null;
         try {
-          since = localStorage.getItem(STORAGE_KEY);
+          var stored = localStorage.getItem(STORAGE_KEY);
+          if (stored) {
+            var saved = null;
+            try {
+              saved = JSON.parse(stored);
+            } catch (e) {
+              saved = null;
+            }
+            if (saved && typeof saved.at === "string" && parseDate(saved.at)) {
+              since =
+                Date.now() - parseDate(saved.at).getTime() < 10 * 60 * 1000
+                  ? typeof saved.since === "string"
+                    ? saved.since
+                    : null
+                  : saved.at;
+            } else if (parseDate(stored)) {
+              since = stored;
+            }
+          }
         } catch (e) {
           since = null;
         }
+        var earlierExpanded = false;
         var lastStateFingerprint = null;
         var lastPieceFingerprint = null;
         var lastGood = null;
@@ -427,6 +450,19 @@
             hour: "2-digit",
             minute: "2-digit",
           });
+        }
+        function rowTime(value) {
+          var date = parseDate(value);
+          if (!date) return "not recorded";
+          var today = new Date();
+          if (
+            date.getFullYear() === today.getFullYear() &&
+            date.getMonth() === today.getMonth() &&
+            date.getDate() === today.getDate()
+          ) {
+            return clock(value);
+          }
+          return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
         }
         function duration(value, nowDate) {
           var then = parseDate(value);
@@ -539,7 +575,7 @@
           main.appendChild(titleButton(item));
           main.appendChild(el("p", historyQuiet(item, nowDate), "row-line"));
           li.appendChild(main);
-          li.appendChild(el("span", clock(item.at), "row-time"));
+          li.appendChild(el("span", rowTime(item.at), "row-time"));
           return li;
         }
         function runningQuiet(item, nowDate) {
@@ -561,7 +597,7 @@
           main.appendChild(titleButton(item));
           main.appendChild(el("p", runningQuiet(item, nowDate), "row-line"));
           li.appendChild(main);
-          li.appendChild(el("span", clock(item.since), "row-time"));
+          li.appendChild(el("span", rowTime(item.since), "row-time"));
           return li;
         }
         function waitingCard(item) {
@@ -584,9 +620,11 @@
           var headline = document.getElementById("headline");
           var summary = document.getElementById("summary");
           var sinceContent = document.getElementById("since-content");
+          var earlierContent = document.getElementById("earlier-content");
           var nowContent = document.getElementById("now-content");
           var waiting = Array.isArray(data.waiting) ? data.waiting : [];
           var finished = Array.isArray(data.finished) ? data.finished : [];
+          var earlier = Array.isArray(data.earlier) ? data.earlier : [];
           var stuck = Array.isArray(data.stuck) ? data.stuck : [];
           var running = Array.isArray(data.running) ? data.running : [];
           var nowDate = parseDate(data.now) || new Date();
@@ -600,6 +638,8 @@
           if (running.length) parts.push(running.length + " running");
           summary.textContent = parts.join(", ");
           sinceContent.textContent = "";
+          earlierContent.textContent = "";
+          earlierContent.hidden = !earlier.length;
           nowContent.textContent = "";
           if (!waiting.length && !finished.length && !stuck.length) {
             sinceContent.appendChild(el("p", "Nothing happened since your last visit.", "empty"));
@@ -614,6 +654,27 @@
                 list.appendChild(historyRow(item, nowDate));
               });
               sinceContent.appendChild(list);
+            }
+          }
+          if (earlier.length) {
+            earlierContent.appendChild(el("h2", "Earlier"));
+            var earlierList = el("ul", null, "rows");
+            earlier.slice(0, earlierExpanded ? earlier.length : 5).forEach(function (item) {
+              earlierList.appendChild(historyRow(item, nowDate));
+            });
+            earlierContent.appendChild(earlierList);
+            if (!earlierExpanded && earlier.length > 5) {
+              var showAll = el("button", "Show all", "show-all");
+              showAll.type = "button";
+              showAll.dataset.focusKey = "earlier-show-all";
+              showAll.addEventListener("click", function () {
+                earlierExpanded = true;
+                earlier.slice(5).forEach(function (item) {
+                  earlierList.appendChild(historyRow(item, nowDate));
+                });
+                showAll.remove();
+              });
+              earlierContent.appendChild(showAll);
             }
           }
           if (!running.length) {
@@ -631,7 +692,9 @@
           }
         }
         function updateDurations(nowDate) {
-          document.querySelectorAll("#since-content .row[data-kind]").forEach(function (row) {
+          document
+            .querySelectorAll("#since-content .row[data-kind], #earlier-content .row[data-kind]")
+            .forEach(function (row) {
             var line = row.querySelector(".row-line");
             if (!line) return;
             var item = {
@@ -689,6 +752,7 @@
                 lastVisit: data.lastVisit,
                 waiting: data.waiting,
                 finished: data.finished,
+                earlier: data.earlier,
                 stuck: data.stuck,
                 running: data.running,
               });
@@ -910,7 +974,10 @@
         document.addEventListener("visibilitychange", function () {
           if (document.visibilityState === "hidden") {
             try {
-              localStorage.setItem(STORAGE_KEY, new Date().toISOString());
+              localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify({ at: new Date().toISOString(), since: since }),
+              );
             } catch (e) {}
           } else {
             tick();

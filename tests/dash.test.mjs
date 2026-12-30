@@ -54,6 +54,19 @@ test('finished pieces from before the last visit are left out; open ones never a
   assert.equal(state(log, 'nonsense', at(40)).finished.length, 2);
 });
 
+test('what was finished before the last visit stands under earlier, newest first, at most 30', () => {
+  const s = state(log, at(39), at(40));
+  assert.deepEqual(s.finished, []);
+  assert.deepEqual(s.earlier.map((p) => p.piece), [5, 1]); // prettier-ignore
+  assert.deepEqual(s.earlier[1], { piece: 1, title: 'Title 1', wish: 'Wish 1', result: 'taken', why: 'It works', at: at(6) }); // prettier-ignore
+  assert.deepEqual(state(log, at(30), at(40)).earlier.map((p) => p.piece), [1]); // prettier-ignore
+  assert.deepEqual(state(log, undefined, at(40)).earlier, [], 'the first visit has nothing earlier');
+  const many = Array.from({ length: 40 }, (_, i) => [given(i, i + 1), e(i, i + 1, 'taken', 'Claude')]).flat(),
+    all = state(many, at(50), at(55)).earlier;
+  assert.equal(all.length, 30);
+  assert.equal(all[0].piece, 40);
+});
+
 test('an empty record is no fault', () => {
   const s = state([], undefined, at(40));
   assert.deepEqual([s.waiting, s.finished, s.stuck, s.running], [[], [], [], []]);
