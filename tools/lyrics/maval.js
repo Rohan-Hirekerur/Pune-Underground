@@ -93,7 +93,7 @@ export const at = (area, ...p) => ({ area, at: p }),
 const back = (cam, o = {}) => ride({ ...PAUD, v: 0, gear: 1, room: 60, traffic: 0.3, before: 1.6, lamps: 0.5, press: (t, R) => (t > 2.9 ? { brake: 0, throttle: R.P.vf < -0.1 ? 1 : 0, handbrake: 1, steer: 0 } : { throttle: 0, steer: 0, brake: R.P.vf > -1.7 ? 0.6 : 0 }), cam, ...o }); // prettier-ignore
 const poem = (cam, o = {}) => ride({ ...PAUD, v: 7, cast: [['truck', 10, 0, 7]], room: 70, traffic: 0.5, lamps: 0.6, cam, ...o }); // prettier-ignore
 const rick = (cam, o = {}) => ride({ ...KELKAR, v: 6, cast: [['auto', 8, 0, 6]], room: 50, traffic: 0.5, lamps: 0.5, cam, ...o }); // prettier-ignore
-export { rides };
+export { rides, stands };
 export const SHOTS = {
   // the intro
   nal: ride({ ...KELKAR, seed: 6, v: 8, far: 900, fog: 0.0014, light: () => 1.5, cam: rides([[-28, -17], [17, 9], [3, 1]], [10, 0, 0], 60) }), // prettier-ignore

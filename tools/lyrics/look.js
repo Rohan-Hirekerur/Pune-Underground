@@ -46,14 +46,14 @@ export function line(x, t, { W, H, K }, { mr, en, from, to, y = 0.865, px = 104 
   x.restore();
 }
 // The name of the song in the beginning
-export function name(x, t, { W, H, K }, { mr, en, at, to }) {
+export function name(x, t, { W, H, K }, { mr, en, at, to, y = 0.8 }) {
   if (t < at || t >= to) return;
   const age = t - at,
     k = out(age / 0.3),
     s = (1.18 - 0.18 * k) * (1 + age * 0.01);
   x.save();
   x.globalAlpha = clamp(age / 0.1) * clamp((to - t) / 0.12);
-  x.translate(W / 2, H * 0.8);
+  x.translate(W / 2, H * y);
   x.scale(s, s);
   x.textAlign = 'center';
   shade(x, K, 40, 0.95);

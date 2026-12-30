@@ -80,7 +80,7 @@ export const BEAT = 1, // this plan counts in seconds
     .concat(CHORUS.map((l, i) => [on(l.t), LAMPS[i], +(CALL - CALLS[i] + on(l.t)).toFixed(3)]))
     .sort((a, b) => a[0] - b[0]),
   MOOD = { drops: [on(37.3), on(90.4), on(118.3)], fast: [on(33.4), on(86.5)], pulse: [0, 0], flash: [] };
-const NAME = { mr: 'डिपर मार', en: 'FLASH YOUR LIGHTS', at: on(0.8), to: on(3.6) },
+export const NAME = { mr: 'डिपर मार', en: 'FLASH YOUR LIGHTS', at: on(0.8), to: on(3.6) },
   ENGLISH = {
     'येऊ दे... येऊ दे...': 'Come on back... come on back...',
     'येऊ दे, येऊ दे, येऊ दे, येऊ दे!': 'Keep coming, keep coming, keep coming!',
