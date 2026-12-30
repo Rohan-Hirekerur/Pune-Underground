@@ -58,8 +58,8 @@ export const BEAT = 1, // this plan counts in seconds
     [67.9, 'tempo', 0.4],
     [69.9, 'cuts', 0.2],
     // the rear wheel dances, the front one obeys
-    [72, 'dance', 0.5],
-    [74.5, 'obeys', 0.6],
+    [72, 'dance', 0.05],
+    [74.5, 'obeys', 0], // both end before the pillar that they slide towards
     // they are waiting at home / the morning tea
     [77.1, 'home', 0.3],
     [79.7, 'chai', 0.3],
@@ -74,7 +74,7 @@ export const BEAT = 1, // this plan counts in seconds
     [115.1, 'horn', 0.4],
     // hey! We said no horn!
     [133.9, 'jammed', 0.3],
-    [136.1, 'bye', 0.4],
+    [136.1, 'bye', 1.2],
   ]
     .map(([t, ...rest]) => [on(t), ...rest])
     .concat(CHORUS.map((l, i) => [on(l.t), LAMPS[i], +(CALL - CALLS[i] + on(l.t)).toFixed(3)]))

@@ -94,7 +94,7 @@ const poem = (cam, o = {}) => ride({ ...PAUD, v: 7, cast: [['truck', 10, 0, 7]],
 const rick = (cam, o = {}) => ride({ ...KELKAR, v: 6, cast: [['auto', 8, 0, 6]], room: 50, traffic: 0.5, lamps: 0.5, cam, ...o }); // prettier-ignore
 export const SHOTS = {
   // the intro
-  nal: ride({ ...KELKAR, v: 8, far: 900, fog: 0.0014, light: () => 1.5, cam: rides([[-28, -17], [17, 9], [3, 1]], [10, 0, 0], 60) }), // prettier-ignore
+  nal: ride({ ...KELKAR, seed: 6, v: 8, far: 900, fog: 0.0014, light: () => 1.5, cam: rides([[-28, -17], [17, 9], [3, 1]], [10, 0, 0], 60) }), // prettier-ignore
   rev: back(rides([[-6.4, -5.2], 0.75, [1.8, 1.1]], [0, 1.1, 0], 54), { secs: 4 }),
   revw: back(rides([[-3, -2.4], 0.5, -2.1], [0.6, 0.6, -0.9], 58), { secs: 4 }),
   revc: back(null, { view: 3, secs: 4 }),
@@ -114,24 +114,25 @@ export const SHOTS = {
   love: ride({ ...DP, v: 21, cam: rides([[1.5, -0.5], 0.9, -5.2], [0.3, 0.9, 0], 58) }),
   fifth: ride({ ...FLYOVER, v: 33, traffic: 0.2, view: 3, blur: true }),
   // left, right, no brakes, let go
-  left: ride({ ...PAUD, v: 17, cast: [['auto', 26, 0.4, 6]], side: [0.6, -2.4, 0.5], room: 60, traffic: 0.4, cam: rides([-6.4, 1.7, [0.8, 1.6]], [9, 0.9, -0.6], 62) }), // prettier-ignore
-  right: ride({ ...FERG, v: 19, cast: [['nano', 28, -0.8, 7]], side: [-1.4, 2, 0.5], room: 60, traffic: 0.4, cam: rides([7, 0.7, [-1.4, 1.2]], [0, 1, 0], 58, 0.05) }), // prettier-ignore
-  nobrake: ride({ ...GANESH, v: 32, press: () => ({ nitro: 1 }), traffic: 0.2, cam: rides([[-3.1, -1.6], 0.45, 1.8], [2.6, 0.7, 0.8], 66, -0.06) }), // prettier-ignore
+  left: ride({ ...PAUD, v: 17, cast: [['auto', 34, 0.5, 6]], side: [0.6, -2.4, 0.2], room: 60, traffic: 0.4, cam: rides([-6.4, 1.7, [0.8, 1.6]], [9, 0.9, -0.6], 62) }), // prettier-ignore
+  right: ride({ ...FERG, v: 19, cast: [['nano', 38, -1, 7]], side: [-1.4, 2, 0.2], room: 60, traffic: 0.4, cam: rides([7, 0.7, [-1.4, 1.2]], [0, 1, 0], 58, 0.05) }), // prettier-ignore
+  nobrake: ride({ ...GANESH, seed: 6, v: 32, press: () => ({ nitro: 1 }), traffic: 0.2, cam: rides([[-3.1, -1.6], 0.45, 1.8], [2.6, 0.7, 0.8], 66, -0.06) }), // prettier-ignore
   free: ride({ ...LAKDI, v: 28, traffic: 0.2, light: () => 1.8, cam: rides([[-10, 2], [15, 9], 0.5], [4, 0, 0], 62) }), // prettier-ignore
-  left2: ride({ ...KARVE, v: 18, cast: [['bus', 24, 0.6, 7]], side: [0.6, -2, 0.4], room: 60, cam: rides([-7, [2.6, 1.6], 1.4], [9, 1.3, -0.4], 62) }), // prettier-ignore
-  right2: ride({ ...DP, v: 18, side: [-1.2, 1.8, 0.4], view: 3, cast: [['auto', 26, -0.9, 6]], room: 60 }),
+  left2: ride({ ...KARVE, v: 18, cast: [['bus', 38, 1.3, 7]], side: [0.6, -1.7, 0.1], room: 60, cam: rides([-7, [2.6, 1.6], 1.4], [9, 1.3, -0.4], 62) }), // prettier-ignore
+  right2: ride({ ...DP, v: 18, side: [-1.2, 1.9, 0.1], view: 3, cast: [['auto', 33, -1.1, 6]], room: 60 }),
   free2: ride({ ...FERG, v: 32, room: 110, press: () => ({ nitro: 1 }), traffic: 0.3, cam: stands([66, 0.5, 3.4], 1, [26, 60], -0.04) }), // prettier-ignore
   // the lamps: one place and one lens for each call
   fFront: ride({ ...GANESH, v: 18, call: 1, traffic: 0.3, cam: rides([[9, 7], 0.7, [-0.6, 0.4]], [0, 1.05, 0], 42) }),
   fTown: ride({ ...PETH, v: 9, call: 1, traffic: 0.2, cam: rides([[-7, -6], 1.6, 1.2], [9, 1.4, 0], 62) }),
   fAuto: ride({ ...KELKAR, v: 7, call: 1, cast: [['auto', 9, -0.3, 7]], cam: rides([[16, 15], 1.4, [1.5, 1.2]], [5, 1, 0], 46), act: moves(-0.9, CALL + 0.2) }), // prettier-ignore
-  fTop: ride({ ...KELKAR, v: 9, call: 1, light: () => 1.5, cam: rides([[-3, 4], [15, 12], [2, 0]], [6, 0, 0], 58, 0.12) }), // prettier-ignore
+  fTop: ride({ ...KELKAR, seed: 6, v: 9, call: 1, light: () => 1.5, cam: rides([[-6, -2], [15, 12], [2, 0]], [4, 0, 0], 58, 0.12) }), // prettier-ignore
   fCabin: ride({ ...GANESH, v: 14, call: 1, view: 3, room: 60, cast: [['sedan', 13, 0, 14]], act: moves(-2, CALL + 0.3) }), // prettier-ignore
   fBridge: ride({ ...LAKDI, v: 16, call: 1, traffic: 0.1, cam: stands([50, 0.6, 1.5], 1, [26, 44]) }), // prettier-ignore
-  fRoad: ride({ ...PRASAD, v: 25, call: 1, traffic: 0.1, room: 90, cam: stands([68, 0.4, 1.6], 1, [24, 46], 0.04) }), // prettier-ignore
+  fRoad: ride({ ...PRASAD, v: 25, call: 1, traffic: 0.1, room: 90, cam: stands([80, 0.4, 2.7], 1, [24, 46], 0.04) }), // prettier-ignore
   fRiver: ride({
     ...RIVER,
     v: 13,
+    side: -0.5,
     call: 1,
     light: () => 1.6,
     cam: rides(
@@ -144,7 +145,7 @@ export const SHOTS = {
       54,
     ),
   }),
-  fTwo: ride({ ...METRO, v: 20, call: 1, traffic: 0.3, second: { car: 'retro', paint: 4, at: [-884.4, 950.4, 2.66], lamps: 0.4 }, set2: 1, cam: rides([[19, 17.5], 2.3, [5, 4.2]], [5, 0.8, 0], 50) }), // prettier-ignore
+  fTwo: ride({ ...METRO, v: 20, call: 1, traffic: 0, second: { car: 'retro', paint: 4, at: [-884.4, 950.4, 2.66], lamps: 0.4 }, set2: 1, cam: rides([[19, 17.5], 2.3, [5, 4.2]], [5, 0.8, 0], 50) }), // prettier-ignore
   fRain: ride({ ...SHOPS, v: 11, call: 1, rain: 1, cam: rides([[8, 6.4], 0.8, [2.2, 1.4]], [0, 1, 0], 50) }),
   fBus: ride({
     ...KARVE,
@@ -153,15 +154,29 @@ export const SHOTS = {
     cast: [['bus', 13, 0, 9]],
     cam: rides([[-6.6, -5.8], 1.8, -1.3], [10, 1.7, 0.4], 58),
   }),
-  fUnder: ride({ ...UNDER, v: 21, call: 1, traffic: 0.3, cam: rides([[8, 6.5], 0.55, 0.6], [0, 1.05, 0], 56) }),
-  fMetro: ride({ ...METRO, v: 17, call: 1, cam: rides([[12, 10], [3.6, 2.2], -3.4], [0, 1, 0], 56, -0.05) }),
+  fUnder: ride({
+    ...UNDER,
+    seed: 6,
+    v: 21,
+    call: 1,
+    traffic: 0.3,
+    cam: rides([[8, 6.5], 0.55, 0.6], [0, 1.05, 0], 56),
+  }),
+  fMetro: ride({
+    ...METRO,
+    v: 17,
+    call: 1,
+    traffic: 0.3,
+    seed: 3,
+    cam: rides([[12, 10], [3.6, 2.2], -3.4], [0, 1, 0], 56, -0.05),
+  }),
   fSide: ride({ ...DP, v: 17, call: 1, cam: rides([[5, 3.6], 0.8, 3.4], [0.6, 0.95, 0], 60) }),
   fLane: ride({ ...LANE, v: 10, call: 1, traffic: 0.2, cam: stands([42, 1, 1.4], 1, [26, 40]) }),
   fTruck: poem(rides([[-5.5, -4.5], 2.9, [4.6, 4]], [8, 1.1, 0], 58), { ...GANESH, call: 1, lamps: 0.16, v: 10, cast: [['truck', 9, 0, 10]] }), // prettier-ignore
   fNose: ride({ ...LAKDI, v: 12, call: 1, cam: rides([[3.7, 3.3], 0.9, [1.5, 1.2]], [1.4, 0.95, 0.4], 48) }),
   fHigh: ride({ ...LAKDI, v: 14, call: 1, far: 900, fog: 0.0012, light: () => 1.8, cam: rides([[26, 20], [16, 11], [14, 10]], [2, 0, 0], 52) }), // prettier-ignore
   // nobody sings: one drive in one piece
-  drive: ride({ ...KARVE, secs: 11, v: 24, view: 0, traffic: 0.7, before: 1, blur: true }),
+  drive: ride({ ...KARVE, seed: 3, secs: 11, v: 24, view: 0, traffic: 0.7, before: 1, blur: true }),
   // verse 2
   rick: rick(rides([[2.4, 4], 1.3, [0.8, 0.2]], [8, 1.2, 0], 42), { lamps: 0.12 }),
   meter: rick(rides([[13.6, 12.6], 1.2, [-1.7, -1.2]], [8, 1.1, 0], 48)),
@@ -185,14 +200,14 @@ export const SHOTS = {
   beams: ride({ ...FERG, v: 0, room: 60, traffic: 0, lamps: 0.12, before: 0.5, press: (t) => ({ throttle: 0, handbrake: 1, dip: [[0.3, 0.72], [1.34, 1.46], [1.58, 1.7], [1.8, 1.95]].some(([a, b]) => t > a && t < b) ? 1 : 0 }), cam: rides([[6.4, 5.6], 0.85, 0], [0, 1.05, 0], 44) }), // prettier-ignore
   horn: ride({ ...PRASAD, v: 0, room: 60, cast: [['truck', 9, 0, 0]], press: () => ({ throttle: 0, handbrake: 1 }), cam: rides([[16.5, 15.2], 1.1, -1.4], [9, 1.8, 0], 54) }), // prettier-ignore
   // the end: once more with the lamps, and gone
-  jammed: ride({ ...KARVE, v: 0, room: 40, traffic: 1.4, cast: [['bus', 11, 0, 0], ['auto', 6, -1.4, 0], ['scooter_r', -4, 1.5, 0], ['auto', -7, 0, 0], ['nano', -12, 0, 0]], press: () => ({ throttle: 0, handbrake: 1 }), light: () => 1.4, cam: rides([[-10, -8], [4.4, 3.6], [3.4, 2.6]], [4, 0.9, 0], 62) }), // prettier-ignore
+  jammed: ride({ ...KARVE, v: 0, room: 40, traffic: 1.4, cast: [['bus', 14, 0, 0], ['auto', 6.5, -0.9, 0], ['scooter_r', -4, 1.5, 0], ['auto', -7, 0, 0], ['nano', -12, 0, 0]], press: () => ({ throttle: 0, handbrake: 1 }), lamps: 0.06, light: () => 1.4, cam: rides([[-10, -8], [4.4, 3.6], [3.4, 2.6]], [4, 0.9, 0], 62) }), // prettier-ignore
   bye: ride({
     ...GANESH,
     secs: 6,
     v: 5,
     traffic: 0,
     press: (t) => ({ throttle: 1 }),
-    cam: stands([7, 0.6, 2.1], 1, 46),
+    cam: stands([9, 0.6, 3.2], 1, 46),
   }),
 };
 delete SHOTS.fTwo.set2;

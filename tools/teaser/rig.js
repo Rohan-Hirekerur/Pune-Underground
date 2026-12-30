@@ -13,6 +13,22 @@ export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
       [b, w] = l[i + 1];
     return mix(v, w, ease((t - a) / (b - a)));
   };
+// How deep two vehicles stand in each other, in metres seen from above, or below 0: how far apart. Each is { x, z, h, half, wide }
+export const inside = (a, b) => {
+  const dx = b.x - a.x,
+    dz = b.z - a.z,
+    turn = b.h - a.h,
+    c = Math.abs(Math.cos(turn)),
+    s = Math.abs(Math.sin(turn)),
+    along = (q) => Math.abs(dx * Math.cos(q.h) + dz * Math.sin(q.h)),
+    across = (q) => Math.abs(dz * Math.cos(q.h) - dx * Math.sin(q.h));
+  return Math.min(
+    a.half + b.half * c + b.wide * s - along(a),
+    a.wide + b.half * s + b.wide * c - across(a),
+    b.half + a.half * c + a.wide * s - along(b),
+    b.wide + a.half * s + a.wide * c - across(b),
+  );
+};
 const REST = { throttle: 0, brake: 0, steer: 0, handbrake: 0, drift: 0, nitro: 0, horn: 0, dip: 0 };
 export async function rig(G) {
   const { COLOURS } = await import('/src/vehicle/cars.js');
@@ -338,6 +354,15 @@ export async function rig(G) {
     props.push(all);
     return all.position;
   };
+  // the hardest knock since the last picture: the car forgets it at every step, and there are several for each picture
+  let knock = 0,
+    impact = P.impact;
+  Object.defineProperty(P, 'impact', {
+    configurable: true,
+    enumerable: true,
+    get: () => impact,
+    set: (v) => (knock = Math.max(knock, (impact = v))),
+  });
   const go = (dt) => {
     R.second?.step(dt);
     G.frame(dt);
@@ -554,7 +579,24 @@ export async function rig(G) {
           go(dt);
         }
       }
+      // what must not be seen: vehicles in each other, and one that drives through the lens or right past it
+      const own = (p, y, { L, W }, kind) => ({ x: p.x, z: p.z, y, h: p.h, half: L / 2, wide: W / 2, kind }),
+        eye = camera.position,
+        near = [
+          own(P, G.sim.player.y, G.car.size, 'player'),
+          ...(R.second ? [own(R.second.P, R.y(R.second.P.x, R.second.P.z), R.second.car.size, 'second')] : []),
+          ...G.sim.traffic.filter((v) => v.d && Math.hypot(v.x - eye.x, v.z - eye.z) < 70),
+        ],
+        touch = [];
+      near.forEach((a, i) => {
+        for (const b of near.slice(i + 1))
+          if (Math.abs(a.y - b.y) < 2.5 && inside(a, b) > 0.05) touch.push([a.kind, b.kind, +inside(a, b).toFixed(2)]);
+        const lens = { x: eye.x, z: eye.z, h: a.h, half: 0.6, wide: 0.6 };
+        if (shot.cam && !shot.seat && eye.y - a.y < 2.2 && eye.y > a.y - 1 && inside(a, lens) > 0)
+          touch.push([a.kind, 'lens', +inside(a, lens).toFixed(2)]);
+      });
       log.push({
+        touch,
         t: +t.toFixed(4),
         x: +P.x.toFixed(2),
         y: +G.sim.player.y.toFixed(2),
@@ -570,6 +612,7 @@ export async function rig(G) {
         spin: +P.wheelspin.toFixed(2),
         boost: P.boosting,
         hit: +P.impact.toFixed(1),
+        knock: +knock.toFixed(1),
         broke: P.broke.map((q) => q.thing?.of),
         horn: input.horn ? 1 : 0,
         // where the lens is and what is to its right, and the other car: how the mix knows how far away each of them sounds
@@ -578,6 +621,7 @@ export async function rig(G) {
         ),
         ...(R.second ? { other: [+R.second.P.x.toFixed(2), +R.second.P.z.toFixed(2)] } : {}),
       });
+      knock = 0;
       if (f % 4 === 0) await nap();
     }
     G.autopilot = null;

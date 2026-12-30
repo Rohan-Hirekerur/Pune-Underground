@@ -1,5 +1,6 @@
 // Films the shots of the teaser in the running game, picture by picture on Ultra, however long each one takes.
 // node tools/teaser/film.mjs [shot,shot...] [look | log]      look: eight pictures of each shot on one sheet, quickly. log: only what the cars did, for the sound, and no pictures
+//   Run it with log before filming: ACCIDENT names every shot in which vehicles stand in each other or in the lens, or the car hits something
 //   WIDE=1 before it: in landscape, into data/teaser/wide/. The same word before sound.mjs, mix.mjs and cut.mjs
 //   FAST=1 before it: fewer exposures for each picture, in less than half the time. Fast things leave double edges
 //   DPR=1 before it: 1080p instead of 4K, in about a quarter of the time. Enough for the website (tools/site/pictures.mjs)
@@ -152,6 +153,27 @@ for (const [name, secs] of list) {
       .map((l) => `${l.x.toFixed(0)},${l.z.toFixed(0)}`)
       .join(' ')}, hits ${log.filter((l) => l.hit > 1).length}, broke ${log.flatMap((l) => l.broke).join(' ')}`,
   );
+  // Accidents that nobody wanted, only in the pictures that the cut shows: at which second of the shot, with what, how bad
+  const seen = new Set(
+      process.env.ALL ? log.keys() : used(CUTS, name, log.length, { beat: BEAT, end: END, fps, more: 0 }),
+    ),
+    bad = {};
+  log.forEach((l, i) => {
+    if (!seen.has(i)) return;
+    const note = (what, how) => {
+      const q = (bad[what] ??= { from: i / fps, to: 0, most: 0 });
+      q.to = i / fps;
+      q.most = Math.max(q.most, how);
+    };
+    for (const [a, b, deep] of l.touch ?? []) note(`${a} in ${b}`, deep);
+    if (l.knock > 0.3) note('hits something', l.knock);
+    const slower = i > 5 ? ((log[i - 6].v - l.v) * fps) / 6 : 0;
+    if (slower > 14) note('stops like against a wall', slower);
+  });
+  for (const [what, q] of Object.entries(bad))
+    console.log(
+      `  ACCIDENT ${name}: ${what}, second ${q.from.toFixed(2)} to ${q.to.toFixed(2)}, up to ${q.most.toFixed(2)}`,
+    );
   if (look) {
     const l = fs.readdirSync(folder).filter((f) => f.startsWith(name + '-') && /\d{4}\.jpg$/.test(f)).sort().slice(0, 8).map((f) => path.join(folder, f)); // prettier-ignore
     execFileSync('ffmpeg', ['-y', '-v', 'error', ...l.flatMap((f) => ['-i', f]), '-filter_complex', `${l.map((_, i) => `[${i}]scale=270:-1[a${i}]`).join(';')};${l.map((_, i) => `[a${i}]`).join('')}hstack=inputs=${l.length}`, '-update', '1', path.join(folder, `${name}.jpg`)]); // prettier-ignore
