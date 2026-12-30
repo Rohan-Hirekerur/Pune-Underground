@@ -146,6 +146,7 @@ Run by the guard, never by the worker, because small models claim that all tests
 - **Plain words** in the first three layers, so that they can be understood without knowing how to program.
 - **It must not slow the work down.** It changes when an entry is added to the record, not by a clock, sends only what is new, and stands still while nobody looks at it. No 3D and little movement, because the model needs nearly all the memory of the graphics card.
 - **It is a web page,** which can also be opened in the preview of VS Code.
+- **Glimmer, the local model, builds it** (the user, 30 December 2026: get into the habit of giving work out). Claude decides the structure, writes the tasks and the tests, and reviews. It is made with an invented record, in the sealed box of the exam as long as there is no guard. The guard, the locks and the gates are not given to a worker: nobody builds their own locks.
 - **What it cannot show:** every thought inside a model. It shows what was done and said, and the reasons that were written down.
 - **A simple live view comes first,** together with the guard: all five layers, for looking only. Approving, metrics and the phone follow in step 4.
 
