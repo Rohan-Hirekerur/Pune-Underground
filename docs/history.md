@@ -688,3 +688,27 @@ Finished work, oldest first, with the measurements behind it. What is still to d
   - **The same results as on the MacBook:** the light has the same value in every dot of all 482 squares (the files differ by some bytes when it is made in two runs), and the car in the cockpit shot is at the same place in all 93 steps. The picture is the same as the still on the website, but for the letters on the radio.
   - **The letters are not the same everywhere.** The game asks for "Avenir Next Condensed", "DIN Condensed" and "Kohinoor Devanagari", which only Apple has, and takes what is there on Windows. `tools/teaser/picture.js` writes its titles in the first of them, so titles made here look different too.
   - **Filming writes over `<shot>.json`,** also the one that came from the MacBook. It was put back from `pune-data.tar`.
+- **The local model is chosen: Muse Glimmer 1.5 30B** (30 Dec 2026, #117). Qwen4 had been planned, but is too large for the graphics card alone. The user: "Skip qwen test, but keep model."
+  - **The exam:** twelve tasks from our own history, 30 minutes each. The worker had no network.
+
+    | | Glimmer | Haiku 5.5 |
+    | --- | --- | --- |
+    | Passed | 11 of 12 | 9 of 12 |
+    | Missed | `wedges` | `wedges`, `turbo`, `steady` |
+    | Tasks with files that it should not touch | 0 of the 11 passed | 2 (`bank`, `wedges`) |
+    | Time for all twelve | 61 minutes, with the first try at `wedges` | 30 minutes |
+    | Cost | electricity | about $0.39 |
+
+  - **`wedges` was tried three times, and only the third was fair.** First the worker had been told of twice the context that the server had. Then the laptop was in standby for 13 of the 30 minutes, and three stray files were left behind. The third time, at full speed, it ran out of time without having changed anything. It counts as failed.
+  - **Speed and heat:**
+
+    | | Writing, tokens/s | Card, at most | Sensor of the laptop |
+    | --- | --- | --- | --- |
+    | Performance, 30 minutes, before `-t 2 --poll 0` | 62.5, at the end 65 | 83 °C, 100 to 108 W | 96 to 97 °C |
+    | Performance, 5 minutes, with it | 54 to 102, once 21 | 79 °C | 86 °C |
+    | Quieter mode ("Silent" for Windows), 3 minutes, with it | 50 to 58 | 74 °C, 79 to 89 W | 92 to 93 °C |
+
+    The quieter mode is fast enough and spares the card, but the inside of the laptop does not get cooler in it. Three minutes are short, and noise was not measured.
+  - **With the game at the same time:** the game kept 60 fps, the model fell to about 10 tokens/s and stayed there after the game was closed.
+  - **"The display off, but no sleep" is a sleep all the same.** Windows calls it Modern Standby. The model fell to between 4 and 19 tokens/s and was fast again as soon as the user came back. Times are in the event log of Windows (Kernel-Power, 506 and 507).
+  - **Its first piece of work** was a page that explains the crew to the user, from facts that Claude had written down. All facts were right. By hand came: the travelling light covered the numbers, and the model without an exam had twelve dark lamps, as if it had failed. The user: "I liked the webpage generated."

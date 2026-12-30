@@ -123,16 +123,12 @@ Both stay on Windows, because there they reach the graphics card and the USB por
 
 ## 7. The model
 
-Runs on Windows, so that it can use all the memory. What is known about it stands in `docs/crew.md` under Models.
+Done on 30 December 2026. The local model is Muse Glimmer 1.5 30B, not Qwen4 as first planned: it fits wholly on the graphics card, and Qwen4 is kept as an untested reserve. How it is started and what to watch out for stands in `docs/crew.md` under Models, the measurements in `docs/history.md`.
 
-1. A release of [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) for Windows with CUDA, b12969 or newer.
-2. Qwen4-35B-A3B from Unsloth as `UD-IQ4_XS`, 32 GB. Write down the SHA-256 of the file.
-3. Start `llama-server` on `127.0.0.1` only.
-4. Measure for 30 minutes at full load: speed of reading and writing, temperature, noise, and whether the speed holds. Once with the game running at the same time.
-
-**Right when** it still writes at least 40 tokens a second after 30 minutes. Below that we talk about a smaller model before anything is built on it.
-
-Then the exam: `tools/crew/exam.json`, twelve tasks from our own history, for this model and for Haiku.
+1. llama.cpp b13805 for Windows with CUDA and the model files lie in `C:\pune-model`, with their checksums.
+2. `llama-server` listens on `127.0.0.1` only.
+3. **Right when** it still writes at least 40 tokens a second after 30 minutes: it wrote 65.
+4. **The exam** (`tools/crew/exam.json`): Glimmer 11 of 12, Haiku 9 of 12.
 
 ## 8. The locks
 

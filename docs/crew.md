@@ -183,7 +183,19 @@ Nobody reports a number about themselves, and workers never see theirs. What fol
 
 ## Models
 
-- **Local:** Qwen4-35B-A3B (Apache 2.0, reads pictures) as `UD-IQ4_XS` from Unsloth, in `llama-server` of llama.cpp (b12969 or newer) on Windows, so that it can use all the memory. 32 GB to download, 20.5 GB of it in memory. One slot, 128k context, reachable from this laptop only. [Measured by others](https://www.paulsprogrammingnotes.com/2026/12/running-qwen-4-35b-a3b-16gb.html) on another card with 16 GB: `--n-cpu-moe 40`, a cache of 8 GB for the experts, micro-batches of 2048, 1,560 tokens/s reading and 68 writing. Ours has to be measured. An answer needs room for 16,000 tokens, or long tool calls are cut off.
+- **Local: Muse Glimmer 1.5 30B** as `UD-Q3_K_XL` from Unsloth (14.1 GB) with its helper for faster writing, `dflash` as `Q4_K_M` (1.9 GB). Chosen on 30 December 2026 after the exam. It lies wholly on the graphics card, in `llama-server` of llama.cpp b13805 (CUDA) on Windows, reachable from this laptop only. One slot, so one job at a time, and 64k context. An answer needs room for 16,000 tokens, or long tool calls are cut off.
+
+  ```sh
+  llama-server.exe -m Muse-Glimmer-1.5-30B-UD-Q3_K_XL.gguf --host 127.0.0.1 --port 5290 --offline -ngl 99 -fit off -np 1 -fa on -ctk q8_0 -ctv q8_0 -cram 0 --jinja -md dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf --spec-type draft-dflash2 --spec-draft-n-max 6 -ngld 99 -c 65536 -t 2 --poll 0
+  ```
+
+  - SHA-256 of the model: `8a52c27e22b8b87391d601a379ba122d27dc7e23b97ac7a477e85ea34cf8e5e0`, of the helper: `06617fd223cfaaa9ced6eb06d926a63e28b91f3ddfe9601de39933203f0e4be9`.
+  - **`-t 2 --poll 0` stays.** Without it about four processor cores wait at full speed and heat the laptop for nothing.
+  - **Not together with the game.** Both do not fit on the card: the game stays smooth, the model falls to about 10 tokens/s and stays slow until it is started again. So it is unloaded while the user plays or something is filmed (`pause`).
+  - **Not while the display is off.** Windows then goes into Modern Standby and the model falls to between 4 and 19 tokens/s. A request to stay awake (`ES_SYSTEM_REQUIRED`) did not prevent it. What to do about it is still to be decided with the user.
+  - **It gets stuck on a hard search for a cause,** and then uses up its time. This is what climbing is for.
+  - Reading pictures has not been tried with it.
+- **In reserve, never tested:** Qwen4-35B-A3B as `UD-IQ4_XS`, which reads pictures. 32 GB, too large for the card alone, so part of it would run from ordinary memory. SHA-256 of its two files: `9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832` and `419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4`.
 - **Code recipes** run in Qwen Code (Apache 2.0) without a screen. OpenCode is the reserve. All other recipes are one question with a fixed form of the answer, straight to the model.
 - **Haiku and Sonnet** through `claude -p` with a token that only the guard has. It counts against the same limits, so there is a daily cap.
 - **Not used:** Claude Code itself with a local model. Anthropic does not support it, and the login can end up at the other server.
