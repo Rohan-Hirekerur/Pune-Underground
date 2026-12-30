@@ -37,7 +37,7 @@ export const BEAT = 1, // this plan counts in seconds
     [11.7, 'starpaisa', 0],
     [12.7, 'front', 0.3],
     // the signal is red, but the mood is green / round Goodluck Chowk
-    [13.8, 'jam', 0],
+    [13.8, 'red', 0.2],
     [15.8, 'good1', 0.2],
     // half a tea, bun maska / the engine says: enough already?
     [17.7, 'foodluck', 0],
@@ -49,12 +49,11 @@ export const BEAT = 1, // this plan counts in seconds
     [22.8, 'pass', 0.7],
     [23.7, 'cockpit', 0.2],
     // parking? the address? horn? the old men?
-    [25.8, 'mcd', 0],
-    [26.7, 'jam', 2],
+    [25.8, 'parked', 0.2],
     [27.8, 'naka', 0],
     [29.8, 'dash', 0],
     [30.7, 'face', 0],
-    [31.8, 'kutra', 0],
+    [31.8, 'kaka', 0.6],
     // by day it is closed, by night the car runs wild
     [33.4, 'patya', 0.9],
     [35.4, 'come', 1.2],
@@ -70,7 +69,7 @@ export const BEAT = 1, // this plan counts in seconds
     // nobody sings: one drive in one piece
     [49.4, 'long', 0.3],
     // Lakdi Pul, an empty river / did you ever come home in time?
-    [63.7, 'pul', 0],
+    [63.7, 'river', 0.3],
     [65.6, 'stroll', 0.2],
     // advice is free, praise is not on sale / once wrong, no mercy
     [67.6, 'naka', 0.1],
@@ -80,18 +79,17 @@ export const BEAT = 1, // this plan counts in seconds
     [71.5, 'launch', 0.4],
     [73.6, 'cabin', 0.3],
     // the rickshaws: not going there! / then I take the uncle to the Peths
-    [75.6, 'jam', 1],
-    [77.7, 'arches', 0.2],
+    [75.6, 'auto', 0.4],
+    [77.7, 'peth', 0.2],
     // the four questions again
-    [80.9, 'mcd', 0],
-    [81.9, 'jam', 2.4],
+    [80.9, 'parked', 0.8],
     [82.8, 'kutra', 0.1],
     [84.8, 'behind', 0.1],
-    [86.8, 'hero', 0],
+    [86.8, 'gone', 0.7],
     // the chorus again
     [88.4, 'patya', 0.4],
     [90.4, 'ring', 0.3],
-    [92.4, 'zed', 0.6],
+    [92.4, 'zed', 1.5],
     [94.2, 'idlishwar', 0.2],
     [95.2, 'gitale', 0.2],
     [96.2, 'sbalg', 1],

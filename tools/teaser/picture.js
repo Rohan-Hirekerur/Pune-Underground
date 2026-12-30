@@ -13,6 +13,16 @@ let W = 1080,
   NOTE,
   TITLE,
   T = 1; // how large the letters are: in landscape there is less room above each other
+// one lost connection must not cost the whole film: 8,500 pictures go back and forth
+async function send(url, more) {
+  for (let go = 1; ; go++)
+    try {
+      return await fetch(url, more);
+    } catch (e) {
+      if (go === 6) throw e;
+      await new Promise((r) => setTimeout(r, 200 * go));
+    }
+}
 export async function film({ look, want, size = 1, wide, plan }, part) {
   const loaded = await import(plan).then((p) => (({ BEAT, NOTE, TITLE } = p), p)),
     { CUTS, WORDS = [], MOOD, paint, FONTS = [] } = loaded,
@@ -38,17 +48,17 @@ export async function film({ look, want, size = 1, wide, plan }, part) {
     get = async (name, i) => {
       // past the last picture of a shot it stands still, rather than going black
       for (let k = i; k > Math.max(0, i - 12); k--) {
-        const r = await fetch(`${from}${name}/${String(k).padStart(4, '0')}.jpg`);
+        const r = await send(`${from}${name}/${String(k).padStart(4, '0')}.jpg`);
         if (r.ok) return createImageBitmap(await r.blob());
       }
       return null;
     };
   for (const [, name] of CUTS) {
     if (!name || long[name]) continue;
-    const r = await fetch(`${from}${name}.json`);
+    const r = await send(`${from}${name}.json`);
     long[name] = r.ok ? (await r.json()).log.length : 0;
   }
-  for (const f of list) {
+  for (const [nth, f] of list.entries()) {
     const b = f / fps / BEAT,
       n = CUTS.findLastIndex((q) => q[0] <= b + 1e-3),
       [start, name, begin, closer = 1] = CUTS[n],
@@ -100,7 +110,7 @@ export async function film({ look, want, size = 1, wide, plan }, part) {
       s.imageSmoothingQuality = 'high';
       s.drawImage(c, 0, 0, W / 4, H / 4);
     }
-    await fetch(`/frame/${part}`, {
+    await send(`/frame/${part}/${nth}`, {
       method: 'POST',
       body: await small.convertToBlob({ type: 'image/jpeg', quality: look ? 0.9 : 0.97 }),
     });
