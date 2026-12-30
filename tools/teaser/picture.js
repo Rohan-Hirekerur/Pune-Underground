@@ -2,6 +2,7 @@
 // What happens when is in a plan: edit.mjs for the teaser, tools/lyrics/ for the songs. A plan may paint over the picture by itself (paint),
 // with more fonts: FONTS = [[name, file without -devanagari and -latin]]
 // Everything is placed on a picture of 1080 x 1920, or 1920 x 1080, and drawn K times as large. A shadow does not grow with the rest by itself
+import { settings } from './frames.mjs';
 const LIME = '#8dff4f',
   clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
   out = (k) => 1 - (1 - clamp(k)) ** 3;
@@ -13,17 +14,13 @@ let W = 1080,
   TITLE,
   T = 1; // how large the letters are: in landscape there is less room above each other
 export async function film({ look, want, size = 1, wide, plan }, part) {
-  const {
-    CUTS,
-    WORDS = [],
-    MOOD,
-    paint,
-    FONTS = [],
-  } = await import(plan).then((p) => (({ BEAT, NOTE, TITLE } = p), p));
+  const loaded = await import(plan).then((p) => (({ BEAT, NOTE, TITLE } = p), p)),
+    { CUTS, WORDS = [], MOOD, paint, FONTS = [] } = loaded,
+    { fps, shots } = settings(loaded);
   const pulse = Array.isArray(MOOD.pulse[0]) ? MOOD.pulse : [MOOD.pulse];
   K = size;
   if (wide) [W, H, T] = [1920, 1080, 0.74];
-  const from = `/data/teaser/${wide ? 'wide/' : ''}`;
+  const from = `/${shots}/${wide ? 'wide/' : ''}`;
   await Promise.all([document.fonts.load('700 100px Big', 'पुणे'), document.fonts.load('700 100px Big', 'Pune'), ...FONTS.flatMap(([name, file]) => Object.entries({ devanagari: 'U+900-97F,U+200C-200D', latin: 'U+0-24F,U+2000-206F' }).map(([s, unicodeRange]) => new FontFace(name, `url(/data/models/signs/fonts/${file}-${s}.woff2)`, { unicodeRange }).load().then((f) => document.fonts.add(f))))]); // prettier-ignore
   const list = look ? want : Array.from({ length: want[1] - want[0] + 1 }, (_, i) => want[0] + i),
     c = new OffscreenCanvas(W * K, H * K),
@@ -52,11 +49,11 @@ export async function film({ look, want, size = 1, wide, plan }, part) {
     long[name] = r.ok ? (await r.json()).log.length : 0;
   }
   for (const f of list) {
-    const b = f / 30 / BEAT,
+    const b = f / fps / BEAT,
       n = CUTS.findLastIndex((q) => q[0] <= b + 1e-3),
       [start, name, begin, closer = 1] = CUTS[n],
       age = (b - start) * BEAT,
-      pic = name && long[name] ? await get(name, clamp(Math.round((begin + age) * 30) + 1, 1, long[name])) : null;
+      pic = name && long[name] ? await get(name, clamp(Math.round((begin + age) * fps) + 1, 1, long[name])) : null;
     x.setTransform(K, 0, 0, K, 0, 0);
     x.globalAlpha = 1;
     x.globalCompositeOperation = 'source-over';

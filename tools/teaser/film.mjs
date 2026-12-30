@@ -5,25 +5,26 @@
 //   DPR=1 before it: 1080p instead of 4K, in about a quarter of the time. Enough for the website (tools/site/pictures.mjs)
 //   SEED=5 before it: with other traffic. The number of the best one goes into shots.js
 //   PLAN=tools/teaser/edit2.mjs before it: the shots of the second teaser (shots2.js). The same word before sound.mjs and cut.mjs
+//   A plan may set FPS, LINES and SHOTS_AT: how many pictures a second, how many lines, and where its shots lie.
 // Writes data/teaser/<shot>/0001.jpg ..., and <shot>.json with what the car did, for the sound. A shot that is there is kept: name it to film it again.
+import { Buffer } from 'node:buffer';
 import { spawn } from 'node:child_process';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import process from 'node:process';
 import { chromium } from 'playwright-core';
 import { pathToFileURL } from 'node:url';
 import { find, launch } from '../programs.mjs';
+import { settings, used } from './frames.mjs';
 const ROOT = path.join(import.meta.dirname, '../..'),
+  plan = await import(pathToFileURL(path.join(ROOT, process.env.PLAN ?? 'tools/teaser/edit.mjs')).href),
   // SCENES: the file with the shots of a plan, if it has its own
-  {
-    BEAT,
-    CUTS,
-    END,
-    SCENES = 'tools/teaser/shots.js',
-  } = await import(pathToFileURL(path.join(ROOT, process.env.PLAN ?? 'tools/teaser/edit.mjs')).href),
+  { BEAT, CUTS, END, SCENES = 'tools/teaser/shots.js' } = plan,
+  { fps, dpr, shots } = settings(plan),
   WIDE = !!process.env.WIDE,
-  OUT = path.join(ROOT, 'data/teaser', WIDE ? 'wide' : ''),
+  OUT = path.join(ROOT, shots, WIDE ? 'wide' : ''),
   PORT = 5299,
   words = process.argv.slice(2),
   look = words.includes('look'),
@@ -48,18 +49,6 @@ if (!borrowed && !(await up('http://localhost:9333/json/version'))) {
   while (!(await up('http://localhost:9333/json/version'))) await sleep(300);
 }
 // Only the pictures that the cut shows, and a few before and after them. ALL=1 films whole shots, to try another cut
-const used = (name, n) => {
-  if (process.env.ALL) return null;
-  const s = new Set(),
-    more = process.env.FAST ? 1 : 4;
-  CUTS.forEach(([b, shot, from], i) => {
-    if (shot !== name) return;
-    const a = Math.round(from * 30);
-    for (let f = a - more; f <= a + Math.ceil(((CUTS[i + 1]?.[0] ?? END) - b) * BEAT * 30) + more; f++)
-      if (f >= 0 && f < n) s.add(f);
-  });
-  return [...s];
-};
 let folder = '';
 const box = http
   .createServer((q, r) => {
@@ -79,7 +68,7 @@ page.on('console', (m) => m.type() === 'error' && console.log('!', m.text().slic
 page.on('pageerror', (e) => console.log('!!', String(e.stack).slice(0, 500)));
 await page.setViewportSize(WIDE ? { width: 1920, height: 1080 } : { width: 1080, height: 1920 });
 // Ultra, and dpr=2: without it the game draws the city in 2160 x 3840 too, but gives away a picture of half that
-const GAME = `?hold=1&touch=0&gfx=ultra&dpr=${process.env.DPR ?? 2}&area=deccan&${WIDE ? 'wide' : 'tall'}`;
+const GAME = `?hold=1&touch=0&gfx=ultra&dpr=${process.env.DPR ?? dpr}&area=deccan&${WIDE ? 'wide' : 'tall'}`;
 if (!(await page.evaluate((q) => !!window.G?.ready && location.search === q, GAME).catch(() => false))) {
   await page.goto(`http://localhost:${PORT}/play${GAME}`);
   await page.waitForFunction(() => window.G?.ready);
@@ -114,9 +103,9 @@ for (const [name, secs] of list) {
   const T = Date.now(),
     all = await page
       .evaluate(
-        async ([name, look, seed, only, fast]) => {
+        async ([name, look, seed, only, fast, fps]) => {
           const shot = window.SHOTS[name],
-            n = Math.round(shot.secs * 30),
+            n = Math.round(shot.secs * fps),
             send = (f, b) =>
               fetch(`http://127.0.0.1:5298/${look ? name + '-' : ''}${String(f + 1).padStart(4, '0')}`, {
                 method: 'POST',
@@ -126,11 +115,12 @@ for (const [name, secs] of list) {
           return window.R.film(
             shot,
             look
-              ? { every: Math.max(1, Math.floor(n / 8)), sub: 1, seed, send }
+              ? { every: Math.max(1, Math.floor(n / 8)), sub: 1, seed, fps, send }
               : {
                   sub: fast ? (shot.sub > 4 || (shot.drive && !shot.sub) ? 5 : 2) : (shot.sub ?? (shot.drive ? 8 : 4)),
                   seed,
                   only,
+                  fps,
                   send,
                 },
           );
@@ -139,8 +129,13 @@ for (const [name, secs] of list) {
           name,
           look,
           process.env.SEED ? +process.env.SEED : undefined,
-          dry ? [] : used(name, Math.round(secs * 30)),
+          dry
+            ? []
+            : process.env.ALL
+              ? null
+              : used(CUTS, name, Math.round(secs * fps), { beat: BEAT, end: END, fps, more: process.env.FAST ? 1 : 4 }),
           !!process.env.FAST,
+          fps,
         ],
       )
       .catch((e) => console.log(name, String(e).slice(0, 700)));
@@ -150,7 +145,7 @@ for (const [name, secs] of list) {
   console.log(
     name,
     `${secs.toFixed(2)} s in ${((Date.now() - T) / 1000).toFixed(0)} s, ${v[0].toFixed(0)}-${Math.max(...v).toFixed(0)} km/h, slides ${Math.max(...log.map((l) => l.skid[1]))}, way ${log
-      .filter((_, i) => i % 15 === 0)
+      .filter((_, i) => i % (fps / 2) === 0)
       .map((l) => `${l.x.toFixed(0)},${l.z.toFixed(0)}`)
       .join(' ')}, hits ${log.filter((l) => l.hit > 1).length}, broke ${log.flatMap((l) => l.broke).join(' ')}`,
   );
