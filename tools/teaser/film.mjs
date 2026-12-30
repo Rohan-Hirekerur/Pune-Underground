@@ -6,6 +6,7 @@
 //   SEED=5 before it: with other traffic. The number of the best one goes into shots.js
 //   PLAN=tools/teaser/edit2.mjs before it: the shots of the second teaser (shots2.js). The same word before sound.mjs and cut.mjs
 //   A plan may set FPS, LINES and SHOTS_AT: how many pictures a second, how many lines, and where its shots lie.
+// Unload the local model first (Glimmer): with it on the graphics card there is hardly any room, and filming takes twenty times as long.
 // Writes data/teaser/<shot>/0001.jpg ..., and <shot>.json with what the car did, for the sound. A shot that is there is kept: name it to film it again.
 import { Buffer } from 'node:buffer';
 import { spawn } from 'node:child_process';

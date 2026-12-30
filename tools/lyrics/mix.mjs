@@ -31,7 +31,7 @@ execFileSync('ffmpeg', [
 ]);
 fs.writeFileSync(
   path.join(import.meta.dirname, 'times', `${path.basename(SONG, '.mp3')}.en.srt`),
-  srt(TEXT.map((l) => ({ line: l.en, t: l.from, e: l.to }))),
+  srt(TEXT.map((l) => ({ line: l.en || l.mr, t: l.from, e: l.to }))),
 );
 console.log(
   `${path.relative(ROOT, path.join(ROOT, SOUND))}: ${heard.map((h) => `${h.shot} from ${h.at.toFixed(1)} s for ${h.long.toFixed(1)} s`).join(', ')}`,
