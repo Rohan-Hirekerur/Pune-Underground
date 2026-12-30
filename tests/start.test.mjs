@@ -191,6 +191,19 @@ test('without its stylesheet the page shows the message, and the game does not g
   assert.ok(link.gone);
   assert.match(p.boot.text, /index\.css did not arrive/);
 });
+test('when the simpler graphics do not start either, the button goes back to the usual ones', () => {
+  const p = page(),
+    went = [];
+  Object.assign(p.win.location, {
+    href: 'https://game.test/play?gl=1&area=deccan',
+    search: '?gl=1&area=deccan',
+    replace: (u) => went.push(String(u)),
+  });
+  p.w.step('game');
+  p.pass(62);
+  p.boot.querySelector('button').on.click({ stopPropagation() {} });
+  assert.deepEqual([p.reloads, went], [0, ['https://game.test/play?area=deccan']]);
+});
 test('the button, a key and the controller start the game again', () => {
   const stuck = () => {
     const p = page();

@@ -14,7 +14,7 @@ import {
   positionWorldDirection,
   atan,
 } from 'three/tsl';
-import { TOUCH, WEBGL, LIGHT, ULTRA, STEPS, GPU, pixelRatio, sceneScale, setQuality } from './quality.js';
+import { TOUCH, WEBGL, LEVEL, LIGHT, ULTRA, STEPS, GPU, pixelRatio, sceneScale, setQuality } from './quality.js';
 import { noise2 } from './world/noise.js';
 import { StreetLighting } from './render/streetlights.js';
 import { BAKED, BakedLight } from './render/light.js';
@@ -60,6 +60,7 @@ import { Setup } from './game/setup.js';
 import { Settings } from './game/settings.js';
 import { Menus, PadMenu } from './game/menus.js';
 import { Idle } from './game/idle.js';
+import { showGone, watchDrawing } from './game/gone.js';
 import { Sights, SightSign, Film, FilmScreen, within, HOLD as PRESS } from './game/sights.js';
 import { glyph } from './game/keys.js';
 import { Update } from './game/update.js';
@@ -341,6 +342,15 @@ async function boot() {
       ); /* the stylesheet stretches the canvas, so no gap shows while a phone hides its browser bar */
     };
   fit();
+  let stopped = null; // the message that the picture has stopped, and with it the game
+  const drawing = watchDrawing((why) => {
+    audio.leave(true);
+    stopped = showGone(document, {
+      why: [why, WEBGL ? 'WebGL 2' : 'WebGPU', LEVEL, GPU].filter(Boolean).join(' · '),
+      simpler: WEBGL || globalThis.PUNE_FILE ? null : () => reopen({ gl: 1 }), // one file keeps no address
+      again: () => reopen(),
+    });
+  });
   {
     // without it the game would go on to its menu over a black city
     const lost = renderer.onDeviceLost;
@@ -348,6 +358,13 @@ async function boot() {
       lost.call(renderer, i);
       if (!title.loaded)
         fail(`Could not start: the graphics chip stopped: ${i.message}`, `the graphics chip stopped: ${i.message}`);
+      // three.js draws nothing from now on and says nothing about it
+      else drawing.lost(`the graphics chip stopped: ${i.message}`);
+    };
+    const wrong = renderer.onError;
+    renderer.onError = (i) => {
+      wrong.call(renderer, i);
+      drawing.fault(i.message);
     };
     const compile = renderer.compileAsync;
     renderer.compileAsync = (scene, camera, target = null) =>
@@ -1491,6 +1508,12 @@ async function boot() {
     held = '';
   const times = [];
   renderer.setAnimationLoop(() => {
+    if (stopped) {
+      // cross on the controller presses the button that has the focus
+      pad.poll();
+      if (pad.hit(0) && stopped.contains(document.activeElement)) document.activeElement.click();
+      return;
+    }
     const now = performance.now();
     // 120 Hz phones: 60 steady beats 120 that overheats. And what cannot hold 60 gets 30, evenly (steady.js)
     if ((LIGHT || TOUCH || steady.goal < 60) && !Q.has('uncapped') && now - last < 1000 / steady.goal - 6.2) return;
@@ -1503,7 +1526,7 @@ async function boot() {
     packer.step();
     /* pictures that arrived late */ frame(dt);
     const t1 = performance.now();
-    if (!covered.includes(menus.top)) pipe.rp.render();
+    if (!covered.includes(menus.top)) drawing.draw(pipe.rp.render);
     G.frames++;
     {
       const i = renderer.info.render,

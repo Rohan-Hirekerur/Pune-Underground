@@ -52,7 +52,11 @@ export function watch(win) {
         .join(' · '),
     again = () => {
       box.querySelector('button').disabled = true;
-      win.location.reload();
+      // the simpler graphics (gl, from gone.js) did not start either: back to the usual ones, or this button would fail for ever
+      const u = win.location.search?.includes('gl') ? new URL(win.location.href) : null;
+      if (!u?.searchParams.has('gl')) return win.location.reload();
+      u.searchParams.delete('gl');
+      win.location.replace(u);
     };
   const show = (kind, error) => {
     const boot = doc.getElementById('boot');

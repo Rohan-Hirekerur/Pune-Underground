@@ -318,6 +318,15 @@ dd {
   overflow-wrap: anywhere;
   user-select: text;
 }
+/* the picture has stopped during the drive (src/game/gone.js): over everything, and nothing behind it can be pressed */
+.gone {
+  position: fixed;
+  z-index: 99;
+  inset: 0;
+  align-content: center;
+  padding: 24px max(24px, 8vw);
+  background: #0b0d0cf2;
+}
 .notice {
   position: absolute;
   z-index: 1;
