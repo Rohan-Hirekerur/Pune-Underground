@@ -137,7 +137,7 @@ Run by the guard, never by the worker, because small models claim that all tests
 
 **Five layers, each opened from the one above:**
 
-1. **Overview:** what is happening now, and whether anything waits for the user.
+1. **Overview,** in two parts: first what happened since the user's last visit, with what waits for them at the top, then what is happening now. Side by side when there is room.
 2. **One wish,** and the pieces it was split into.
 3. **One piece:** its way through the stations, drawn from `process.json`, with a light where it is now.
 4. **One station:** who worked, how long, passed or failed, and why.
@@ -145,7 +145,9 @@ Run by the guard, never by the worker, because small models claim that all tests
 
 - **Plain words** in the first three layers, so that they can be understood without knowing how to program.
 - **It must not slow the work down.** It changes when an entry is added to the record, not by a clock, sends only what is new, and stands still while nobody looks at it. No 3D and little movement, because the model needs nearly all the memory of the graphics card.
-- **It is a web page,** which can also be opened in the preview of VS Code.
+- **It is a web page.** A small VS Code extension of our own shows the same page in a panel, because only there does a page get the colours of the active theme.
+- **Colours:** those of the VS Code theme (`--vscode-*`) where they exist. Otherwise white with a deep purple accent, or black with a lavender one, after the light or dark setting of the system.
+- **It calls the user** when a decision is theirs, and with a short summary once an hour if something happened. To be changed after some use.
 - **Glimmer, the local model, builds it** (the user, 30 December 2026: get into the habit of giving work out). Claude decides the structure, writes the tasks and the tests, and reviews. It is made with an invented record, in the sealed box of the exam as long as there is no guard. The guard, the locks and the gates are not given to a worker: nobody builds their own locks.
 - **What it cannot show:** every thought inside a model. It shows what was done and said, and the reasons that were written down.
 - **A simple live view comes first,** together with the guard: all five layers, for looking only. Approving, metrics and the phone follow in step 4.
