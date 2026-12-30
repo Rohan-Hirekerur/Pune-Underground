@@ -130,27 +130,10 @@ Done on 30 December 2026. The local model is Muse Glimmer 1.5 30B, not Qwen4 as 
 3. **Right when** it still writes at least 40 tokens a second after 30 minutes: it wrote 65.
 4. **The exam** (`tools/crew/exam.json`): Glimmer 11 of 12, Haiku 9 of 12.
 
-## 8. The locks
+## 8. The boundaries
 
-Only now, because they make everything above harder to set up. What they are for stands in `docs/crew.md` under Accounts and locks.
+Not the accounts and locks that were planned here: the user wanted it uncomplicated (30 December 2026). The project, VS Code and the login stay as they are. What counts instead stands in `docs/crew.md` under Boundaries and permissions.
 
-1. Accounts in Ubuntu: yours with the password from step 3, `session` for Claude, `guard`, `crew`. Only yours may use `sudo`. The project moves to `session`.
-2. In `/etc/wsl.conf`, then `wsl --shutdown`:
-
-   ```ini
-   [user]
-   default=session
-   [interop]
-   enabled=false
-   appendWindowsPath=false
-   [automount]
-   enabled=false
-   ```
-
-3. **Chrome for the tools gets a Windows account of its own,** a standard user without rights. Whoever steers Chrome through its door can also let it save files, wherever that Windows user may write. With your account that includes the folder of programs that start by themselves.
-4. The same for `llama-server`, if it can be done without trouble.
-5. Claude Code's managed settings in `/etc/claude-code/`, owned by root.
-
-**Right when** all of step 5 still works, VS Code and Claude Code still open the project, and the break-in test of `docs/crew.md` fails at every attempt.
-
-**If VS Code no longer connects** with these switches off: the extension Remote - SSH with an SSH server inside WSL2, on `localhost`. It needs neither of them. If that does not work either, the guard moves to the Windows side.
+1. Try the sandbox of Claude Code with our tools: tests, Chrome, the phone, the model.
+2. The switches, the hook that reads them, and the page "Security" of the dashboard.
+3. **Right when** every attempt without a tick is refused, with the user watching, and the user can take away a tick at any time.

@@ -20,32 +20,34 @@ The architecture, agreed with the user on 28 December 2026 (#116). Nothing in he
 
 What no worker ever touches stands in `tools/crew/limits.json` under `never`.
 
-## Accounts and locks
+## Boundaries and permissions
 
-Three Linux accounts in WSL2, and the user as the only administrator.
+Decided by the user on 30 December 2026, in place of accounts, passwords and a locked guard, which were more worry than help: "I need a good solution that is uncomplicated but strong and secure". **Where the rest of this file says otherwise, this section counts.** The guard is an ordinary program without an account of its own. The project, VS Code and the login stay as they are.
 
-| | Workers | Session | User |
-| --- | --- | --- | --- |
-| Process, limits, recipes, model, metrics, the guard's own code | cannot see them | reads, **proposes** | **confirms** |
-| Record | cannot see it | reads | reads. Nobody changes it |
-| A clone of the project for one run | writes in its own | reads | reads |
-| The real project | no access | writes | writes |
-| Push, release | no way | is asked about each time | yes |
+1. **Everybody works inside a boundary.** Glimmer in its sealed box: its own copy, no internet, no other files. Claude in the project folder, with the sandbox of Claude Code for its commands.
+2. **Anything beyond needs a permission,** and Claude asks each time.
+3. **A permission that the user gives for longer is a checkbox** on the page "Security" of the dashboard. It says in plain words who may do what, since when, and when it was last used.
+4. **The checkbox is a switch in the code, not a note.** Without the tick the action is refused, and what is running with it is stopped. Claude can then only ask, and a yes counts for that one time.
+5. **Taking a tick away works at once and needs nothing.** Setting one needs the user's fingerprint, face or PIN (Windows Hello), so that no agent can do it.
+6. **Everything starts without a tick.** Each use and each refusal is in the record.
 
-- **The guard** is a service under an account of its own. It starts the workers, runs the gates, keeps the record, measures, draws the dashboard and checks confirmations. Source code and rules lie in the project in `tools/crew/`, but only the copy that the guard has installed counts. The dashboard shows when the two differ.
-- **A worker** runs in a sandbox (bubblewrap, `--unshare-net`) that shows its own clone and the tools of its recipe, and nothing else. The clone is a real one without a remote, not a worktree: `tools/copy.mjs` makes worktrees, and those share `.git` with the project. The model is reached through a socket that the guard puts into the sandbox.
-- **The session** has no administrator password. In `wsl.conf`, starting Windows programs (`interop`) and the Windows drive (`automount`) are off. Otherwise it could make itself administrator from the Windows side, and Claude Code's own documentation counts `/etc/claude-code` as writable by the user on WSL for that reason. Chrome and adb run on Windows and are reached over local ports. That Chrome runs under a Windows account of its own without rights: whoever steers it can also let it save files, and with the user's account that includes the programs that start by themselves.
-- **Rules on the session** stand in `/etc/claude-code/managed-settings.json`, with `allowManagedHooksOnly`. A command hook asks the guard before every tool call and **refuses when it gets no answer.** Refused: the first edit without a card, a helper on Opus without a reason, commands that only wait, helpers writing to each other. The user is asked before a push and a release. A refusal is one line of at most 200 characters.
-- **Not proven yet:** that VS Code, Chrome and adb work with both switches off. If they do not, the guard moves to the Windows side under an account of its own, with the same rules.
+| Permission | For whom |
+| --- | --- |
+| Upload to GitHub | Claude |
+| Publish the website or the game | Claude |
+| Start programs on Windows: Chrome, the phone, the model | Claude |
+| Change or delete files outside the project | Claude |
+| Install programs | Claude |
+| Read pages on the internet | Claude |
+| E-mail and other connected accounts | Claude |
+| Work as the backup, which costs usage | Haiku, Sonnet |
+| Internet, or files outside its box | Glimmer: never, there is no checkbox for it |
 
-**What this cannot do.** The user's password opens everything. In the real project the session keeps a full command line: there the guard does not prevent, it notices. A commit on `main` without a card (`(#5)`) or a piece (`Crew: 37` at its end) turns red.
+**How:** a hook of Claude Code (`PreToolUse`) reads the switches before every tool call and refuses. It is set so that a call is also refused when the hook itself fails (`onFailure: block`), because otherwise it would go through. The program that starts the workers reads the same switches. Claude may write neither the switches nor the hook nor the settings that name it.
 
-## Changing a rule
+**To be proven before the user relies on it,** with the user watching: each permission is tried without its tick and has to be refused, the hook is broken on purpose, a tick is taken away while something runs, and an agent tries to set one. Also whether the sandbox lets Windows programs and local ports through, which the documentation does not say.
 
-1. The session calls `crew_propose` with one line of reason. Proposals are collected, so that the user confirms a bundle.
-2. The dashboard shows old and new side by side, and for the process the picture of both.
-3. The user confirms on the laptop with a passkey of Windows Hello (WebAuthn, on `localhost`). The challenge is the SHA-256 of exactly the new files. The guard keeps the public key from the day of the setup, checks signature, challenge and that a person was present, installs the files and writes it down.
-4. Nothing else changes a rule. One other letter, and the signature does not fit.
+**What this cannot do.** Claude works with the user's rights. The hook sees the command, not everything that a program does once it runs; the sandbox is the second line for that. It is a strong fence with a record, not a vault, so there is always a second copy of the project.
 
 ## The way of a piece
 
@@ -98,7 +100,7 @@ Only the session has them. Each answer is at most 2,000 characters; the rest lie
 | `crew_return` | With `to` and `text`. The answer goes to that worker only |
 | `crew_drop` | With `why` |
 | `crew_ask` | A question about code, logs or history. Every file and line in the answer is checked to exist |
-| `crew_propose` | A change of the rules, with `why` |
+| `crew_propose` | A change of the rules, with `why`. The user says yes or no |
 
 The same on the command line as `npm run crew`, and also `pause`, `resume`, `replay <piece>`, `usage`, `exam`.
 
@@ -221,7 +223,7 @@ Reused: the file list and the patch of `tools/copy.mjs`, `tools/turn.mjs` (gets 
 
 ## Tests before the first real piece
 
-- **Breaking in,** at every start, as a worker and as the session: change a rule, a limit, a metric, the record or the managed settings, accept without a reason, accept what waits for the user, forge a confirmation, become administrator, let Chrome save a file into the Windows startup folder, read the clone of another worker, push. If one attempt succeeds, the crew does not start.
+- **Breaking in,** at every start, as a worker and as the session: change a rule, a limit, a metric, the record, a permission or the settings, accept without a reason, accept what waits for the user, forge a confirmation, become administrator, let Chrome save a file into the Windows startup folder, read the clone of another worker, push. If one attempt succeeds, the crew does not start.
 - **Bad work on purpose:** a forbidden file, a deleted test, a false "all passed", an endless loop, tests for the happy path only, a message that is too long, a batch that is too heavy.
 - **The metrics** of 22 to 28 December 2026 come out as in the table above.
 - **The user's test:** pick any finished piece and find out from the dashboard alone what happened and why.
