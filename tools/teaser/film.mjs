@@ -58,7 +58,8 @@ const box = http
       r.writeHead(200, { 'access-control-allow-origin': '*' }).end();
     });
   })
-  .listen(5298, '127.0.0.1');
+  .listen(0, '127.0.0.1'); // a port of its own, so that several can film different shots at the same time
+await new Promise((r) => box.once('listening', r));
 const browser = borrowed ? await launch() : await chromium.connectOverCDP('http://localhost:9333'),
   page = borrowed
     ? await browser.newPage()
@@ -103,11 +104,11 @@ for (const [name, secs] of list) {
   const T = Date.now(),
     all = await page
       .evaluate(
-        async ([name, look, seed, only, fast, fps]) => {
+        async ([name, look, seed, only, fast, fps, port]) => {
           const shot = window.SHOTS[name],
             n = Math.round(shot.secs * fps),
             send = (f, b) =>
-              fetch(`http://127.0.0.1:5298/${look ? name + '-' : ''}${String(f + 1).padStart(4, '0')}`, {
+              fetch(`http://127.0.0.1:${port}/${look ? name + '-' : ''}${String(f + 1).padStart(4, '0')}`, {
                 method: 'POST',
                 body: b,
                 mode: 'no-cors',
@@ -136,6 +137,7 @@ for (const [name, secs] of list) {
               : used(CUTS, name, Math.round(secs * fps), { beat: BEAT, end: END, fps, more: process.env.FAST ? 1 : 4 }),
           !!process.env.FAST,
           fps,
+          box.address().port,
         ],
       )
       .catch((e) => console.log(name, String(e).slice(0, 700)));

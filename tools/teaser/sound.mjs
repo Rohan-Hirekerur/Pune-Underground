@@ -2,18 +2,17 @@
 //   node tools/teaser/sound.mjs [shot,shot...]      writes data/teaser/<shot>.wav for each shot of the cut, and <shot>-2.wav for the other car in it
 //   PLAN=tools/teaser/edit2.mjs before it: the second teaser. For the shots that a plan names in APART, engine and tyres come one by one as well: <shot>-engine.wav, <shot>-tyres.wav
 import { browse } from '../programs.mjs';
+import { settings } from './frames.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 const ROOT = path.join(import.meta.dirname, '../..'),
-  {
-    APART = [],
-    CUTS,
-    SCENES = 'tools/teaser/shots.js',
-  } = await import(pathToFileURL(path.join(ROOT, process.env.PLAN ?? 'tools/teaser/edit.mjs')).href),
+  plan = await import(pathToFileURL(path.join(ROOT, process.env.PLAN ?? 'tools/teaser/edit.mjs')).href),
+  { APART = [], CUTS, SCENES = 'tools/teaser/shots.js' } = plan,
+  { fps, shots } = settings(plan),
   WIDE = !!process.env.WIDE,
-  OUT = path.join(ROOT, 'data/teaser', WIDE ? 'wide' : ''),
+  OUT = path.join(ROOT, shots, WIDE ? 'wide' : ''),
   only = process.argv[2]?.split(','),
   names = [...new Set(CUTS.map((c) => c[1]))].filter(
     (n) => n && (!only || only.includes(n)) && fs.existsSync(path.join(OUT, `${n}.json`)),
@@ -34,8 +33,8 @@ try {
   const { Audio } = await import('/src/game/audio.js'), { SHOTS } = await import('/${SCENES}'); // in here, so that a failure is reported
   const APART = ${JSON.stringify(APART)};
   for (const [name, part] of ${JSON.stringify(names)}.flatMap((n) => [[n, ''], ...(SHOTS[n].second ? [[n, '-2']] : []), ...(APART.includes(n) ? [[n, '-engine'], [n, '-tyres']] : [])])) {
-    const { log, calls, moves } = await (await fetch('/data/teaser/${WIDE ? 'wide/' : ''}' + name + '.json')).json(), shot = SHOTS[name], second = part === '-2', car = second ? shot.second.car : shot.car, revs = second ? shot.second.revs : shot.revs, SR = 44100,
-      c = new OfflineAudioContext(2, Math.round((log.length / 30) * SR), SR), a = new Audio();
+    const { log, calls, moves } = await (await fetch('/${shots}/${WIDE ? 'wide/' : ''}' + name + '.json')).json(), shot = SHOTS[name], second = part === '-2', car = second ? shot.second.car : shot.car, revs = second ? shot.second.revs : shot.revs, SR = 44100,
+      c = new OfflineAudioContext(2, Math.round((log.length / ${fps}) * SR), SR), a = new Audio();
     a.music.start = () => {}; a.volume(1); a.voice(car); a.start(c); a.inside(!second && shot.view === 3);
     if (part === '-engine') a.squeal.update = () => {};
     if (part === '-tyres') a.roar.update = () => {};
@@ -50,7 +49,7 @@ try {
       for (; !second && k < calls.length && calls[k][0] <= t + 1e-3; k++) { const [, what, ...rest] = calls[k]; if (what !== 'update') a[what](...rest); }
     };
     act(0);
-    for (let f = 1; f < log.length; f++) c.suspend(f / 30).then(() => { act(f / 30); c.resume(); });
+    for (let f = 1; f < log.length; f++) c.suspend(f / ${fps}).then(() => { act(f / ${fps}); c.resume(); });
     const b = await c.startRendering(), l = b.getChannelData(0), r = b.getChannelData(1), both = new Float32Array(l.length * 2);
     for (let q = 0; q < l.length; q++) { both[q * 2] = l[q]; both[q * 2 + 1] = r[q]; }
     await say('/wav/' + name + part, both);

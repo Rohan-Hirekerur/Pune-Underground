@@ -110,8 +110,9 @@ await new Promise((ready) => {
       if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end();
       r.setHeader(
         'content-type',
-        { '.js': 'text/javascript', '.mjs': 'text/javascript', '.jpg': 'image/jpeg' }[path.extname(f)] ??
-          'application/octet-stream',
+        { '.js': 'text/javascript', '.mjs': 'text/javascript', '.jpg': 'image/jpeg', '.json': 'application/json' }[
+          path.extname(f)
+        ] ?? 'application/octet-stream',
       ).end(fs.readFileSync(f));
     });
   server.listen(0, '127.0.0.1', () =>

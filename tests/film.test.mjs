@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { settings, used } from '../tools/teaser/frames.mjs';
+import { CUTS, END, HEARD, TEXT } from '../tools/lyrics/one-to-four.mjs';
+import { SHOTS } from '../tools/lyrics/scenes.js';
 
 test('a plan that says nothing is filmed as the teasers were: 30 pictures a second, 4K, in data/teaser', () => {
   assert.deepEqual(settings({}), { fps: 30, dpr: 2, shots: 'data/teaser' });
@@ -32,9 +34,35 @@ test('only the pictures that the cut shows are filmed, and a few on either side'
 });
 test('the tools ask for these numbers, and have none of their own left', () => {
   const read = (f) => fs.readFileSync(new URL(`../tools/teaser/${f}`, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''); // prettier-ignore
-  for (const f of ['film.mjs', 'cut.mjs', 'picture.js']) {
+  for (const f of ['film.mjs', 'cut.mjs', 'picture.js', 'sound.mjs']) {
     assert.match(read(f), /from '\.\/frames\.mjs'|\/tools\/teaser\/frames\.mjs/, `${f} uses frames.mjs`);
     assert.doesNotMatch(read(f), /\* 30\b|\/ 30\b|'-framerate', '30'|'-g', '30'/, `${f} still counts 30 a second`);
   }
   assert.doesNotMatch(read('film.mjs'), /every: [^\n]*sub: 1, seed, send \}/, 'a quick look needs the pace too');
+});
+test('several can film at once: no fixed port for the pictures', () => {
+  const film = fs.readFileSync(new URL('../tools/teaser/film.mjs', import.meta.url), 'utf8');
+  assert.match(film, /\.listen\(0, '127\.0\.0\.1'\)/);
+  assert.doesNotMatch(film, /127\.0\.0\.1:\d/);
+});
+test('the first music video: every clip exists, is long enough, and comes after the one before', () => {
+  CUTS.forEach(([t, shot, from], i) => {
+    const to = CUTS[i + 1]?.[0] ?? END;
+    assert.ok(SHOTS[shot], `there is no shot ${shot}`);
+    assert.ok(to > t, `the clip at ${t.toFixed(1)} s ends before it begins`);
+    assert.ok(from + to - t <= SHOTS[shot].secs + 0.02, `${shot} at ${t.toFixed(1)} s is over before its clip is`);
+  });
+  for (const [shot] of HEARD)
+    assert.ok(
+      CUTS.some((c) => c[1] === shot),
+      `${shot} is heard but not seen`,
+    );
+});
+test('and every line on it has its English, and none lies over the next', () => {
+  assert.ok(TEXT.length > 40);
+  TEXT.forEach((l, i) => {
+    assert.ok(l.en, `no English for ${l.mr}`);
+    assert.ok(l.to > l.from, l.mr);
+    if (i) assert.ok(l.from >= TEXT[i - 1].to - 1e-6, `${l.mr} begins too early`);
+  });
 });
