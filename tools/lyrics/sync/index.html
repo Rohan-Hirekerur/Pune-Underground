@@ -38,22 +38,25 @@ nav [aria-pressed=true] span{color:#1f3a10}
 h2{font:700 26px/1.1 Khand,sans-serif;margin:0 0 4px}
 .hint{color:var(--dim);margin:0 0 12px;max-width:68ch}
 .part{color:var(--amber);font-weight:600;padding:14px 0 4px}
-.row{display:grid;grid-template-columns:74px 44px 44px minmax(0,1fr) auto;gap:6px;align-items:center;padding:3px 0}
+.row{display:grid;grid-template-columns:74px 44px 44px auto minmax(0,1fr) auto;gap:6px;align-items:center;padding:3px 0}
 .row .t{font-variant-numeric:tabular-nums;padding:0;background:none;color:var(--dim);text-align:left}
 .row.set .t{color:var(--lime)}
 .row input{width:100%;background:var(--up);border:0;border-radius:8px;color:var(--ink);font:500 21px/1.3 Khand,Mukta,sans-serif;padding:7px 12px;min-height:44px}
 .row.on input{background:#12351a;color:var(--lime)}
 .row.off input{text-decoration:line-through;color:#7d8781}
 .row .n{padding:0}
+.row .here{padding:0 10px}
 .row .x{color:var(--dim);font-size:14px;padding:0 12px}
+#unsure{color:var(--amber);font-weight:600;margin:0 0 12px}
+.ask{color:var(--amber);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:0 0 10px}
 #say{color:var(--amber);min-height:24px;margin:0}
 textarea{width:100%;height:150px;background:var(--up);color:var(--ink);border:0;border-radius:8px;padding:12px;font:14px/1.5 ui-monospace,monospace;margin-top:10px}
-@media(max-width:700px){nav{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:62px 44px 44px minmax(0,1fr)}.row input{grid-column:1/-1;grid-row:1}.row .x{justify-self:end}#pad{min-height:230px}.row{padding:8px 0;border-bottom:1px solid #222825}}
+@media(max-width:700px){nav{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:62px 44px 44px auto minmax(0,1fr)}.row input{grid-column:1/-1;grid-row:1}.row .x{justify-self:end}#pad{min-height:230px}.row{padding:8px 0;border-bottom:1px solid #222825}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<header><h1>Tap the lyrics</h1><p>One press at the start of each line. Four songs, about ten minutes.</p></header>
+<header><h1>Tap the lyrics</h1><p>Hold the key for as long as a line is sung. Every mark is saved by itself.</p></header>
 <main>
 <nav id="songs"></nav>
 <div id="pad" role="button" tabindex="0" aria-label="Mark the start of the next line">
@@ -65,14 +68,17 @@ textarea{width:100%;height:150px;background:var(--up);color:var(--ink);border:0;
 <div class="bar"><input type="range" id="seek" min="0" max="100" step="0.05" value="0" aria-label="Position in the song"><output id="clock">0:00</output></div>
 <div class="tools">
   <button class="go" id="play">Play</button>
+  <button id="slow">Slower</button>
   <button id="skip">Not sung (N)</button>
   <button id="undo">Undo, 4 s back (Z)</button>
   <button id="check">Check from the start</button>
   <button id="copy">Copy the times</button>
 </div>
 <p id="say" role="status"></p>
+<p class="hint" id="kept" role="status"></p>
 <h2>The lines</h2>
-<p class="hint">Press a time to hear that line again. − and + move it by a tenth of a second. If other words are sung, write them in. Everything is kept in this browser.</p>
+<p class="hint">Press a time to hear that line again. − and + move it by a tenth of a second, and “Here” puts it where the song is now. If other words are sung, write them in. Everything is saved at once.</p>
+<p id="unsure" role="status"></p>
 <div id="lines"></div>
 <div id="out"></div>
 </main>
@@ -81,14 +87,21 @@ textarea{width:100%;height:150px;background:var(--up);color:var(--ink);border:0;
 const $ = (i) => document.getElementById(i), audio = new Audio(), LATE = 0.12; // a finger comes a little after the ear
 let songs = [], song, at = 0, mode = 'tap', turn = 0, saved = {};
 try { saved = JSON.parse(localStorage.getItem('lyrics') || '{}'); } catch {}
-const keep = () => { try { saved[song.id] = song.rows; localStorage.setItem('lyrics', JSON.stringify(saved)); } catch {} };
+const keep = () => { try { saved[song.id] = song.rows; localStorage.setItem('lyrics', JSON.stringify(saved)); } catch {} clearTimeout(later); later = setTimeout(send, 400, song.id, song.rows); };
+// into the project, when the page comes from tools/lyrics/sync.mjs
+let later, held = null;
+async function send(id, rows) {
+  let ok = false;
+  try { ok = (await fetch(`times/${id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(rows) })).ok; } catch {}
+  $('kept').textContent = ok ? 'Saved in the project.' : 'Not saved in the project, only in this browser. Is the program still running?';
+}
 const time = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 const say = (t) => ($('say').textContent = t);
 const next = () => song.rows.findIndex((r, i) => i >= at && !r.off);
 function pad() {
   const i = next(), r = song.rows[i], before = song.rows.slice(0, i < 0 ? undefined : i).filter((q) => q.t != null && !q.off).at(-1);
   if (mode === 'check') {
-    const now = song.rows.filter((q) => q.t != null && !q.off && q.t <= audio.currentTime + 0.05).sort((a, b) => a.t - b.t).at(-1);
+    const last = song.rows.filter((q) => q.t != null && !q.off && q.t <= audio.currentTime + 0.05).sort((a, b) => a.t - b.t).at(-1), now = last?.e != null && last.e < audio.currentTime ? null : last;
     $('now').textContent = 'Checking: does each line appear when it is sung?';
     $('big').textContent = now ? now.line : '…'; $('next').textContent = '';
     $('how').textContent = 'Tap to go back to marking.';
@@ -98,7 +111,7 @@ function pad() {
   $('big').textContent = r ? r.line : 'Done!';
   const after = song.rows.slice(i + 1).find((q) => !q.off);
   $('next').textContent = r && after ? after.line : '';
-  $('how').textContent = !r ? 'Now press “Check from the start”, then “Copy the times”.' : audio.paused ? 'Press Play. Then tap here, or press space, the moment this line begins.' : 'Tap here or press space when this line begins';
+  $('how').textContent = !r ? 'Now press “Check from the start”. If it looks right, tell Claude.' : audio.paused ? 'Press Play. Then hold space, or a finger here, for as long as this line is sung.' : 'Hold space, or a finger here, while this line is sung';
 }
 function list() {
   $('lines').replaceChildren(...song.rows.flatMap((r, i) => {
@@ -111,9 +124,10 @@ function list() {
     input.oninput = () => { r.line = input.value; keep(); };
     d.append(
       b('t', '', 'Hear this line', () => { if (r.t == null) return; mode = 'check'; audio.currentTime = Math.max(0, r.t - 1); audio.play(); }),
-      b('n', '−', 'A tenth of a second earlier', () => move(i, -0.1)), b('n', '+', 'A tenth of a second later', () => move(i, 0.1)), input,
-      b('x', '', 'Is this line sung', () => { r.off = !r.off; if (r.off) r.t = null; keep(); show(); pad(); }));
+      b('n', '−', 'A tenth of a second earlier', () => move(i, -0.1)), b('n', '+', 'A tenth of a second later', () => move(i, 0.1)), b('n here', 'Here', 'Put this line where the song is now', () => here(i)), input,
+      b('x', '', 'Is this line sung', () => { r.off = !r.off; if (r.off) r.t = r.e = null; keep(); show(); pad(); }));
     out.push(d);
+    if (r.ask) { const a = document.createElement('div'); a.className = 'ask'; a.append(r.ask, b('', 'It is right now', 'This line is right now', () => { delete r.ask; a.remove(); keep(); show(); })); out.push(a); }
     return out;
   }));
   show();
@@ -125,10 +139,14 @@ function show() {
     d.querySelector('.t').textContent = r.t != null ? time(r.t) : '–';
     d.querySelector('.x').textContent = r.off ? 'It is sung' : 'Not sung';
   });
+  const asks = song.rows.filter((r) => r.ask).length;
+  $('unsure').textContent = asks ? `${asks} lines have a question in amber. The rest only needs a listen.` : '';
   const n = song.rows.filter((r) => r.t != null || r.off).length;
   const s = $(`song-${song.id}`)?.querySelector('span'); if (s) s.textContent = `${n} of ${song.rows.length} lines`;
 }
-const move = (i, d) => { const r = song.rows[i]; if (r.t == null) return; r.t = Math.max(0, +(r.t + d).toFixed(2)); keep(); show(); };
+// the length of the line stays as it was
+const here = (i) => { const r = song.rows[i], t = +Math.max(0, audio.currentTime - (audio.paused ? 0 : LATE)).toFixed(2); if (r.e != null) r.e = r.t == null ? null : +(r.e + t - r.t).toFixed(2); r.t = t; r.off = false; keep(); show(); };
+const move = (i, d) => { const r = song.rows[i]; if (r.t == null) return; r.t = Math.max(0, +(r.t + d).toFixed(2)); if (r.e != null) r.e = +(r.e + d).toFixed(2); keep(); show(); };
 function tap() {
   if (!song?.ready) return;
   if (mode === 'check') { mode = 'tap'; const last = song.rows.findLastIndex((r) => r.t != null || r.off); at = last + 1; pad(); show(); return; }
@@ -136,18 +154,27 @@ function tap() {
   if (i < 0) return;
   if (audio.paused) return void audio.play();
   song.rows[i].t = +Math.max(0, audio.currentTime - LATE).toFixed(2);
+  song.rows[i].e = null; held = song.rows[i];
   at = i + 1; keep(); pad(); show();
-  $('pad').classList.add('hit'); setTimeout(() => $('pad').classList.remove('hit'), 110);
+  $('pad').classList.add('hit');
 }
-function skip() { if (mode !== 'tap') return; const i = next(); if (i < 0) return; song.rows[i].off = true; song.rows[i].t = null; at = i + 1; keep(); pad(); show(); }
+// a short press marks only the start: then the line stays until the next one
+function release() {
+  $('pad').classList.remove('hit');
+  if (!held) return;
+  const end = +(audio.currentTime - LATE).toFixed(2);
+  if (end - held.t > 0.4) { held.e = end; keep(); }
+  held = null;
+}
+function skip() { if (mode !== 'tap') return; const i = next(); if (i < 0) return; song.rows[i].off = true; song.rows[i].t = song.rows[i].e = null; at = i + 1; keep(); pad(); show(); }
 function undo() {
   mode = 'tap';
   let i = at - 1; if (i < 0) return;
-  const r = song.rows[i]; r.t = null; r.off = false; at = i;
+  const r = song.rows[i]; r.t = r.e = null; r.off = false; at = i;
   audio.currentTime = Math.max(0, audio.currentTime - 4); keep(); pad(); show();
 }
 async function pick(s) {
-  const mine = ++turn;
+  const mine = ++turn; held = null;
   audio.pause(); song = s; mode = 'tap'; say('');
   s.rows ??= saved[s.id]?.length ? saved[s.id] : s.lines.map((l) => ({ ...l, t: null, off: false }));
   at = s.rows.findLastIndex((r) => r.t != null || r.off) + 1;
@@ -174,6 +201,9 @@ setInterval(() => { if (!song?.ready) return; if (document.activeElement !== $('
 $('seek').oninput = () => (audio.currentTime = +$('seek').value);
 $('play').onclick = () => (audio.paused ? audio.play() : audio.pause());
 $('pad').onpointerdown = (e) => { e.preventDefault(); tap(); };
+for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, release);
+addEventListener('keyup', (e) => e.code === 'Space' && release());
+$('slow').onclick = () => { audio.playbackRate = audio.playbackRate === 1 ? 0.75 : 1; $('slow').textContent = audio.playbackRate === 1 ? 'Slower' : 'Normal speed'; };
 $('skip').onclick = skip; $('undo').onclick = undo;
 $('check').onclick = () => { mode = 'check'; audio.currentTime = 0; audio.play(); show(); };
 addEventListener('keydown', (e) => {
@@ -192,8 +222,9 @@ $('copy').onclick = async () => {
 };
 const start = async (state) => {
   if (state?.saved) saved = state.saved;
+  try { const r = await fetch('times'); if (r.ok) saved = { ...saved, ...(await r.json()) }; } catch {}
   try { const r = await fetch('songs.json'); songs = await r.json(); } catch { $('big').textContent = 'The words did not load. Reload the page.'; return; }
-  $('songs').replaceChildren(...songs.map((s) => { const b = document.createElement('button'), n = document.createElement('b'), w = document.createElement('span'); n.textContent = s.mr; const d = saved[s.id]?.filter((r) => r.t != null || r.off).length ?? 0; w.textContent = d ? `${d} of ${s.lines.length} lines` : `${s.lines.length} lines`; b.append(n, w); b.id = `song-${s.id}`; b.onclick = () => { b.blur(); pick(s); }; return b; }));
+  $('songs').replaceChildren(...songs.map((s) => { const b = document.createElement('button'), n = document.createElement('b'), w = document.createElement('span'); n.textContent = s.mr; const d = saved[s.id]?.filter((r) => r.t != null || r.off).length ?? 0; w.textContent = d ? `${d} of ${saved[s.id].length} lines` : `${s.lines.length} lines`; b.append(n, w); b.id = `song-${s.id}`; b.onclick = () => { b.blur(); pick(s); }; return b; }));
   pick(songs.find((s) => s.id === state?.id) ?? songs[0]);
 };
 window.claude?.hot?.snapshot?.(() => ({ saved: Object.fromEntries(songs.map((s) => [s.id, s.rows ?? saved[s.id]]).filter((q) => q[1])), id: song?.id }));
