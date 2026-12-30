@@ -20,8 +20,9 @@ const BEAT = 60 / 140,
   flashes = (t) => (t > CALL && t < CALL + 0.15) || (t > CALL + BEAT && t < CALL + BEAT + 0.15);
 // v: metres a second. cast: [kind, metres ahead, to the right, its speed]. side: where in the lane, or [before, after, when]. press: what is pressed besides
 // lets one of the cast change its place in the lane: by so many metres, from this second on
-const moves = (by, from) => (t, R, s) => (s.cast[0].lat = s.cast[0].want = s.own[0] + by * ease((t - from) / 0.9));
-const ride = ({
+export const moves = (by, from) => (t, R, s) =>
+  (s.cast[0].lat = s.cast[0].want = s.own[0] + by * ease((t - from) / 0.9));
+export const ride = ({
   v = 14,
   gear = v > 24 ? 4 : v > 14 ? 3 : 2,
   cast = [],
@@ -71,7 +72,7 @@ const ride = ({
   ...o,
 });
 // Where: [area, x, z, heading]
-const at = (area, ...p) => ({ area, at: p }),
+export const at = (area, ...p) => ({ area, at: p }),
   KARVE = at('karve-road', -1308, 1166, 2.65),
   FLYOVER = at('karve-road', -1463.3, 1254.8, 2.647),
   METRO = at('karve-road', -872, 944, 2.66),
@@ -92,6 +93,7 @@ const at = (area, ...p) => ({ area, at: p }),
 const back = (cam, o = {}) => ride({ ...PAUD, v: 0, gear: 1, room: 60, traffic: 0.3, before: 1.6, lamps: 0.5, press: (t, R) => (t > 2.9 ? { brake: 0, throttle: R.P.vf < -0.1 ? 1 : 0, handbrake: 1, steer: 0 } : { throttle: 0, steer: 0, brake: R.P.vf > -1.7 ? 0.6 : 0 }), cam, ...o }); // prettier-ignore
 const poem = (cam, o = {}) => ride({ ...PAUD, v: 7, cast: [['truck', 10, 0, 7]], room: 70, traffic: 0.5, lamps: 0.6, cam, ...o }); // prettier-ignore
 const rick = (cam, o = {}) => ride({ ...KELKAR, v: 6, cast: [['auto', 8, 0, 6]], room: 50, traffic: 0.5, lamps: 0.5, cam, ...o }); // prettier-ignore
+export { rides };
 export const SHOTS = {
   // the intro
   nal: ride({ ...KELKAR, seed: 6, v: 8, far: 900, fog: 0.0014, light: () => 1.5, cam: rides([[-28, -17], [17, 9], [3, 1]], [10, 0, 0], 60) }), // prettier-ignore
