@@ -197,7 +197,8 @@ Nobody reports a number about themselves, and workers never see theirs. What fol
   - **Not together with the game.** Both do not fit on the card: the game stays smooth, the model falls to about 10 tokens/s and stays slow until it is started again. So it is unloaded while the user plays or something is filmed (`pause`).
   - **Not while the display is off.** Windows then goes into Modern Standby and the model falls to between 4 and 19 tokens/s. A request to stay awake (`ES_SYSTEM_REQUIRED`) did not prevent it. What to do about it is still to be decided with the user.
   - **It gets stuck on a hard search for a cause,** and then uses up its time. This is what climbing is for.
-  - Reading pictures has not been tried with it.
+  - **It reads pictures,** with its vision file (`--mmproj`) and without the helper. On two photos it described and counted correctly, but missed a tower that floated 2.5 m above the ground.
+  - **It does not model landmarks for now** (user, 1 January 2027: the results for Fergusson College were "not too good. For now you continue to do that piece"). It built the college from photos in three passes, without seeing our model. So landmarks stay with the session.
 - **In reserve, never tested:** Qwen4-35B-A3B as `UD-IQ4_XS`, which reads pictures. 32 GB, too large for the card alone, so part of it would run from ordinary memory. SHA-256 of its two files: `9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832` and `419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4`.
 - **Code recipes** run in Qwen Code (Apache 2.0) without a screen. OpenCode is the reserve. All other recipes are one question with a fixed form of the answer, straight to the model.
 - **Haiku and Sonnet** through `claude -p` with a token that only the guard has. It counts against the same limits, so there is a daily cap.
