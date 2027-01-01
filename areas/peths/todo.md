@@ -1,13 +1,11 @@
 # The Peths: what is left to do
 
-A first draft, built by `npm run area -- peths` on 1 January 2027 from OpenStreetMap (state of 2027-01-01). It has 67.25 km of road, 4402 buildings, 717 buildings with shops and 21 junctions with signals. 128 of 128 streets have a Marathi name, 296 road boards and 17 name boards of public places are up.
+A first draft, built by `npm run area -- peths` on 1 January 2027 from OpenStreetMap (state of 2027-01-01). It has 67.25 km of road, 4402 buildings, 706 buildings with shops and 21 junctions with signals. 128 of 128 streets have a Marathi name, 296 road boards and 17 name boards of public places are up.
 
 This list is what the script could not build, or had to guess. Tick what is done, and write notes under an item as `  - text`: both stay when the script runs again. Settings are in [area.json](area.json), explained in [areas/README.md](../README.md). The links into the game need `npm run dev`.
 
 ## Streets: wrong or missing
 
-- [ ] **The start place Shaniwar Wada is not on a road.** The car starts beside it. [in the game](http://localhost:5199/play?area=peths&at=937,-117,0) · [on the map](https://www.openstreetmap.org/?mlat=18.52156&mlon=73.85518#map=19/18.52156/73.85518) · x 937, z -117 <!-- place-off-shaniwarwada -->
-  - Fix: Change its x, z and h in `"places"`, or delete `"places"` from area.json to have them chosen again.
 - [ ] **149 m of street around Riverside Road is cut off from the rest.** No traffic reaches it and you cannot drive to it. [in the game](http://localhost:5199/play?area=peths&at=-191,471,0) · [on the map](https://www.openstreetmap.org/?mlat=18.51624&mlon=73.84449#map=19/18.51624/73.84449) · x -191, z 471 <!-- island-678726143-7145818388 -->
   - Fix: Usually a missing link in the map data, or a road that only joins outside the area. Move the edge (`"play"`) to include the link or to leave the piece out.
 
@@ -251,24 +249,24 @@ For these a gate, a sign or a small shrine is enough. `"landmarks"` in area.json
   - Fix: Edit `"places"` in area.json (`mr`, `en`, `line`, and `x, z, h` if the spot is dull).
 - [ ] **11 public places have no Marathi name on the map.** They have no name board. <!-- public-names -->
   - Fix: Add those worth a board to `"public"` in area.json as `{"mr": "", "en": "", "x": 0, "z": 0, "c": 1}`: The Phoenix Library (297, 803), Vishrambag Wada (726, 746), Siddharth Free Reading Room & Library (1102, 8), Studyrooms library (497, 1308), Ahilya Library (-191, 1488), Lokmanya Vachanalay (-10, 1300), S.P. College Library (339, 1397), Saraswati Abhyasika (656, 1704), Phoenix Library (294, 799), Pune Nagar Vachan Mandir (1028, 547), Shaniwar Peth Sub Post Office (820, 225).
-- [ ] **5 well-known shops here have no parody yet.** Each became a general shop of the same kind. <!-- parodies -->
-  - Fix: Invent one for the best of them in `HEROES` (tools/city/brands.mjs), then paint it: `node tools/build-signs.mjs signs`. They are: Monginis, Manyavar, Yamaha, Vijay Sales, Tanishq.
+- [ ] **4 well-known shops here have no parody yet.** Each became a general shop of the same kind. <!-- parodies -->
+  - Fix: Invent one for the best of them in `HEROES` (tools/city/brands.mjs), then paint it: `node tools/build-signs.mjs signs`. They are: Monginis, Yamaha, Vijay Sales, Tanishq.
 - [ ] **54 streets have no road board: only the 73 biggest fit on the sheet.** Their names still appear on screen. <!-- road-boards -->
   - Fix: A larger sheet, or shared ones. Without a board: Veer Santaji Ghorpade Marg, Balgandharva Bridge, Agarwal Marg, Appasaheb Athawale Path, Kavi Honaji Marg, Hanmantram Ramnath Rathi Path, Amrale Road, Jnana Prabodhini Marg, Ahitagni Rajwade Marg, HN Apte Path, Bhat Bol, Kakasaheb Chachar Path and 42 more.
-- [ ] **16 kinds of shop are unknown to the game.** They became offices. <!-- shop-kinds -->
-  - Fix: Add them to `KIND` in tools/city/brands.mjs: cinema (4), telecommunication (3), planetarium (1), musical_instrument (1), fountain (1), bookmaker (1), beverages (1), medical_supply (1), craft (1), printer_ink (1), kitchen (1), interior_decoration (1), department_store (1), religion (1), electrical (1), marketplace (1).
+- [ ] **15 kinds of shop are unknown to the game.** They became offices. <!-- shop-kinds -->
+  - Fix: Add them to `KIND` in tools/city/brands.mjs: telecommunication (3), planetarium (1), musical_instrument (1), fountain (1), bookmaker (1), beverages (1), medical_supply (1), craft (1), printer_ink (1), kitchen (1), interior_decoration (1), department_store (1), electrical (1), marketplace (1), cinema (1).
 - [ ] **1 road board found no corner to stand on.** Painted, but not standing anywhere. <!-- board-spots -->
   - Fix: Riverside Road. Free a spot with `"clear"`, or leave it.
 
 ## Smaller things
 
-- [ ] **2 bus stops without a shelter.** No footpath wide enough was found next to them. [in the game](http://localhost:5199/play?area=peths&at=691,757,0) · [on the map](https://www.openstreetmap.org/?mlat=18.51365&mlon=73.85285#map=19/18.51365/73.85285) · x 691, z 757 <!-- bus-stops -->
-  - Fix: Vishrambag Wada, Vishrambag Wada. Free a spot with `"clear"`.
 - [ ] **15 playgrounds and pitches are plain grass.** Grass and trees. <!-- pitches -->
   - Fix: Goal posts, nets and floodlights would be new small models.
 
 ## Done
 
+- [x] **The start place Shaniwar Wada is not on a road.** The car starts beside it. [in the game](http://localhost:5199/play?area=peths&at=937,-117,0) · [on the map](https://www.openstreetmap.org/?mlat=18.52156&mlon=73.85518#map=19/18.52156/73.85518) · x 937, z -117 <!-- place-off-shaniwarwada -->
+- [x] **2 bus stops without a shelter.** No footpath wide enough was found next to them. [in the game](http://localhost:5199/play?area=peths&at=691,757,0) · [on the map](https://www.openstreetmap.org/?mlat=18.51365&mlon=73.85285#map=19/18.51365/73.85285) · x 691, z 757 <!-- bus-stops -->
 - [x] **Mahatma Phule Mandai (महात्मा फुले मंडई), marketplace.** A plain building without its own look. [in the game](http://localhost:5199/play?area=peths&at=1054,840,0) · [on the map](https://www.openstreetmap.org/way/65486228) · x 1054, z 840 <!-- place-way-65486228 -->
 - [x] **17 streets have no Marathi name on the map.** They have no road board, and only the English name appears on screen. <!-- road-names -->
 - [x] **No car gets through a lane.** The area cannot open like this. [in the game](http://localhost:5199/play?area=peths&at=1240,398,0) · [on the map](https://www.openstreetmap.org/?mlat=18.51690&mlon=73.85805#map=19/18.51690/73.85805) · x 1240, z 398 <!-- sanity-lane-1240-398 -->

@@ -12,7 +12,7 @@
     {"id":"shivajinagar","mr":"शिवाजीनगर","en":"Shivajinagar","line":"Trains, metro, buses. All of them that way","x":413.2,"z":-853.7,"h":-2.015},
     {"id":"ganeshkhind","mr":"गणेशखिंड रस्ता","en":"Ganeshkhind Road","line":"Road, flyover, metro. The jam is on all three","x":148.9,"z":-1120.5,"h":-2.904},
     {"id":"university","mr":"विद्यापीठ चौक","en":"University Chowk","line":"Everyone is early for the lecture. Nobody is past the signal","x":-1703,"z":-2267.3,"h":-2.505},
-    {"id":"modelcolony","mr":"मॉडेल कॉलनी","en":"Model Colony","line":"Bungalows, old trees, and a lake that keeps to itself","x":-497.2,"z":-862.2,"h":-0.035}
+    {"id":"modelcolony","mr":"मॉडेल कॉलनी","en":"Model Colony","line":"Bungalows, old trees, and a lake that keeps to itself","x":-702.7,"z":-1108,"h":-0.27}
   ],
   "names": {
     "Baner Road": ["बाणेर रस्ता","Baner Road"],

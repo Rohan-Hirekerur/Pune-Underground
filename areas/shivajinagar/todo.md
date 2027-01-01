@@ -6,8 +6,6 @@ This list is what the script could not build, or had to guess. Tick what is done
 
 ## Streets: wrong or missing
 
-- [ ] **The start place Model Colony is not on a road.** The car starts beside it. [in the game](http://localhost:5199/play?area=shivajinagar&at=-497,-862,0) · [on the map](https://www.openstreetmap.org/?mlat=18.52830&mlon=73.84159#map=19/18.52830/73.84159) · x -497, z -862 <!-- place-off-modelcolony -->
-  - Fix: Change its x, z and h in `"places"`, or delete `"places"` from area.json to have them chosen again.
 - [ ] **Signals left out near Balgandharva Bridge.** Traffic crosses here without lights. [in the game](http://localhost:5199/play?area=shivajinagar&at=317,-206,0) · [on the map](https://www.openstreetmap.org/?mlat=18.52236&mlon=73.84930#map=19/18.52236/73.84930) · x 317, z -206 <!-- signal-32--21 -->
   - Fix: The junction is drawn in a way the script does not follow, often because its arms are very short. Look at it on the map first.
 
@@ -173,6 +171,7 @@ For these a gate, a sign or a small shrine is enough. `"landmarks"` in area.json
 
 ## Done
 
+- [x] **The start place Model Colony is not on a road.** The car starts beside it. [in the game](http://localhost:5199/play?area=shivajinagar&at=-497,-862,0) · [on the map](https://www.openstreetmap.org/?mlat=18.52830&mlon=73.84159#map=19/18.52830/73.84159) · x -497, z -862 <!-- place-off-modelcolony -->
 - [x] **Roads of different heights are joined on Sangamwadi Bridge.** The area cannot open like this. [in the game](http://localhost:5199/play?area=shivajinagar&at=779,-1260,0) · [on the map](https://www.openstreetmap.org/?mlat=18.53190&mlon=73.85368#map=19/18.53190/73.85368) · x 779, z -1260 <!-- sanity-levels-779--1260 -->
 - [x] **Roads of different heights are joined on a lane.** The area cannot open like this. [in the game](http://localhost:5199/play?area=shivajinagar&at=878,-1176,0) · [on the map](https://www.openstreetmap.org/?mlat=18.53114&mlon=73.85462#map=19/18.53114/73.85462) · x 878, z -1176 <!-- sanity-levels-878--1176 -->
 - [x] **Roads of different heights are joined on Ganeshkhind Road.** The area cannot open like this. [in the game](http://localhost:5199/play?area=shivajinagar&at=-1816,-2358,0) · [on the map](https://www.openstreetmap.org/?mlat=18.54183&mlon=73.82910#map=19/18.54183/73.82910) · x -1816, z -2358 <!-- sanity-levels--1816--2358 -->

@@ -4,10 +4,9 @@
 // npm run copy -- trees --patch      writes its changes into a file, new files included, and says how to bring them here
 // npm run copy -- trees --remove     deletes it, unless it holds lines that this folder does not have (--force: even then)
 // A copy whose folder is gone, say after the temporary files were cleared away, is listed as "gone", and --remove forgets it.
-// They stand in the folder for temporary files, or in --in=<folder>. Nothing is committed in a copy.
+// They stand beside the project, in ../pune-copies, or in --in=<folder>: 5 GB each, too much for temporary files that are kept in memory. Nothing is committed in a copy.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 const ROOT = path.join(import.meta.dirname, '..'),
   // Without the heights, the map builder guesses the floors of nearly every house. The installed packages must be real: Vite does not follow links out of the folder.
@@ -81,7 +80,7 @@ else if (has('patch') || has('remove')) {
   }
 } else {
   const dir = path.join(
-    path.resolve(args.find((a) => a.startsWith('--in='))?.slice(5) ?? path.join(os.tmpdir(), 'pune-copies')),
+    path.resolve(args.find((a) => a.startsWith('--in='))?.slice(5) ?? path.join(ROOT, '..', 'pune-copies')),
     name,
   );
   if (fs.existsSync(dir)) stop(`${dir} exists already.`);

@@ -767,3 +767,8 @@ Finished work, oldest first, with the measurements behind it. What is still to d
   - The map had drawn its own compound wall along the whole block, beside the fence of the model. Whoever models a fenced place clears `wall` in `area.json` as well.
   - 48,000 triangles over several squares: to be measured on the phone. The bars of the fence are the cheapest thing to save on.
   - **Guessed:** the warm light of an ordinary night (the only night photo shows a festival in three colours), the west, south and east sides with their small gates. **Missing:** the Shrimant Peshwe Ganesh Mandir at the east wall, of which there is no photo.
+- **The Peths have their own boards** (1 Jan 2027, #77, #94): 64 in `areas/peths/boards.mjs`, and 1,330 shopfronts of the main streets in `areas/peths/shops.json`. Every stretch sells what it is known for: books at Appa Balwant Chowk, sarees and gold on Laxmi Road, puja things round Dagdusheth, spices and vessels at Mandai, classes and messes on Lalbahadur Shastri Road.
+  - **The general temple board says "Ganpati Mandir",** and the script hung it on every place of worship: on two mosques and a Jain temple too. In the Peths they have their real names now, without a joke. Shivajinagar still needs the same.
+  - An emblem that is right for one shop is wrong for the next: a drop of blood at the umbrella mender, coloured powder at the dairy. So look at every board once, painted.
+  - Not every board says something true about today: which cinemas still run is a question to the user.
+- **Working copies lie beside the project now** (`../pune-copies`, `tools/copy.mjs`): in the system's temp folder, which is memory on the new laptop, three of them filled it.
