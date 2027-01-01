@@ -32,6 +32,7 @@ let js = [
   R('r.js').trimEnd(),
   R('s.js').trimEnd(),
   R('t.js').trimEnd(),
+  R('v.js').trimEnd(),
   R('w.js').trimEnd(),
   R('sites_head.js').trimEnd(),
   'export const SITES = [',

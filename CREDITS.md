@@ -408,5 +408,16 @@ These were looked at while modelling the landmarks. None are included in the gam
 - Mahatma phule mandai view.JPG and Mahatma phule mandai.JPG, Samreenshaikh (CC BY-SA 3.0)
 - Photos of the inside of the Mandai, Chawla.nishant (CC BY-SA 3.0)
 - Mahatma Jyothiba Phule Mandai, Pune - panoramio.jpg, Udaykumar PR (CC BY 3.0)
+- Shrimant Dagdusheth Halwai Ganpati Mandir.jpg, Shivashanky (CC BY-SA 4.0)
+- Shrimant Dagdushet Ganpati Mandir.jpg, Sakshi1483 (CC BY-SA 4.0)
+- Srimant Dagdusheth Ganpati Pune.jpg, prajaktavetal (CC BY-SA 4.0)
+- Temple of Dagdu Sheth Ganapati Pune.jpg, Prabirghose (CC BY-SA 4.0)
+- Dagdushet Halwai temple.jpg, Rajesh Dahiphale (CC BY-SA 4.0)
+- Ganpati bappa temple Pune.jpg and Dagdusheth ganpati mandir pune.jpg, Wind Hashira (CC BY-SA 4.0)
+- Shikhara of Dagdu Sheth Ganapati Mandir Pune.jpg, Harshil Mehta (CC BY-SA 4.0)
+- Dagadushet.webp, Tejaswini Anand Sasane (CC BY-SA 4.0)
+- Photos of the Dagdusheth temple lit for Gudi Padwa, Ganesh Jayanti and Independence Day, 2025 and 2026, DesiBoy101 (CC BY 4.0)
+- Idols on the facade of Dagadusheth Halwai Ganapati Temple.jpg and the shikhara of the temple, Siddheshnampurkar (CC BY-SA 3.0)
+- Photos of the Dagdusheth temple, 2012 and 2013, Ketaki Pole, NishantAChavan, Darshan3295 and Dr Murali Mohan Gurram (CC BY-SA 3.0)
 
 This project is not affiliated with Electronic Arts, BMW or any other company, and contains none of Electronic Arts' code or assets.
