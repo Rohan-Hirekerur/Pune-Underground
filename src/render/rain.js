@@ -146,10 +146,12 @@ export class Rain {
     m.name = 'drizzle';
     m.vertexNode = Fn(() => {
       const seed = attribute('seed', 'vec4'),
-        kind = int(seed.w.mul(FALL.length)).toVar(),
+        // Which of the four kinds of drop this is: 1 in its place, 0 in the others. Not a number to look up with: two look-ups by number inside a vec4
+        // are more than Direct3D compiles here, and then WebGL is gone for the whole page (#119)
+        kind = vec4(0, 1, 2, 3).sub(seed.w.mul(FALL.length).floor()).abs().min(1).oneMinus().toVar(),
         q = positionGeometry.xy,
         box = vec3(...BOX),
-        p = seed.xyz.add(u.from).add(vec3(0, u.fallen.element(kind), 0)).fract().sub(0.5).mul(box).toVar(), // prettier-ignore
+        p = seed.xyz.add(u.from).add(vec3(0, dot(u.fallen, kind), 0)).fract().sub(0.5).mul(box).toVar(), // prettier-ignore
         at = p.add(u.middle).toVar(), // seen from the camera, in the directions of the city
         a = cameraViewMatrix.mul(vec4(at, 0)).xyz.toVar(),
         away = length(at).toVar(),
@@ -186,7 +188,7 @@ export class Rain {
             light.assign(this._light(at, seed).mul(seen));
             // The way it goes while the picture is taken, seen from the car. The longer that is, the less light every bit of it sends
             const way = u.wind
-                .sub(vec3(0, vec4(...FALL).element(kind), 0))
+                .sub(vec3(0, dot(vec4(...FALL), kind), 0))
                 .mul(SHOT)
                 .toVar(),
               b = cameraViewMatrix.mul(vec4(at.sub(way), 0)).xyz.toVar(),

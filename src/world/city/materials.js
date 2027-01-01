@@ -339,7 +339,7 @@ export function hazeMaterial() {
     near = smoothstep(150, 60, far).mul(smoothstep(7, 26, far));
   adds(m);
   m.colorNode = tint.mul(0.034);
-  m.opacityNode = e.mul(uv().y.pow(2.2)).mul(near);
+  m.opacityNode = e.mul(uv().y.max(0).pow(2.2)).mul(near);
   return m;
 }
 export function shadeMaterial() {
