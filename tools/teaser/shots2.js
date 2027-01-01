@@ -365,7 +365,7 @@ export const SHOTS = {
     sub: 14,
     secs: beats(7),
     revs: [[0, 5200], [1, 5900], [1.25, 4300], [2.2, 4500], [3.7, 7000]], // prettier-ignore
-    area: 'shivajinagar',
+    area: 'peths',
     at: [-232, 470, -1.05],
     fog: 0.0012,
     far: 900,
@@ -391,7 +391,7 @@ export const SHOTS = {
     sub: 14,
     secs: beats(6),
     revs: [[0, 5000], [1.1, 7400], [1.22, 5300], [3.2, 7400]], // prettier-ignore
-    area: 'shivajinagar',
+    area: 'peths',
     at: [-385, 700, 0.92],
     fog: 0.002,
     far: 900,

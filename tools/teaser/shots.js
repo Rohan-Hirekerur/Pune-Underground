@@ -308,7 +308,7 @@ export const SHOTS = {
   },
   zbr: {
     secs: beats(4),
-    area: 'shivajinagar',
+    area: 'peths',
     at: [-167.8, 738.6, -2.312],
     car: 'retro',
     traffic: 0.2,
@@ -322,7 +322,7 @@ export const SHOTS = {
   pul: {
     sub: 14,
     secs: beats(4),
-    area: 'shivajinagar',
+    area: 'peths',
     at: [-268.1, 875.7, -1.681],
     car: 'maval',
     traffic: 0.5,
@@ -528,7 +528,7 @@ export const SHOTS = {
   tanpura: {
     wide: 0.8,
     secs: beats(4),
-    area: 'shivajinagar',
+    area: 'peths',
     at: [346, 103.9, -1.718],
     car: 'maval',
     traffic: 0.4,
@@ -584,5 +584,5 @@ export const SHOTS = {
   sbalg: sight('deccan', 'balgandharva', 0, 7, [214, -290, -1.2], { wide: 0.72 }),
   sferg: sight('deccan', 'fergusson', 0, 7, [-560, -300, -1.7]),
   skarve: sight('kothrud', 'karve', 0, 7, [-3220, 2030, 3.1]),
-  stanp: sight('shivajinagar', 'tanpura', 1, 7, [346, 103.9, -1.718]),
+  stanp: sight('peths', 'tanpura', 1, 7, [346, 103.9, -1.718]),
 };

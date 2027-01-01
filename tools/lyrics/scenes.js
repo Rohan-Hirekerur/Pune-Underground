@@ -106,7 +106,7 @@ export const SHOTS = {
   river: {
     sub: 14,
     secs: 3,
-    area: 'shivajinagar',
+    area: 'peths',
     at: [-385, 700, 0.92],
     car: 'maval',
     traffic: 0.8,
@@ -128,7 +128,7 @@ export const SHOTS = {
   // "Then I take the uncle to the Peths": where they begin
   peth: {
     secs: 4,
-    area: 'shivajinagar',
+    area: 'peths',
     at: [61.1, 517.8, 2.763],
     car: 'maval',
     traffic: 1,

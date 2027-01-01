@@ -80,14 +80,14 @@ export const at = (area, ...p) => ({ area, at: p }),
   DP = at('kothrud', -3878, 2047, 3.13),
   LANE = at('kothrud', -3562, 1672, -1.73),
   SHOPS = at('kothrud', -3268, 2042, 1.6),
-  LAKDI = at('shivajinagar', -385, 700, 0.92),
+  LAKDI = at('peths', -385, 700, 0.92),
   UNDER = at('shivajinagar', 527, -1028, 0.36),
   PRASAD = at('shivajinagar', 655, -938, 2.19),
   GANESH = at('shivajinagar', 100, -1135, -2.88),
-  KELKAR = at('shivajinagar', 176, 481, -0.04),
-  PETH = at('shivajinagar', 61.1, 517.8, 2.763),
+  KELKAR = at('peths', 176, 481, -0.04),
+  PETH = at('peths', 61.1, 517.8, 2.763),
   CHAVAN = at('karve-road', -460, 1018, -2.24),
-  RIVER = at('shivajinagar', -167.8, 738.6, -2.312),
+  RIVER = at('peths', -167.8, 738.6, -2.312),
   FERG = at('shivajinagar', -351, -864, -1.13);
 // back, back, back... stop! The truck behind it says HORN OK PLEASE
 const back = (cam, o = {}) => ride({ ...PAUD, v: 0, gear: 1, room: 60, traffic: 0.3, before: 1.6, lamps: 0.5, press: (t, R) => (t > 2.9 ? { brake: 0, throttle: R.P.vf < -0.1 ? 1 : 0, handbrake: 1, steer: 0 } : { throttle: 0, steer: 0, brake: R.P.vf > -1.7 ? 0.6 : 0 }), cam, ...o }); // prettier-ignore

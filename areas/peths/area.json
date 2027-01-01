@@ -1,0 +1,71 @@
+{
+  "title": "The Peths",
+  "mr": "पेठा",
+  "ready": false,
+  "joins": ["deccan","karve-road","shivajinagar"],
+  "middle": {"x":350,"z":400},
+  "bbox": [73.83671,18.50697,73.86028,18.53642],
+  "box": {"x0":-792,"z0":-516,"x1":1256,"z1":1276},
+  "play": [[180,-185],[300,-182],[345,-150],[700,-135],[700,-250],[768,-262],[782,-135],[880,-165],[960,-200],[1010,-150],[1090,-50],[1100,40],[1090,240],[1040,260],[900,260],[860,300],[860,490],[740,500],[400,510],[300,530],[150,560],[70,610],[-20,690],[-90,790],[-150,870],[-210,960],[-290,1030],[-380,1120],[-520,1080],[-620,900],[-600,800],[-543,752],[-492,694],[-452,650],[-375,640],[-270,570],[-235,460],[-130,310],[-85,170],[-15,70],[70,0]],
+  "places": [
+    {"id":"zbridge","mr":"झेड ब्रिज","en":"Z Bridge","line":"Named after its shape. Known for its couples","x":-169.4,"z":740.1,"h":-2.312},
+    {"id":"lakdipul","mr":"लकडी पूल","en":"Lakdi Pul","line":"Named for wood, built of stone. Do not ask","x":-268.1,"z":875.7,"h":-1.681},
+    {"id":"balgandharvapul","mr":"बालगंधर्व पूल","en":"Balgandharva Bridge","line":"From a play to a misal in two minutes","x":346,"z":103.9,"h":-1.718},
+    {"id":"agashe","mr":"आगाशे रस्ता","en":"Agashe Road","line":"The river on one side, the Peths on the other","x":560.3,"z":-28.6,"h":2.957},
+    {"id":"abc","mr":"अप्पा बळवंत चौक","en":"Appa Balwant Chowk","line":"Every book ever printed, and nowhere to park","x":797.6,"z":429.8,"h":-1.481},
+    {"id":"kelkar","mr":"केळकर रस्ता","en":"Kelkar Road","line":"Two lanes for four lanes of traffic","x":61.1,"z":517.8,"h":2.763}
+  ],
+  "names": {
+    "Shankarrao Mahajan Path": ["शंकरराव महाजन पथ","Shankarrao Mahajan Path"],
+    "Karandikar Road": ["करंदीकर रस्ता","Karandikar Road"],
+    "Kushabhau Jejurikar Road": ["कुशाभाऊ जेजुरीकर रस्ता","Kushabhau Jejurikar Road"],
+    "Thube Park Road": ["ठुबे पार्क रस्ता","Thube Park Road"],
+    "Raja Thakur Path": ["राजा ठाकूर पथ","Raja Thakur Path"],
+    "Anna Saheb Apte Path": ["अण्णासाहेब आपटे पथ","Annasaheb Apte Path"],
+    "Riverside Road": ["नदीकाठचा रस्ता","Riverside Road"],
+    "T Saheb KK Marg": ["अप्पासाहेब भागवत पथ","Appasaheb Bhagwat Path"],
+    "Niranjav Madhav Marg": ["निरंजन माधव मार्ग","Niranjan Madhav Marg"],
+    "Omkareshwar Path": ["ओंकारेश्वर पथ","Omkareshwar Path"],
+    "Ramashastri Prabhune Path": ["रामशास्त्री प्रभुणे पथ","Ramshastri Prabhune Path"],
+    "Narsimha Chintaman Kelkar Marg": ["केळकर रस्ता","Kelkar Road"],
+    "Laxmi Path": ["लक्ष्मी रस्ता","Laxmi Road"],
+    "R. B. Kumthekar Marg": ["कुमठेकर रस्ता","Kumthekar Road"],
+    "Lokmanya Tilak Road": ["टिळक रस्ता","Tilak Road"],
+    "Lalbahadur Shashtri Marg": ["शास्त्री रस्ता","Shastri Road"],
+    "Kakasaheb Gadgil Bridge": ["झेड ब्रिज","Z Bridge"],
+    "Baba Bhide Bridge": ["भिडे पूल","Bhide Bridge"],
+    "Maharshi Vitthal Ramji Shinde Bridge": ["बालगंधर्व पूल","Balgandharva Bridge"],
+    "Jayantarao Tilak Bridge": ["टिळक पूल","Tilak Bridge"],
+    "Chavan Bridge": ["यशवंतराव चव्हाण पूल","Yashwantrao Chavan Bridge"],
+    "Shivaji Bridge": ["नवा पूल","Shivaji Bridge"],
+    "Gokhale Road": ["गोखले रस्ता","Gokhale Road"]
+  },
+  "special": {"skip":[276154601,1118003092,1207081219]},
+  "landmarks": [
+    {"k":"tanpura","x":98.4,"z":126.4,"h":0,"half":4.1,"up":-1.5,"at":84,"piers":[16,62,135,172,200,228],"p":[209.8,181.8,185.4,165.6,130.6,142.4,59.6,111.6,-5.5,58.2],"link":[59.4,110.5,74.6,93.3,-1.7],"ways":[{"p":[218.9,180.7,209.8,181.8],"gate":[218.09,183.05,220.14,178.16]},{"p":[-22.6,39.2,-5.5,58.2]}]}
+  ],
+  "clear": [
+    ["wall",218.6,181.83,1],
+    ["wall",219.63,179.38,1]
+  ],
+  "public": [
+    {"mr":"अमृतेश्वर मंदिर","en":"AMRUTESHWAR MANDIR","x":759,"z":-35,"c":1},
+    {"mr":"नारायण पेठ पोलीस चौकी","en":"NARAYAN PETH POLICE CHOWKI","x":165,"z":476,"c":2},
+    {"mr":"शनिवार पेठ पोलीस चौकी","en":"SHANIWAR PETH POLICE CHOWKI","x":393,"z":54,"c":2},
+    {"mr":"कसबा पेठ पोलीस चौकी","en":"KASBA PETH POLICE CHOWKI","x":1028,"z":3,"c":2},
+    {"mr":"न्यू इंग्लिश स्कूल, रमणबाग","en":"NEW ENGLISH SCHOOL, RAMANBAG","x":297,"z":338,"c":1},
+    {"mr":"नवीन मराठी शाळा","en":"NAVIN MARATHI SHALA","x":294,"z":232,"c":1},
+    {"mr":"नूतन मराठी विद्यालय","en":"NUTAN MARATHI VIDYALAYA","x":733,"z":418,"c":1},
+    {"mr":"अहिल्यादेवी हायस्कूल","en":"AHILYADEVI HIGH SCHOOL","x":537,"z":239,"c":1},
+    {"mr":"न. वि. गाडगीळ विद्यालय","en":"N. V. GADGIL VIDYALAYA","x":747,"z":210,"c":1},
+    {"mr":"माती गणपती मंदिर","en":"MATI GANPATI MANDIR","x":49,"z":514,"c":1},
+    {"mr":"मोदी गणपती","en":"MODI GANPATI","x":156,"z":575,"c":1},
+    {"mr":"वीर मारुती मंदिर","en":"VEER MARUTI MANDIR","x":581,"z":115,"c":1},
+    {"mr":"बटाट्या मारुती","en":"BATATYA MARUTI","x":961,"z":0,"c":1},
+    {"mr":"दक्षिणमुखी मारुती मंदिर","en":"DAKSHINMUKHI MARUTI MANDIR","x":801,"z":254,"c":1},
+    {"mr":"तांबडी जोगेश्वरी","en":"TAMBDI JOGESHWARI","x":894,"z":439,"c":1},
+    {"mr":"नवग्रह शनी मंदिर","en":"NAVAGRAHA SHANI MANDIR","x":1054,"z":79,"c":1},
+    {"mr":"विठ्ठल मंदिर","en":"VITTHAL MANDIR","x":-287,"z":876,"c":1},
+    {"mr":"विसावा मारुती मंदिर","en":"VISAVA MARUTI MANDIR","x":-381,"z":1022,"c":1}
+  ]
+}

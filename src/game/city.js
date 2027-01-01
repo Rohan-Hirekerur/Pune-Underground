@@ -1703,7 +1703,13 @@ export class City {
   }
   // The picture is dark for a moment, or the camera jumps: whoever has no way past the car is taken off the road
   tidy() {
-    for (const t of this.traffic) if (t.d && t.root === PLAYER && t.v < 0.3 && t.stuck > 8) this._spawn(t, false);
+    for (const t of this.traffic)
+      if (t.d && t.root === PLAYER && t.v < 0.3 && t.stuck > 8 && !this._spawn(t, false)) {
+        // no room for it elsewhere just now: gone all the same, and it comes back when there is some
+        t.d = null;
+        t.x = t.z = 1e5;
+        t.y = -100;
+      }
   }
 
   _honk(t) {

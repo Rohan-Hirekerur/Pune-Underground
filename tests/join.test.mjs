@@ -20,10 +20,9 @@ const cache = new Map(),
   };
 // the ways across, the widest first: streets whose barricade goes, or bridges
 const gatesOf = (a, b) => {
-    const s = seamOf(map(a), map(b));
-    return [...(s.open.length ? s.open : s.bridges)].sort((p, q) => q.hw - p.hw);
-  },
-  gateOf = (a, b) => gatesOf(a, b)[0];
+  const s = seamOf(map(a), map(b));
+  return [...(s.open.length ? s.open : s.bridges)].sort((p, q) => q.hw - p.hw);
+};
 test('ground, streets and houses fit at the seam', { skip }, () => {
   for (const [a, b] of pairs) {
     const s = seamOf(map(a), map(b)),
@@ -66,23 +65,30 @@ test('the outlines on the city map do not overlap, and the edge is drawn only wh
 test('a car drives from one part into the next without touching an edge', { skip }, () => {
   for (const [a, b] of pairs) {
     const t = town(b, a),
-      gate = gateOf(a, b),
+      gates = gatesOf(a, b),
       sim = new City(t, new Colliders(), { seed: 3, density: 0, start: b.places[0] }),
       P = sim.player.phys,
       dirs = t.net.dirs.filter((d) => d.live);
-    // the lane that leads out through the widest gate, and from there straight on
+    // the lane that leads out through the widest gate, and from there straight on. Where three parts meet, a gate can belong to the third, which is not here: then the next one
     let d = null,
       s = 0,
-      near = 1e9;
-    for (const q of dirs)
-      for (let i = 0; i < q.n; i++) {
-        const o = t.wall(q.x[i], q.z[i]),
-          r = Math.hypot(q.x[i] - gate.x, q.z[i] - gate.z);
-        if (r < near && o.d > 0 && q.turns.length) [near, d, s] = [r, q, i * q.ds];
-      }
-    assert.ok(near < 12, `no street at the gate ${gate.x},${gate.z}`);
+      near = 1e9,
+      gate = null;
     const outward = b.play.reduce((c, q) => [c[0] + q[0] / b.play.length, c[1] + q[1] / b.play.length], [0, 0]),
-      way = (q) => q.x[q.n - 1] * (gate.x - outward[0]) + q.z[q.n - 1] * (gate.z - outward[1]);
+      way = (q, i = q.n - 1) => q.x[i] * (gate.x - outward[0]) + q.z[i] * (gate.z - outward[1]);
+    for (const g of gates) {
+      if (near < 12) break;
+      near = 1e9;
+      gate = g;
+      for (const q of dirs.filter((q) => q.back || way(q) > way(q, 0)))
+        // not the half of a street that only leads in
+        for (let i = 0; i < q.n; i++) {
+          const o = t.wall(q.x[i], q.z[i]),
+            r = Math.hypot(q.x[i] - gate.x, q.z[i] - gate.z);
+          if (r < near && o.d > 0 && q.turns.length) [near, d, s] = [r, q, i * q.ds];
+        }
+    }
+    assert.ok(near < 12, `no street at the gate ${gate.x},${gate.z}`);
     if (d.back && way(d.back) > way(d)) [d, s] = [d.back, d.L - s];
     s = Math.max(0, s - 60);
     const at = (q, v) => {

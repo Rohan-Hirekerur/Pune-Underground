@@ -41,7 +41,7 @@ const TOURS = [
       ['Kelkar Road', -122, 685],
       ['Z Bridge', -266, 525],
     ],
-    ['deccan', 'shivajinagar'],
+    ['deccan', 'peths'],
     [900, 2600],
   ],
   [
@@ -53,7 +53,7 @@ const TOURS = [
       ['Shivaji Bridge', 852, -300],
       ['Shivaji Road', 748, -535],
     ],
-    ['deccan', 'shivajinagar'],
+    ['deccan', 'shivajinagar', 'peths'],
     [1500, 3500],
   ],
 ].filter(([, , parts]) => parts.every(open));

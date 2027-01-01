@@ -108,7 +108,7 @@ Every map is built 85 m beyond its barricades. When a newer area names an older 
 3. **Build the older area first,** then the newer one. After a change of the older one, build the newer one again.
 4. **Look at the fit:** `node tools/area/seamcheck.mjs <newer> <older>` lists edges of streets, heights, houses and barricades that do not match. `tests/join.test.mjs` checks every pair, lets a car drive across and sends five minutes of traffic over the seam. `tests/across.test.mjs` drives the whole way from Goodluck Chowk to Karve Putala between the real walls: extend it when the city grows.
 5. **Better no junction on the line.** The older part does not round a corner that lies beyond it. The newer one then lays a kerb along the line and follows a bend of the older street for 12 m more, which is enough for lanes. For a main road move `play` instead, but only that of an area without `shops.json`: 8 m more of Kothrud would have emptied 132 shopfronts chosen by hand.
-6. **An area may touch several older ones.** Name them all under `joins`. Where three meet, the oldest keeps the ground. Two parts may also meet only on a bridge of the newer one, as Karve Road and Shivajinagar do on the Chavan Bridge.
+6. **An area may touch several older ones.** Name them all under `joins`. Where three meet, the oldest keeps the ground. Two parts may also meet only on a bridge of the newer one, as Karve Road and the Peths do on the Chavan Bridge.
 
 Streets that the older area has not built end at the line and stand on the to-do list.
 
