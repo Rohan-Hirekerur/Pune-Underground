@@ -400,5 +400,13 @@ These were looked at while modelling the landmarks. None are included in the gam
 - College of Engineering, Pune - Pune - Maharashtra - DSC 0001.jpg, Ishabirla (CC BY-SA 4.0)
 - KITLV 100102, the College of Engineering around 1875.tif (Public domain)
 - College of Engineering - Poona.jpg, Raphael Tuck & Sons (CC BY 4.0)
+- Mahatma Jyotiba Phule Mandai.jpg, Saarang Rajguru (CC BY-SA 4.0)
+- Aerial view Mahatma Phule Market, Pune.jpg, Prabirghose (CC BY-SA 4.0)
+- Mahatma Phule Mandai in Pune.jpg, DesiBoy101 (CC BY-SA 4.0)
+- Three photos of Lord Reay's Market and Mahatma Phule Mandai, 1882, Rohanpawar1812 (CC BY-SA 4.0)
+- Gate of mandai.jpg and Main gate of mandai.jpg, Anujmgupta02 (CC BY-SA 3.0)
+- Mahatma phule mandai view.JPG and Mahatma phule mandai.JPG, Samreenshaikh (CC BY-SA 3.0)
+- Photos of the inside of the Mandai, Chawla.nishant (CC BY-SA 3.0)
+- Mahatma Jyothiba Phule Mandai, Pune - panoramio.jpg, Udaykumar PR (CC BY 3.0)
 
 This project is not affiliated with Electronic Arts, BMW or any other company, and contains none of Electronic Arts' code or assets.

@@ -30,6 +30,13 @@
       "say": ["खडकवासल्यातून पाणी सोडलं की हा पूल पाण्याखाली. पुणेकरांचं पर्जन्यमापक.", "When Khadakwasla lets its water go, this bridge goes under. It is how Pune measures its monsoon."],
       "riddle": ["पावसाळ्यात हरवतो, दसऱ्यापर्यंत सापडतो.", "Lost every monsoon, found again by Dasara."],
       "shots": [{ "secs": 8, "d": [46, 36], "a": [-0.02, 0.42], "y": [4.4, 3], "up": [0, 0.5], "fov": 50 }]
+    },
+    {
+      "id": "mandai", "of": ["mandai"], "mr": "महात्मा फुले मंडई", "en": "Mahatma Phule Mandai",
+      "x": 1054.65, "z": 839.25, "h": -2.42, "r": 95,
+      "say": ["आधी ‘रे मार्केट’, १९३८ पासून महात्मा फुले मंडई. भाव विचारून निघून गेलात, तर राग येतो.", "Once Reay Market, Mahatma Phule Mandai since 1938. Asking a price and walking off is taken personally."],
+      "riddle": ["आठ हात, एक मनोरा, आणि कोथिंबीर वरून.", "Eight arms, one tower, and the coriander comes free."],
+      "shots": [{ "secs": 6, "d": [55, 49], "a": [0.3, -0.05], "y": [1.8, 3], "up": [9, 11], "fov": 54 }, { "secs": 4.5, "d": [44, 33], "a": [0.39, 0.39], "y": [1.8, 1.8], "up": [5, 5], "fov": 50 }]
     }
   ],
   "without": {
