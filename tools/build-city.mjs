@@ -1037,10 +1037,14 @@ for (const e of edges) {
 }
 
 // --- shopfronts: every wall that looks onto a road close by
+// a place of several outlines, such as a hospital of two houses, stands where its first one does
+const outline = (e) =>
+  e.nodes ? e : osm.find((w) => w.type === 'way' && e.members?.some((m) => m.type === 'way' && m.ref === w.id));
 const pois = osm
   .filter(
     (e) =>
       e.tags?.name &&
+      (e.type === 'node' || outline(e)) &&
       (e.tags.shop ||
         e.tags.amenity ||
         e.tags.office ||
@@ -1053,7 +1057,7 @@ const pois = osm
   .map((e) => ({
     name: e.tags.name,
     kind: e.tags.shop ?? e.tags.amenity ?? 'office',
-    p: e.type === 'node' ? nodes.get(e.id) : centroid(pts(e)),
+    p: e.type === 'node' ? nodes.get(e.id) : centroid(pts(outline(e))),
   }))
   .filter((q) => inScene(...q.p));
 const fronts = [];
