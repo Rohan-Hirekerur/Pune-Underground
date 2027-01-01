@@ -32,6 +32,11 @@ test('every landmark of an area can be discovered, or its sights.json says why n
       assert.ok(told.has(k) || without[k], `${file}: "${k}" is new in the map. Add it to "sights", or to "without" with the reason`); // prettier-ignore
     const here = new Set(maps[i].landmarks.flatMap((l) => [l.k, own(l)]));
     for (const k of [...told, ...Object.keys(without)]) assert.ok(here.has(k), `${file}: there is no "${k}" in the map any more`); // prettier-ignore
+    // a draft may put a place off, an open area may not
+    if (a.ready) {
+      assert.ok(told.size, `${file}: an open area has places to discover`);
+      for (const [k, why] of Object.entries(without)) assert.ok(!/comes with|later/i.test(why), `${file}: "${k}" is still put off: ${why}`); // prettier-ignore
+    }
   }
 });
 test('a place stands where its landmark stands', () => {

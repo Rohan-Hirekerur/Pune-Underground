@@ -36,7 +36,7 @@ All areas share one origin (JM Road at Sambhaji Park), one height above the sea 
    - habits and jokes become notices, signs or small scenes.
 3. **Refine:** work through the list, the most important first. Show pictures on the way, above all of signs and places.
 4. **Sanity checks** (`tools/area/sanity.mjs`), then a drive on the phone at 60 fps. `npm run area -- <id>` runs them and puts each fault on the to-do list: something solid on a road or in a lane, a main or secondary street too tight for a car, roads of different heights joined, less than 4.5 m under a deck, beam or roof, a start place or signal that no car can reach, and a tree that grows through a flyover or the metro.
-5. **Famous places:** every landmark that was built goes into `sights.json`, with its lines and its short film, or is left out with a reason (below).
+5. **Famous places:** every landmark that was built goes into `sights.json`, with its lines and its short film, or is left out with a reason (below). This is a condition for opening: no entry under `without` may still say that it comes later.
 6. **Open it:** `"ready": true`. A test and `npm run area` refuse this while there are faults, and a test while the key places are not ticked.
 
 **What gives way by itself in a new area.** The map draws houses and streets a little apart from how wide they are here, and nobody has to clear that by hand:
