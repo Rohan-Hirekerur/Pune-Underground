@@ -1,6 +1,6 @@
 # Shivajinagar: what is left to do
 
-A first draft, built by `npm run area -- shivajinagar` on 1 January 2027 from OpenStreetMap (state of 2027-01-01). It has 53.39 km of road, 1876 buildings, 340 buildings with shops and 10 junctions with signals. 63 of 63 streets have a Marathi name, 151 road boards and 4 name boards of public places are up.
+A first draft, built by `npm run area -- shivajinagar` on 1 January 2027 from OpenStreetMap (state of 2027-01-01). It has 53.39 km of road, 1876 buildings, 343 buildings with shops and 10 junctions with signals. 63 of 63 streets have a Marathi name, 151 road boards and 4 name boards of public places are up.
 
 This list is what the script could not build, or had to guess. Tick what is done, and write notes under an item as `  - text`: both stay when the script runs again. Settings are in [area.json](area.json), explained in [areas/README.md](../README.md). The links into the game need `npm run dev`.
 
@@ -151,12 +151,12 @@ For these a gate, a sign or a small shrine is enough. `"landmarks"` in area.json
   - Fix: Edit `"places"` in area.json (`mr`, `en`, `line`, and `x, z, h` if the spot is dull).
 - [ ] **18 public places have no Marathi name on the map.** They have no name board. <!-- public-names -->
   - Fix: Add those worth a board to `"public"` in area.json as `{"mr": "", "en": "", "x": 0, "z": 0, "c": 1}`: Post Office (-860, -925), Mini Auditorium COEP (988, -1174), Kalpana Library (617, -473), COEP Central Library (1148, -991), Parag Library (-1265, -1039), The British Council Pune (555, -1040), Biotechnology Department, Fergusson College (-640, -655), College Of Engineering Pune (1228, -1107), ShivajiNagar Police Station (392, -1048), Engineering College Ground (738, -828), Coep ground (732, -884), Coep College (1108, -1088), EVS Department (-653, -687), AISSMS College of Hotel Management (813, -719) and 4 more.
-- [ ] **11 well-known shops here have no parody yet.** Each became a general shop of the same kind. <!-- parodies -->
-  - Fix: Invent one for the best of them in `HEROES` (tools/city/brands.mjs), then paint it: `node tools/build-signs.mjs signs`. They are: Monginis, Toyota, Oriflame, Bharat Petroleum, Vijay Sales, Hyundai, Pantaloons, Delhivery, Life Insurance Corporation, Symbiosis International University, Pune Mahanagar Parivahan Mahamandal Limited.
+- [ ] **8 well-known shops here have no parody yet.** Each became a general shop of the same kind. <!-- parodies -->
+  - Fix: Invent one for the best of them in `HEROES` (tools/city/brands.mjs), then paint it: `node tools/build-signs.mjs signs`. They are: Toyota, Oriflame, Bharat Petroleum, Hyundai, Delhivery, Life Insurance Corporation, Symbiosis International University, Pune Mahanagar Parivahan Mahamandal Limited.
 - [ ] **4 streets have no road board: only the 73 biggest fit on the sheet.** Their names still appear on screen. <!-- road-boards -->
   - Fix: A larger sheet, or shared ones. Without a board: Balgandharva Bridge, Annasaheb Aavate Path, Sitaram Laxman Kanase Path, Dhondiba Gunaji Bane Path.
-- [ ] **11 kinds of shop are unknown to the game.** They became offices. <!-- shop-kinds -->
-  - Fix: Add them to `KIND` in tools/city/brands.mjs: cinema (3), bus_station (2), public_building (2), cosmetics (1), nutrition_supplements (1), camera (1), vending_machine (1), herbalist (1), NGO (1), courthouse (1), farm (1).
+- [ ] **10 kinds of shop are unknown to the game.** They became offices. <!-- shop-kinds -->
+  - Fix: Add them to `KIND` in tools/city/brands.mjs: bus_station (2), public_building (2), cinema (2), cosmetics (1), nutrition_supplements (1), vending_machine (1), herbalist (1), NGO (1), courthouse (1), farm (1).
 - [ ] **10 road boards found no corner to stand on.** Painted, but not standing anywhere. <!-- board-spots -->
   - Fix: Bankimchandra Chatopadhyay Path Underpass, Sangam Bridge, G. D. Madgulkar Bhuyari Marg, Dengle Bridge, Chhatrapati Shahu Setu Bridge, H. K. Firodia Bridge, Bharatratna Atal Bihari Vajpayee Flyover, Bajirao Road, Lane, Chhatrapati Shahu Setu. Free a spot with `"clear"`, or leave it.
 
