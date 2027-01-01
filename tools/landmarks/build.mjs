@@ -32,6 +32,7 @@ let js = [
   R('r.js').trimEnd(),
   R('s.js').trimEnd(),
   R('t.js').trimEnd(),
+  R('u.js').trimEnd(),
   R('v.js').trimEnd(),
   R('w.js').trimEnd(),
   R('sites_head.js').trimEnd(),
@@ -50,6 +51,9 @@ let js = [
   `const SHIVAJI_HORSE = '${J('shivaji-horse.json')}';`,
   `const SHIVAJI_RIDER = '${J('shivaji-rider.json')}';`,
   `const SHIVAJI_HEAD = '${J('shivaji-head.json')}';`,
+  `const BAJIRAO_HORSE = '${J('bajirao-horse.json')}';`,
+  `const BAJIRAO_RIDER = '${J('bajirao-rider.json')}';`,
+  `const BAJIRAO_HEAD = '${J('bajirao-head.json')}';`,
   '',
 ].join('\n');
 const out = process.argv[2] ?? new URL('../../src/world/city/landmarks.js', import.meta.url);

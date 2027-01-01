@@ -1,21 +1,23 @@
 // Sculpts Chhatrapati Shivaji Maharaj on horseback: a calm walk with the right foreleg raised, the rider upright, talwar in the right hand, reins in the left, shield on his back.
 // The pose is the one that statues in Pune share, from photographs (CREDITS.md). Blade, scabbard, reins and pearls are added in parts/m.js, where thin things cost less.
-// node tools/landmarks/shivaji.mjs [horse|rider|head]: all three, or only one of them
+// node tools/landmarks/shivaji.mjs [horse|rider|head]: all three, or only one of them. bajirao.mjs takes the head of the horse, the dress and the face from here
+import { fileURLToPath } from 'node:url';
 import { cap, cl, ell, mix, sculpt, smax, smin, ss } from './sculpt.mjs';
 const { hypot: H, max, min, abs, sin, cos, atan2, sqrt } = Math,
   only = process.argv[2],
-  // a limb: [[x, y, z, radius], ...], each piece softly joined to the one before
-  limb = (x, y, z, l, k = 0.04) => {
-    let d = 9;
-    for (let i = 1; i < l.length; i++) {
-      const e = cap(x, y, z, l[i - 1], l[i], l[i - 1][3], l[i][3]);
-      d = i > 1 ? smin(d, e, k) : e;
-    }
-    return d;
-  };
+  run = process.argv[1] === fileURLToPath(import.meta.url);
+// a limb: [[x, y, z, radius], ...], each piece softly joined to the one before
+export const limb = (x, y, z, l, k = 0.04) => {
+  let d = 9;
+  for (let i = 1; i < l.length; i++) {
+    const e = cap(x, y, z, l[i - 1], l[i], l[i - 1][3], l[i][3]);
+    d = i > 1 ? smin(d, e, k) : e;
+  }
+  return d;
+};
 
 // ===== the horse, in metres of life, front = +z, his own right = -x. It is packed at HK of its size, so that it fits the numbers =====
-const HK = 0.47,
+export const HK = 0.47,
   HOOF = (x, y, z, fx, fy, fz, tip = 0) => {
     // a cone, wider at the ground, leaning forwards; tip: how far a raised hoof hangs down
     const c = cos(tip),
@@ -26,7 +28,7 @@ const HK = 0.47,
     return smax(H(x - fx, (Z - 0.015 + Y * 0.45) * 0.88) - r, abs(Y - 0.045) - 0.05, 0.012);
   };
 // head: poll high, face not far from upright. Written with the face further forward, then turned in round the poll
-function horseHead(x, y0, z0) {
+export function horseHead(x, y0, z0) {
   const v = y0 - 1.95,
     w = z0 - 1.02,
     y = 1.95 + v * cos(0.26) + w * sin(0.26),
@@ -232,10 +234,26 @@ function horse(x0, y, z) {
 }
 
 // ===== the rider, in metres of life. y counts from RY above the ground of the horse =====
-const HEAD = [0, 1.652, 0.028];
-function rider(x, y, z) {
-  const A = abs(x),
-    fold = (u, a = 0.0045) => a * sin(u * 92) + a * 0.5 * sin(u * 41 + 1);
+const HEAD = [0, 1.652, 0.028],
+  fold = (u, a = 0.0045) => a * sin(u * 92) + a * 0.5 * sin(u * 41 + 1);
+function arms(x, y, z) {
+  // right arm: hand low beside the hip, holding the hilt; left arm: forearm across to the reins
+  let r = cap(x, y, z, [-0.215, 1.405, -0.012], [-0.37, 1.195, -0.12], 0.077, 0.06) + fold(y + x * 0.4);
+  r = smin(r, cap(x, y, z, [-0.37, 1.195, -0.12], [-0.4, 1.015, 0.075], 0.058, 0.04) + fold(z - y * 0.7), 0.03);
+  let q = ell(x, y, z, [-0.404, 0.985, 0.112], [0.038, 0.043, 0.048]);
+  q += 0.0035 * abs(sin((z * 0.75 - y * 0.66) * 120));
+  r = smin(r, q, 0.016);
+  r = min(r, max(cap(x, y, z, [-0.394, 1.045, 0.043], [-0.399, 1.025, 0.065], 0.05, 0.048)));
+  let l = cap(x, y, z, [0.215, 1.405, -0.012], [0.355, 1.17, -0.06], 0.077, 0.06) + fold(y - x * 0.4);
+  l = smin(l, cap(x, y, z, [0.355, 1.17, -0.06], [0.17, 1.075, 0.235], 0.058, 0.04) + fold(z - x * 0.6), 0.03);
+  let h = ell(x, y, z, [0.13, 1.068, 0.285], [0.046, 0.042, 0.042]);
+  h += 0.0035 * abs(sin((y + x * 0.2) * 130)) * cl((z - 0.28) * 40);
+  l = smin(l, h, 0.016);
+  l = min(l, cap(x, y, z, [0.19, 1.083, 0.205], [0.176, 1.077, 0.227], 0.05, 0.048));
+  return min(r, l);
+}
+export function rider(x, y, z, hold = arms) {
+  const A = abs(x);
   // chest out, narrow waist
   let b = ell(x, y, z, [0, 1.3, 0.004], [0.196, 0.215, 0.138]);
   b = smin(b, ell(x, y, z, [0, 1.405, -0.012], [0.24, 0.08, 0.102]), 0.09);
@@ -318,20 +336,7 @@ function rider(x, y, z) {
     d,
     max(abs(H(x, (z - 0.004) * 0.95) - 0.07 - 0.02 * ss(1.5, 1.46, y)) - 0.01, abs(y - 1.487 + z * 0.35) - 0.018),
   );
-  // right arm: hand low beside the hip, holding the hilt; left arm: forearm across to the reins
-  let r = cap(x, y, z, [-0.215, 1.405, -0.012], [-0.37, 1.195, -0.12], 0.077, 0.06) + fold(y + x * 0.4);
-  r = smin(r, cap(x, y, z, [-0.37, 1.195, -0.12], [-0.4, 1.015, 0.075], 0.058, 0.04) + fold(z - y * 0.7), 0.03);
-  let q = ell(x, y, z, [-0.404, 0.985, 0.112], [0.038, 0.043, 0.048]);
-  q += 0.0035 * abs(sin((z * 0.75 - y * 0.66) * 120));
-  r = smin(r, q, 0.016);
-  r = min(r, max(cap(x, y, z, [-0.394, 1.045, 0.043], [-0.399, 1.025, 0.065], 0.05, 0.048)));
-  let l = cap(x, y, z, [0.215, 1.405, -0.012], [0.355, 1.17, -0.06], 0.077, 0.06) + fold(y - x * 0.4);
-  l = smin(l, cap(x, y, z, [0.355, 1.17, -0.06], [0.17, 1.075, 0.235], 0.058, 0.04) + fold(z - x * 0.6), 0.03);
-  let h = ell(x, y, z, [0.13, 1.068, 0.285], [0.046, 0.042, 0.042]);
-  h += 0.0035 * abs(sin((y + x * 0.2) * 130)) * cl((z - 0.28) * 40);
-  l = smin(l, h, 0.016);
-  l = min(l, cap(x, y, z, [0.19, 1.083, 0.205], [0.176, 1.077, 0.227], 0.05, 0.048));
-  d = smin(d, min(r, l), 0.032);
+  d = smin(d, hold(x, y, z), 0.032);
   // the shield on his back, with a rim and four bosses
   {
     const c = [0.03, 1.245, -0.2],
@@ -351,16 +356,9 @@ function rider(x, y, z) {
   }
   return d;
 }
-// his head, a piece of its own on a finer grid, set into the collar. Larger than life as on monuments, turned a little to his right
-function face(x, y, z) {
-  const K = 1.14,
-    T = -0.14,
-    X0 = (x - HEAD[0]) / K,
-    Z0 = (z - HEAD[2]) / K,
-    Y = (y - HEAD[1]) / K,
-    X = X0 * cos(T) - Z0 * sin(T),
-    Z = X0 * sin(T) + Z0 * cos(T),
-    a = abs(X);
+// a face without hair, in the measure of a living man
+export function bare(X, Y, Z) {
+  const a = abs(X);
   let f = ell(X, Y, Z, [0, 0.03, -0.008], [0.077, 0.1, 0.093]);
   f = smin(f, ell(X, Y, Z, [0, -0.045, 0.026], [0.054, 0.056, 0.056]), 0.04);
   f = smin(f, ell(a, Y, Z, [0.041, -0.018, 0.054], [0.029, 0.027, 0.029]), 0.022); // cheeks
@@ -373,8 +371,36 @@ function face(x, y, z) {
   f = smin(f, cap(X, Y, Z, [0, 0.008, 0.098], [0, -0.017, 0.104], 0.012, 0.0125), 0.01);
   f = smin(f, ell(a, Y, Z, [0.011, -0.02, 0.097], [0.0085, 0.0075, 0.0105]), 0.006);
   f = smin(f, ell(a, Y, Z, [0.08, 0.006, -0.006], [0.011, 0.032, 0.02]), 0.01);
+  return f;
+}
+// a moustache swept outwards and up
+export const moustache = (X, Y, Z) =>
+  limb(
+    abs(X),
+    Y,
+    Z,
+    [
+      [0.004, -0.035, 0.103, 0.0105],
+      [0.032, -0.042, 0.089, 0.0125],
+      [0.055, -0.038, 0.069, 0.0095],
+      [0.068, -0.027, 0.056, 0.0055],
+    ],
+    0.008,
+  ) +
+  comb(X, Y) * 0.6;
+const comb = (X, Y) => 0.0022 * sin(X * 230 + Y * 60);
+// his head, a piece of its own on a finer grid, set into the collar. Larger than life as on monuments, turned a little to his right
+function face(x, y, z) {
+  const K = 1.14,
+    T = -0.14,
+    X0 = (x - HEAD[0]) / K,
+    Z0 = (z - HEAD[2]) / K,
+    Y = (y - HEAD[1]) / K,
+    X = X0 * cos(T) - Z0 * sin(T),
+    Z = X0 * sin(T) + Z0 * cos(T),
+    a = abs(X);
+  let f = bare(X, Y, Z);
   // beard: close along the jaw, pointed at the chin; moustache swept outwards and up
-  const comb = 0.0022 * sin(X * 230 + Y * 60);
   f = smin(
     f,
     limb(
@@ -387,31 +413,15 @@ function face(x, y, z) {
         [0.036, -0.08, 0.056, 0.021],
       ],
       0.015,
-    ) + comb,
+    ) + comb(X, Y),
     0.012,
   );
   let c = ell(X, Y, Z, [0, -0.078, 0.07], [0.04, 0.032, 0.031]);
-  c = smin(c, cap(X, Y, Z, [0, -0.085, 0.076], [0, -0.124, 0.09], 0.029, 0.012), 0.024) + comb;
+  c = smin(c, cap(X, Y, Z, [0, -0.085, 0.076], [0, -0.124, 0.09], 0.029, 0.012), 0.024) + comb(X, Y);
   f = smin(f, c, 0.012);
   f = smax(f, -ell(X, Y, Z, [0, -0.052, 0.112], [0.019, 0.004, 0.014]), 0.005);
   f = smin(f, ell(X, Y, Z, [0, -0.059, 0.095], [0.016, 0.006, 0.009]), 0.005);
-  f = smin(
-    f,
-    limb(
-      a,
-      Y,
-      Z,
-      [
-        [0.004, -0.035, 0.103, 0.0105],
-        [0.032, -0.042, 0.089, 0.0125],
-        [0.055, -0.038, 0.069, 0.0095],
-        [0.068, -0.027, 0.056, 0.0055],
-      ],
-      0.008,
-    ) +
-      comb * 0.6,
-    0.004,
-  );
+  f = smin(f, moustache(X, Y, Z), 0.004);
   let d = f * K;
   // jiretop: a wound band low over the brow and higher behind, the crown round and leaning back, the end of the cloth behind it, a flap down the neck
   const yy = Y - 0.08 + Z * 0.12,
@@ -458,7 +468,7 @@ function face(x, y, z) {
   d = min(d, t * K);
   return smin(d, cap(x, y, z, [0, 1.45, -0.008], [0, 1.58, 0.014], 0.072, 0.061), 0.03);
 }
-if (!only || only === 'horse')
+if (run && (!only || only === 'horse'))
   sculpt((x, y, z) => horse(x / HK, y / HK, z / HK) * HK, './shivaji-horse.json', {
     bx: [-0.21, -0.06, -0.685],
     size: [0.42, 1.12, 1.36],
@@ -467,7 +477,7 @@ if (!only || only === 'horse')
     step: 0.0082,
     tris: 3700,
   });
-if (!only || only === 'rider')
+if (run && (!only || only === 'rider'))
   sculpt(rider, './shivaji-rider.json', {
     bx: [-0.52, 0.13, -0.42],
     size: [1.04, 1.84, 0.86],
@@ -476,7 +486,7 @@ if (!only || only === 'rider')
     step: 0.0098,
     tris: 3300,
   });
-if (!only || only === 'head')
+if (run && (!only || only === 'head'))
   sculpt(face, './shivaji-head.json', {
     bx: [-0.17, 1.47, -0.26],
     size: [0.34, 0.48, 0.46],
