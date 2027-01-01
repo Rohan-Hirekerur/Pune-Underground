@@ -1,12 +1,14 @@
 // Flyovers to drive over and under ("flyovers" in area.json).
 // Here is what they need from the map: the line and its heights, tarmac at the feet of the ramps, room between the two halves of the road, the lanes that leave
 // the street and join it again, and the pieces that the model draws (tools/landmarks/parts/i.js). In the game the road up there is a Deck (src/game/deck.js).
-// { name, ways, p, half, up, solid, piers, signs, board }
+// { name, ways, rows, p, half, up, solid, piers, room, signs, board }
 //   ways   numbers of the ways on the map that run over it, ramps included: they are no streets on the ground. Each one-way line of them becomes a lane.
+//   rows   the first and the last node of each lane instead, [[a, b], ...], where the map has more lines than that: a branch that is left out
 //   p      the middle line from foot to foot, [[x, z], ...]; half: half its width
 //   up     metres that the ramp climbs, at the first and at the last foot
 //   solid  up to this height its ramps stand on earth between walls (5.7), more for one that is a dam with a short bridge in the middle
 //   piers  metres along the line where its own pillars stand; without them it hangs on the pillars of the metro above, which come up through the deck
+//   room   [from, to], metres along: there the streets below give way too, so that the pillars of the metro find their place in the middle under it
 //   signs  letterings on its side, [[key in tools/landmarks/texts.json, metres along, side: 1 right or -1 left, size]]; board: the two lines over the way up
 const STEP = 4, // metres between two points of the line
   RISE = 6.8, // the road up there above the ground
@@ -166,7 +168,7 @@ export const groundUnder = (fly, ground, track) =>
           ground(x, z),
         )
     : ground;
-// Roads beside a flyover move outwards and get narrower: next to the ramps, and next to its own pillars. Lanes that end on such a road follow it.
+// Roads beside a flyover move outwards and get narrower: next to the ramps, next to its own pillars, and where it asks for room. Lanes that end on such a road follow it.
 export function makeRoom(fly, edges) {
   const moved = new Map();
   for (const f of fly)
@@ -181,7 +183,11 @@ export function makeRoom(fly, edges) {
           off = Math.abs(w.o),
           far = f.piers // metres to where it needs the room
             ? Math.max(-w.s, w.s - f.L)
-            : Math.min(Math.max(-w.s, w.s - f.walls[0]), Math.max(f.walls[1] - w.s, w.s - f.L)),
+            : Math.min(
+                Math.max(-w.s, w.s - f.walls[0]),
+                Math.max(f.walls[1] - w.s, w.s - f.L),
+                f.room ? Math.max(f.room[0] - w.s, w.s - f.room[1]) : 1e9,
+              ),
           k = soft(1 - Math.max(0, far) / EASE),
           from = f.half + KERB;
         if (!k || along < 0.9 || off < 1 || off - e.hw[i] > from || off > from + 9) return;
@@ -209,13 +215,15 @@ export function lanesOver(fly, { ways, nodes, edges, pillars = [], stations = []
   const out = [];
   for (const f of fly) {
     const own = ways.filter((w) => f.ways.includes(w.id)),
-      rows = own
-        .filter((w) => !own.some((q) => q.nodes.at(-1) === w.nodes[0]))
-        .map((w) => {
-          const l = [w];
-          for (let q; (q = own.find((o) => o.nodes[0] === l.at(-1).nodes.at(-1)));) l.push(q);
-          return { name: w.tags.name ?? '', a: w.nodes[0], b: l.at(-1).nodes.at(-1) };
-        }),
+      rows = f.rows
+        ? f.rows.map(([a, b]) => ({ name: own.find((w) => w.nodes.includes(a))?.tags.name ?? f.name, a, b }))
+        : own
+            .filter((w) => !own.some((q) => q.nodes.at(-1) === w.nodes[0]))
+            .map((w) => {
+              const l = [w];
+              for (let q; (q = own.find((o) => o.nodes[0] === l.at(-1).nodes.at(-1)));) l.push(q);
+              return { name: w.tags.name ?? f.name, a: w.nodes[0], b: l.at(-1).nodes.at(-1) };
+            }),
       wide = f.half - WALL,
       two = rows.length > 1,
       // the pillars of the metro stand in the middle and take their share from both sides
@@ -259,8 +267,9 @@ export function lanesOver(fly, { ways, nodes, edges, pillars = [], stations = []
             let i = i0 ?? (last ? 0 : n);
             while (i >= 0 && i <= n && past(e.p[i], last) < LEAD) i += last ? 1 : -1;
             if (i < 0 || i > n) {
-              const next = last ? e.b : e.a;
-              e = edges.find((x) => x.one && (last ? x.a : x.b) === next && x.name === e.name);
+              const next = last ? e.b : e.a,
+                on = edges.filter((x) => x.one && x !== e && (last ? x.a : x.b) === next);
+              e = on.find((x) => x.name === e.name) ?? on[0]; // a slip road goes over into a street with a name
               i0 = undefined;
               continue;
             }
@@ -331,7 +340,10 @@ export function addLanes(lanes, { edges, roads, graph, number, line, name }) {
     const e = edges[id],
       k = graph.edges.findIndex((q) => q.id === id),
       whole = graph.edges[k];
-    if (!whole) throw new Error(`A lane of a flyover needs ${e.name}, which has no traffic`);
+    if (!whole)
+      throw new Error(
+        `A lane of a flyover needs ${e.name}, which has no traffic, x ${e.p[0].map(r2).join(', z ')} to x ${e.p.at(-1).map(r2).join(', z ')}`,
+      );
     const marks = [...at].sort((a, b) => a[0] - b[0]),
       ends = [[0, whole.a], ...marks, [e.p.length - 1, whole.b]],
       parts = ends.slice(1).map(([i, b], m) => {

@@ -46,19 +46,20 @@ test('a bridge over a stream lies flat, one over a road is left out together wit
     ]),
     pts = (w) => w.nodes.map((n) => P.get(n)),
     W = (id, nodes, tags) => ({ id, nodes, tags });
-  const r = bridges(
-    [
-      W(1, [1, 2], { highway: 'primary', bridge: 'yes', layer: '1' }),
-      W(2, [2, 3], { highway: 'primary', bridge: 'yes', layer: '1' }),
-      W(3, [3, 4], { highway: 'primary' }),
-      W(4, [5, 6], { highway: 'secondary' }),
-      W(5, [7, 8], { highway: 'residential', bridge: 'yes', layer: '1' }),
-      W(6, [9, 10], { waterway: 'stream' }),
-    ],
-    pts,
-  );
+  const ways = [
+    W(1, [1, 2], { highway: 'primary', bridge: 'yes', layer: '1' }),
+    W(2, [2, 3], { highway: 'primary', bridge: 'yes', layer: '1' }),
+    W(3, [3, 4], { highway: 'primary' }),
+    W(4, [5, 6], { highway: 'secondary' }),
+    W(5, [7, 8], { highway: 'residential', bridge: 'yes', layer: '1' }),
+    W(6, [9, 10], { waterway: 'stream' }),
+  ];
+  const r = bridges(ways, pts);
   assert.deepEqual([...r.flat], [5]);
   assert.deepEqual(r.high.map((q) => q.w.id).sort(), [1, 2]);
+  const lie = bridges(ways, pts, [1, 2]);
+  assert.deepEqual([...lie.flat].sort(), [1, 2, 5], 'told to lie on the ground');
+  assert.deepEqual(lie.high, []);
 });
 test('names: Marathi first where the map has it, and businesses never get a real name', () => {
   assert.deepEqual(naming({ name: 'Paud Road', 'name:mr': 'पौड रस्ता' }), ['पौड रस्ता', 'Paud Road']);

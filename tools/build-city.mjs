@@ -161,7 +161,11 @@ function sampleHeight(x, z) {
 const nodes = new Map(
     osm.filter((e) => e.type === 'node').map((e) => [e.id, [(e.lon - ORIGIN.lon) * KX, -(e.lat - ORIGIN.lat) * KZ]]),
   ),
-  ways = osm.filter((e) => e.type === 'way' && e.tags),
+  // where play ends in the middle of a one-way road, its two halves are joined ("link" in area.json), or the traffic would never find back
+  ways = [
+    ...osm.filter((e) => e.type === 'way' && e.tags),
+    ...A.special.link.map((nodes, i) => ({ id: -1 - i, nodes, tags: { highway: 'primary_link', oneway: 'yes' } })),
+  ],
   nodesT = osm.filter((e) => e.type === 'node' && e.tags),
   pts = (w) => w.nodes.map((n) => nodes.get(n)).filter(Boolean);
 const area = (p) =>
@@ -232,7 +236,7 @@ const AUTO = A.auto,
   CROSS = SPANS.map((f) => f.settle()).filter((f) => f.by === ID), // the bridges that this part builds
   UP = new Set([...A.flyovers, ...CROSS].flatMap((f) => f.ways)),
   onRamp = (x, z) => FLY.some((f) => f.ramps.some((r) => inside(r, x, z))),
-  SPAN = AUTO ? Auto.bridges(ways, pts) : { flat: new Set(), high: [] },
+  SPAN = AUTO ? Auto.bridges(ways, pts, A.special.ground) : { flat: new Set(), high: [] },
   LINE = AUTO
     ? Auto.metro(ways, nodesT, nodes, pts, inScene, groundUnder([...FLY, ...CROSS], ground, Auto.RAIL.track), OLD.rail)
     : { sites: [], stations: [] },

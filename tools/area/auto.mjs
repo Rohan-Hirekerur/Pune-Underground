@@ -27,11 +27,12 @@ export function roadNames(ways) {
 }
 
 // Bridges: most are just a street crossing a stream, and can lie flat like any other street. One that crosses another road or a railway is a real flyover, with everything joined to it.
+// lie: numbers of ways that lie flat all the same ("ground" under "special" in area.json), such as a bridge over a railway that is not there in the game
 const cross = (a, b, c, d) => {
   const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
   return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
 };
-export function bridges(ways, pts) {
+export function bridges(ways, pts, lie = []) {
   const up = (g) => ROADLIKE.test(g.highway) && ((g.bridge && g.bridge !== 'no') || Number(g.layer) > 0),
     B = ways.filter((w) => up(w.tags)),
     group = new Map(B.map((w) => [w, w])),
@@ -72,8 +73,8 @@ export function bridges(ways, pts) {
     }
   }
   return {
-    flat: new Set(B.filter((w) => !over.has(root(w))).map((w) => w.id)),
-    high: B.filter((w) => over.has(root(w))).map((w) => ({ w, over: over.get(root(w)) })),
+    flat: new Set(B.filter((w) => !over.has(root(w)) || lie.includes(w.id)).map((w) => w.id)),
+    high: B.filter((w) => over.has(root(w)) && !lie.includes(w.id)).map((w) => ({ w, over: over.get(root(w)) })),
   };
 }
 

@@ -206,6 +206,18 @@ for (const d of over)
     assert.equal(sim.world.up, false, 'down again at the end');
   });
 
+// every lane found is driven over above, but one that was never built would not be missed there
+test('the flyovers of Shivajinagar are there, each way of them', () => {
+  const ways = {};
+  for (const d of over.filter(
+    (q) => decks.find((k) => k.d === under(q)).m.area.id === 'shivajinagar' && !bridge(under(q)),
+  ))
+    (ways[title(d)] ??= []).push(d.x[d.n - 1] < d.x[0] ? 'west' : 'east');
+  for (const l of Object.values(ways)) l.sort();
+  assert.deepEqual(ways['Mokshagundam Vishweshvarayya Flyover'], ['east', 'west']);
+  assert.deepEqual(ways['University Chowk Flyover'], ['east', 'east', 'west'], 'from Aundh and Baner, and to Baner');
+});
+
 test('the street under a flyover or bridge is still a street', () => {
   let total = 0;
   for (const { d, m } of decks) {

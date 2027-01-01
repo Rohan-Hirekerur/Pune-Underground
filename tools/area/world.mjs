@@ -20,7 +20,7 @@ const EMPTY = {
   sites: [],
   rises: [],
   flyovers: [],
-  special: { skip: [], kinds: [] },
+  special: { skip: [], ground: [], link: [], kinds: [] },
   clear: [],
   widths: {},
   shops: {},

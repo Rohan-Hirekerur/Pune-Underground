@@ -133,7 +133,8 @@ function crossings(osm) {
     segs = (w) => w.nodes.slice(1).map((n, i) => [w.nodes[i], n]),
     ways = osm.filter((e) => e.type === 'way' && ROADLIKE.test(e.tags?.highway)),
     high = ways.filter((w) => level(w.tags)),
-    out = [];
+    low = ways.filter((w) => !level(w.tags)).map((w) => w.nodes.flatMap((n) => nodes.get(n) ?? [])),
+    found = [];
   for (const a of high)
     for (const [m, n] of segs(a))
       for (const b of ways) {
@@ -146,33 +147,44 @@ function crossings(osm) {
             den = d[0] * e[1] - d[1] * e[0],
             t = ((r[0] - p[0]) * e[1] - (r[1] - p[1]) * e[0]) / den,
             u = ((r[0] - p[0]) * d[1] - (r[1] - p[1]) * d[0]) / den;
-          if (t > 0 && t < 1 && u > 0 && u < 1) out.push({ x: p[0] + d[0] * t, z: p[1] + d[1] * t, d, e });
+          if (t > 0 && t < 1 && u > 0 && u < 1)
+            found.push({
+              x: p[0] + d[0] * t,
+              z: p[1] + d[1] * t,
+              ways: [
+                { d, up: true },
+                { d: e, up: !!level(b.tags) },
+              ],
+            });
         }
       }
-  return out;
+  return { found, low };
 }
-// is there a street in the finished map that runs through (x, z) the way d does?
-const runs = (json, x, z, [dx, dz]) =>
-  json.roads.some(({ p, up }) => {
-    if (up) return false; // on a flyover
-    for (let i = 2; i < p.length; i += 2) {
-      const ex = p[i] - p[i - 2],
-        ez = p[i + 1] - p[i - 1],
-        L = Math.hypot(ex, ez) || 1,
-        t = Math.max(0, Math.min(1, ((x - p[i - 2]) * ex + (z - p[i - 1]) * ez) / (L * L)));
-      if (
-        Math.hypot(p[i - 2] + ex * t - x, p[i - 1] + ez * t - z) < 4 &&
-        Math.abs(ex * dx + ez * dz) > 0.94 * L * Math.hypot(dx, dz)
-      )
-        return true;
-    }
-    return false;
-  });
+// does the line p, [x, z, x, z, ...], run through (x, z) the way d does?
+const runs = (p, x, z, [dx, dz]) => {
+  for (let i = 2; i < p.length; i += 2) {
+    const ex = p[i] - p[i - 2],
+      ez = p[i + 1] - p[i - 1],
+      L = Math.hypot(ex, ez) || 1,
+      t = Math.max(0, Math.min(1, ((x - p[i - 2]) * ex + (z - p[i - 1]) * ez) / (L * L)));
+    if (
+      Math.hypot(p[i - 2] + ex * t - x, p[i - 1] + ez * t - z) < 4 &&
+      Math.abs(ex * dx + ez * dz) > 0.94 * L * Math.hypot(dx, dz)
+    )
+      return true;
+  }
+  return false;
+};
 function levels(w) {
-  const out = [];
-  for (const { x, z, d, e } of crossings(w.osm ?? [])) {
-    const flat = Math.abs(d[0] * e[0] + d[1] * e[1]) > 0.87 * Math.hypot(...d) * Math.hypot(...e); // too alike to tell apart
-    if (!flat && onRoad(w, x, z) && runs(w.json, x, z, d) && runs(w.json, x, z, e))
+  const out = [],
+    streets = w.json.roads.filter((r) => !r.up), // not on a flyover
+    { found, low } = crossings(w.osm ?? []);
+  for (const { x, z, ways } of found) {
+    const [d, e] = ways.map((q) => q.d),
+      flat = Math.abs(d[0] * e[0] + d[1] * e[1]) > 0.87 * Math.hypot(...d) * Math.hypot(...e); // too alike to tell apart
+    // the street found there is not the one from above if the map has another on the ground that runs the same way under it
+    const drawn = (q) => streets.some((r) => runs(r.p, x, z, q.d)) && !(q.up && low.some((p) => runs(p, x, z, q.d)));
+    if (!flat && onRoad(w, x, z) && ways.every(drawn))
       out.push(fault('levels', x, z, `Roads of different heights are joined on ${street(w, x, z)}`));
   }
   return once(out);

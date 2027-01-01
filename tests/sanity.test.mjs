@@ -78,6 +78,14 @@ test('a flyover that joins the road under it is found', () => {
     joined = { ...json, roads: [...json.roads, { n: -1, c: 0, w: 6, p }] };
   assert.equal(CHECKS.levels({ ...good, osm }).length, 0, 'up on its bridge it is no street');
   assert.equal(CHECKS.levels({ ...good, osm, json: joined }).length, 1);
+  // a street of its own on the ground, 2 m beside the flyover
+  const under = [5, 6].map((id, i) => {
+    const s = i * 2 - 1,
+      [lon, lat] = toLL(x + n[0] * s * 10 + d[0] * 2, z + n[1] * s * 10 + d[1] * 2);
+    return { type: 'node', id, lon, lat };
+  });
+  osm.push(...under, { type: 'way', id: 3, nodes: [5, 6], tags: { highway: 'primary' } });
+  assert.equal(CHECKS.levels({ ...good, osm, json: joined }).length, 0, 'that is the street below it');
 });
 test('a beam that hangs too low is found', () => {
   const { x, z, n, h } = spot,
