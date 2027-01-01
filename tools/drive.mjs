@@ -22,7 +22,8 @@ export async function drive() {
   const faults = [],
     server = spawn(
       process.execPath,
-      ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'],
+      // it has a port of its own and only reads dist/, so it may run while somebody plays on `npm run preview`
+      ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'],
       { cwd: ROOT, stdio: 'ignore' },
     );
   try {

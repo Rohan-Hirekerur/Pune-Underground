@@ -1,6 +1,6 @@
 // Sculpts Chhatrapati Shivaji Maharaj on horseback: a calm walk with the right foreleg raised, the rider upright, talwar in the right hand, reins in the left, shield on his back.
 // The pose is the one that statues in Pune share, from photographs (CREDITS.md). Blade, scabbard, reins and pearls are added in parts/m.js, where thin things cost less.
-// node tools/landmarks/shivaji.mjs [horse|rider|head]: all three, or only one of them. bajirao.mjs takes the head of the horse, the dress and the face from here
+// node tools/landmarks/shivaji.mjs [horse|rider|head]: all three, or only one of them. bajirao.mjs and mavla.mjs take the horse, the dress and the face from here
 import { fileURLToPath } from 'node:url';
 import { cap, cl, ell, mix, sculpt, smax, smin, ss } from './sculpt.mjs';
 const { hypot: H, max, min, abs, sin, cos, atan2, sqrt } = Math,
@@ -62,7 +62,8 @@ export function horseHead(x, y0, z0) {
     0.012,
   );
 }
-function horse(x0, y, z) {
+// stand: on all four legs, and without the ground under him
+export function horse(x0, y, z, stand = false) {
   // neck and head look a little to his right
   const x = x0 + 0.075 * ss(0.6, 1.25, z) * ss(1.3, 1.7, y),
     A = abs(x);
@@ -113,7 +114,7 @@ function horse(x0, y, z) {
   }
   d = smin(d, horseHead(x, y, z), 0.025);
   // his right foreleg raised, the left one carries
-  {
+  if (!stand) {
     let r = limb(
       x,
       y,
@@ -138,8 +139,10 @@ function horse(x0, y, z) {
     );
     r = smin(r, HOOF(x, y, z, -0.14, 0.475, 0.7, -0.75), 0.012);
     d = smin(d, r, 0.05);
+  }
+  for (const X of stand ? [x, -x] : [x]) {
     let l = limb(
-      x,
+      X,
       y,
       z,
       [
@@ -149,10 +152,10 @@ function horse(x0, y, z) {
       ],
       0.06,
     );
-    l = smin(l, ell(x, y, z, [0.15, 0.535, 0.5], [0.056, 0.066, 0.056]), 0.02);
+    l = smin(l, ell(X, y, z, [0.15, 0.535, 0.5], [0.056, 0.066, 0.056]), 0.02);
     l = smin(
       l,
-      limb(x, y, z, [
+      limb(X, y, z, [
         [0.15, 0.5, 0.49, 0.046],
         [0.15, 0.24, 0.485, 0.037],
         [0.15, 0.17, 0.485, 0.049],
@@ -160,7 +163,7 @@ function horse(x0, y, z) {
       ]),
       0.02,
     );
-    l = smin(l, HOOF(x, y, z, 0.15, 0.0, 0.54), 0.012);
+    l = smin(l, HOOF(X, y, z, 0.15, 0.0, 0.54), 0.012);
     d = smin(d, l, 0.05);
   }
   // hind legs: his left one behind, the right one stepping under
@@ -227,6 +230,7 @@ function horse(x0, y, z) {
     t += 0.013 * sin(x * 75 + y * 9 + sin(y * 14) * 1.2) + 0.008 * sin((z * 0.95 + y * 0.32) * 80);
     d = smin(d, t, 0.03);
   }
+  if (stand) return d;
   // the bronze ground he walks on
   let g = max(abs(y + 0.03) - 0.045, H(max(0, abs(x) - 0.2), max(0, abs(z + 0.08) - 0.92)) - 0.16);
   g += 0.012 * sin(x * 13 + z * 5) * sin(z * 11 - x * 4);
@@ -252,7 +256,7 @@ function arms(x, y, z) {
   l = min(l, cap(x, y, z, [0.19, 1.083, 0.205], [0.176, 1.077, 0.227], 0.05, 0.048));
   return min(r, l);
 }
-export function rider(x, y, z, hold = arms) {
+export function rider(x, y, z, hold = arms, shield = true) {
   const A = abs(x);
   // chest out, narrow waist
   let b = ell(x, y, z, [0, 1.3, 0.004], [0.196, 0.215, 0.138]);
@@ -338,7 +342,7 @@ export function rider(x, y, z, hold = arms) {
   );
   d = smin(d, hold(x, y, z), 0.032);
   // the shield on his back, with a rim and four bosses
-  {
+  if (shield) {
     const c = [0.03, 1.245, -0.2],
       n = [0.1, 0.12, -0.988],
       p = [x - c[0], y - c[1], z - c[2]],

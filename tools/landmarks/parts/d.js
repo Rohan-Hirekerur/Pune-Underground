@@ -928,6 +928,11 @@ const KINDS = {
   shaniwarwada,
   wadakot,
   bajirao,
+  lalmahal,
+  kasba,
+  districtcourt,
+  vishrambaug,
+  jogeshwari,
 };
 // the list below is the last word on where a landmark stands, so a correction here works before the map is built again
 export const LANDMARKS = Object.fromEntries(

@@ -27,7 +27,8 @@
       "say": ["हे आधी ‘भांबुर्डे’ स्थानक होतं. नाव बदललं, लोकलची वाट पाहणं तेच.", "This used to be Bhamburde station. The name has changed, the wait for the local has not."],
       "riddle": ["लोणावळ्याचा पाऊस इथूनच सुरू होतो.", "The monsoon trip to Lonavala begins here."],
       "shots": [{ "secs": 9, "d": [30, 24], "a": [-0.24, 0.22], "y": [1.8, 2.8], "up": [4, 5], "fov": 52 }]
-    }
+    },
+    {"id": "districtcourt", "of": ["districtcourt"], "mr": "जिल्हा व सत्र न्यायालय", "en": "District and Sessions Court", "x": 948.6, "z": -812.7, "h": -1.321, "r": 110, "say": ["५ नोव्हेंबर १९२८ ला उघडलं. तेव्हापासून भिंतीवरच्या वेलीला एकदाही पुढची तारीख मिळालेली नाही.", "Opened on 5 November 1928. The creeper on its walls has not asked for an adjournment since."], "riddle": ["भिंती हिरव्या, आणि तारीख पुढच्या महिन्यात.", "Green walls, and the next date is next month."], "shots": [{"secs": 4, "from": [919.3, -900.5], "to": [919.3, -900.5], "d": [6.5, 5.2], "a": [-0.76, -0.66], "y": [1.6, 1.7], "up": [2, 2.2], "fov": 46}, {"secs": 6.5, "d": [46, 35], "a": [-0.8, -0.72], "y": [1.8, 2.4], "up": [5, 6], "fov": 54}]}
   ],
   "without": {
     "station": "The metro has its place at Vanaz, where it begins"
