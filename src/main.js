@@ -51,7 +51,7 @@ import { Triggers } from './game/trigger.js';
 import { Touch } from './game/touch.js';
 import { Tilt } from './game/tilt.js';
 import { Audio } from './game/audio.js';
-import { Hud } from './game/hud.js';
+import { Hud, MINI } from './game/hud.js';
 import { StreetMap } from './game/streetmap.js';
 import { Atlas } from './game/atlas.js';
 import { Title } from './game/title.js';
@@ -346,7 +346,17 @@ async function boot() {
   const drawing = watchDrawing((why) => {
     audio.leave(true);
     stopped = showGone(document, {
-      why: [why, WEBGL ? 'WebGL 2' : 'WebGPU', LEVEL, GPU].filter(Boolean).join(' · '),
+      why: [
+        why,
+        WEBGL ? 'WebGL 2' : 'WebGPU',
+        LEVEL,
+        GPU,
+        S.drove && `${Math.round((performance.now() - S.drove) / 1000)} s after driving off`,
+        G.around && `${G.around.on.length} parts open`, // not there yet while loading
+        MINI ? '' : 'no round map',
+      ]
+        .filter(Boolean)
+        .join(' · '),
       simpler: WEBGL || globalThis.PUNE_FILE ? null : () => reopen({ gl: 1 }), // one file keeps no address
       again: () => reopen(),
     });
@@ -866,6 +876,7 @@ async function boot() {
     audio.music.screen(view);
     touch?.show(view === 'drive');
     if (view === 'drive') {
+      S.drove = performance.now();
       hands?.rest(); // the way it is held now is straight ahead
       if (was === 'menu') {
         S.camH = P.h;
@@ -1524,7 +1535,7 @@ async function boot() {
     if (idle.state === 'still' && held === 'still') return void readPad(dt);
     held = idle.state;
     packer.step();
-    /* pictures that arrived late */ frame(dt);
+    /* pictures that arrived late */ drawing.work(() => frame(dt));
     const t1 = performance.now();
     if (!covered.includes(menus.top)) drawing.draw(pipe.rp.render);
     G.frames++;

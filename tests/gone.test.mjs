@@ -33,6 +33,16 @@ test('a fault that the graphics chip reports by itself counts for the picture th
   }
   assert.deepEqual(said, ['buffer too large']);
 });
+test('a fault in the work before the picture does not stop the loop, and is said like one in the drawing', () => {
+  const [w, said] = watched();
+  let drawn = 0;
+  for (let i = 0; i < 40; i++) {
+    w.work(bad);
+    w.draw(() => drawn++);
+  }
+  assert.equal(drawn, 30);
+  assert.deepEqual(said, ['no memory']);
+});
 test('a lost chip is said at once, and after that nothing is drawn any more', () => {
   const [w, said] = watched();
   let drawn = 0;

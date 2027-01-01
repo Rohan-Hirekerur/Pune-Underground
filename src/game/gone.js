@@ -29,6 +29,14 @@ export function watchDrawing(gone, { of = 60, limit = 30 } = {}) {
       if (recent.length > of) recent.shift();
       if (recent.filter(Boolean).length >= limit) end(why);
     },
+    // what comes before the picture: when it fails, the picture would stand still without a word (#112)
+    work(step) {
+      try {
+        step();
+      } catch (e) {
+        watcher.fault(e);
+      }
+    },
     fault(why) {
       if (!watcher.over) pending = why;
     },

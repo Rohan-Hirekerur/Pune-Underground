@@ -1,6 +1,8 @@
 // The driving display: speed, gear and nitrous, the name plates of the streets, the drift angle, and the round map.
 import { $, clamp, calm, FONT } from './dom.js';
 import { marathi } from './names.js';
+// ?mini=0 leaves the round map out, and with it its pictures of whole parts of the city: does an iPhone freeze because of them? (#112)
+export const MINI = new URLSearchParams(globalThis.location?.search).get('mini') !== '0';
 const AIDS = [
   ['tc', 'TC'],
   ['abs', 'ABS'],
@@ -73,7 +75,8 @@ export class Hud {
     this.hud.classList.toggle('draft', !here.ready);
   }
   show(on) {
-    this.hud.hidden = this.mini.hidden = !on;
+    this.hud.hidden = !on;
+    this.mini.hidden = !on || !MINI;
     if (on && (!this.M || this.M.css !== this.mini.clientWidth)) this.sizeMini();
   }
   // the first drive after opening the game: which keys or buttons do what, for a few seconds
@@ -168,6 +171,7 @@ export class Hud {
     if (this.M) this.sizeMini();
   }
   sizeMini() {
+    if (!MINI) return;
     const c = this.mini.firstElementChild,
       dpr = Math.min(3, devicePixelRatio || 1),
       css = this.mini.clientWidth || 116,
