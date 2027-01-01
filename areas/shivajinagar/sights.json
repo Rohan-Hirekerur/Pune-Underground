@@ -6,6 +6,27 @@
       "say": ["सप्टेंबर १९२३ मध्ये उघडला. तेव्हा लकडी पूल आधीच होता, म्हणून शंभरीनंतरही हा ‘नवा’.", "Opened in September 1923. Lakdi Pul was there already, so at over a hundred this is still the New Bridge."],
       "riddle": ["शंभरी ओलांडली, तरी अजून ‘नवा’.", "Over a hundred years old, and still called new."],
       "shots": [{ "secs": 8, "d": [100, 72], "a": [-0.3, 0.25], "y": [2, -3], "up": [-3, -2], "fov": 46 }]
+    },
+    {
+      "id": "pmc", "of": ["pmc"], "mr": "पुणे महानगरपालिका", "en": "Pune Municipal Corporation",
+      "x": 749, "z": -342.5, "h": 1.209, "r": 90,
+      "say": ["नवी इमारत, जून २०१८. उद्घाटनाचं भाषण सुरू असतानाच छत गळायला लागलं.", "The new building opened in June 2018. The roof began to leak during the opening speech."],
+      "riddle": ["खड्ड्यांची तक्रार? टोकन घ्या.", "A complaint about potholes? Take a token."],
+      "shots": [{ "secs": 9, "d": [76, 70], "a": [-0.24, 0.1], "y": [2, 3], "up": [11, 13], "fov": 56 }]
+    },
+    {
+      "id": "coep", "of": ["coep"], "mr": "सीओईपी", "en": "COEP",
+      "x": 1087.6, "z": -988.45, "h": -1.267, "r": 75,
+      "say": ["या इमारतीची पायाभरणी ५ ऑगस्ट १८६५ ला झाली. सबमिशन मात्र आजही शेवटच्या रात्रीच.", "The foundation stone was laid on 5 August 1865. Submissions are still done on the last night."],
+      "riddle": ["दगडी मनोरा, आणि आत चार वर्षांची झोप बाकी.", "A tower of stone, and four years of missing sleep."],
+      "shots": [{ "secs": 9, "d": [40, 30], "a": [0.5, 0.15], "y": [1.8, 3], "up": [8, 10], "fov": 52 }]
+    },
+    {
+      "id": "shivajinagar-station", "of": ["railway"], "mr": "शिवाजीनगर रेल्वे स्थानक", "en": "Shivajinagar Railway Station",
+      "x": 547, "z": -1273.9, "h": 2.63, "r": 75,
+      "say": ["हे आधी ‘भांबुर्डे’ स्थानक होतं. नाव बदललं, लोकलची वाट पाहणं तेच.", "This used to be Bhamburde station. The name has changed, the wait for the local has not."],
+      "riddle": ["लोणावळ्याचा पाऊस इथूनच सुरू होतो.", "The monsoon trip to Lonavala begins here."],
+      "shots": [{ "secs": 9, "d": [30, 24], "a": [-0.24, 0.22], "y": [1.8, 2.8], "up": [4, 5], "fov": 52 }]
     }
   ],
   "without": {

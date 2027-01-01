@@ -388,5 +388,17 @@ These were looked at while modelling the landmarks. None are included in the gam
 - [Closeup of Shivaji Bridge in Pune illuminated.jpg](https://commons.wikimedia.org/wiki/File:Closeup_of_Shivaji_Bridge_in_Pune_illuminated.jpg), DesiBoy101 (CC BY 4.0)
 - [Shivaji bridge across Mutha river.jpg](https://commons.wikimedia.org/wiki/File:Shivaji_bridge_across_Mutha_river.jpg), Viji1515 (CC BY-SA 4.0)
 - [View of Shivaji Bridge from Ghorpade Ghat, Pune.jpg](https://commons.wikimedia.org/wiki/File:View_of_Shivaji_Bridge_from_Ghorpade_Ghat,_Pune.jpg), DesiBoy101 (CC BY-SA 4.0)
+- Shivajinagar Pune railway station illuminated.jpg, DesiBoy101 (CC BY 4.0)
+- Entrance of Shivaji Nagar railway station.jpg, DesiBoy101 (CC BY-SA 4.0)
+- Pune Municipal Corporation building in October 2023.jpg, DesiBoy101 (CC BY 4.0)
+- पुणे महानगरपालिका.jpg, कल्याणी कोतकर (CC BY-SA 4.0)
+- PMC Building.jpg (Free Art License)
+- PMC Bhavan metro station illuminated.jpg, DesiBoy101 (CC BY 4.0)
+- View of PMC metro station from Shivaji Bridge.jpg, DesiBoy101 (CC BY 4.0)
+- Coep main bldg.jpg, Chaudhariu coep (Public domain)
+- COEP Main building.JPG, COEP Date.JPG, COEP Gargoyle.JPG, COEP Terrace 1.JPG and COEP Terrace 2.JPG, Suchakra (CC BY-SA 3.0)
+- College of Engineering, Pune - Pune - Maharashtra - DSC 0001.jpg, Ishabirla (CC BY-SA 4.0)
+- KITLV 100102, the College of Engineering around 1875.tif (Public domain)
+- College of Engineering - Poona.jpg, Raphael Tuck & Sons (CC BY 4.0)
 
 This project is not affiliated with Electronic Arts, BMW or any other company, and contains none of Electronic Arts' code or assets.

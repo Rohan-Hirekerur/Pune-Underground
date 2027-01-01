@@ -920,6 +920,9 @@ const KINDS = {
   sndthall,
   shivaji,
   shivdarshan,
+  pmc,
+  coep,
+  railway,
 };
 // the list below is the last word on where a landmark stands, so a correction here works before the map is built again
 export const LANDMARKS = Object.fromEntries(

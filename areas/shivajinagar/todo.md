@@ -1,6 +1,6 @@
 # Shivajinagar: what is left to do
 
-A first draft, built by `npm run area -- shivajinagar` on 1 January 2027 from OpenStreetMap (state of 2027-01-01). It has 52.15 km of road, 1870 buildings, 346 buildings with shops and 10 junctions with signals. 63 of 63 streets have a Marathi name, 148 road boards and 4 name boards of public places are up.
+A first draft, built by `npm run area -- shivajinagar` on 1 January 2027 from OpenStreetMap (state of 2027-01-01). It has 52.15 km of road, 1869 buildings, 343 buildings with shops and 10 junctions with signals. 63 of 63 streets have a Marathi name, 148 road boards and 4 name boards of public places are up.
 
 This list is what the script could not build, or had to guess. Tick what is done, and write notes under an item as `  - text`: both stay when the script runs again. Settings are in [area.json](area.json), explained in [areas/README.md](../README.md). The links into the game need `npm run dev`.
 
@@ -188,6 +188,8 @@ For these a gate, a sign or a small shrine is enough. `"landmarks"` in area.json
 
 ## Done
 
+- [x] **Something solid (post) stands on a lane.** The area cannot open like this. [in the game](http://localhost:5199/play?area=shivajinagar&at=1093,-991,0) · [on the map](https://www.openstreetmap.org/?mlat=18.52946&mlon=73.85665#map=19/18.52946/73.85665) · x 1093, z -991 <!-- sanity-solid-1093--991 -->
+- [x] **A coep leaves only 2.4 m above a lane.** The area cannot open like this. [in the game](http://localhost:5199/play?area=shivajinagar&at=1089,-992,0) · [on the map](https://www.openstreetmap.org/?mlat=18.52947&mlon=73.85662#map=19/18.52947/73.85662) · x 1089, z -992 <!-- sanity-low-1089--992 -->
 - [x] **11 streets have no Marathi name on the map.** They have no road board, and only the English name appears on screen. <!-- road-names -->
 - [x] **Traffic cuts over the footpath on Ganeshkhind Road.** Seen while trying it out for 45 seconds from each of five start places. [in the game](http://localhost:5199/play?area=shivajinagar&at=96,-1146,0) · [on the map](https://www.openstreetmap.org/?mlat=18.53086&mlon=73.84721#map=19/18.53086/73.84721) · x 96, z -1146 <!-- kerb-5--57 -->
 - [x] **Thube Park, park.** Grass and trees, without its own gate or statues. [in the game](http://localhost:5199/play?area=shivajinagar&at=593,-1060,0) · [on the map](https://www.openstreetmap.org/way/488357561) · x 593, z -1060 <!-- place-way-488357561 -->
