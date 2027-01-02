@@ -25,6 +25,8 @@ Areas now: !`npm run -s area`
    Add its main street to the way in `tests/across.test.mjs`, which drives between the real walls and pillars. On Karve Road it found a house in the lane that no list and no picture had shown. When the area touches another one, fly over the seam at top speed too (`WAY`, skill `phone-test`).
    **What was forgotten before,** and what no script finds yet (#89). Go through it for every new part and every large new model, and write the result into `todo.md`:
    - Do two models stand in each other? Decks, stations, houses, metro pillars, also across the edge of two parts. The Z bridge ran through the shell of a metro station.
+   - Is every flyover as wide as the real one (user, 2 Jan 2027)? Count its lanes in a photo or the news, not in the map data, which often says nothing: about 3.5 m for each lane, 3 m for pillars in the middle. Then look for pillars in its lanes, from above and from the driver's seat. `tests/flyover.test.mjs` finds those of the metro, `tools/area/sanity.mjs` walls in lanes.
+   - Are the lines at the famous places new? Parking has been joked about enough, in songs, notices and films (user, 2 Jan 2027). The most loved places get the best line, and a temple a warm one.
    - Can one see the terrain? Name the streets that climb in real life, and look at them from the driver's seat.
    - Does a landmark stand in a hollow? Compare the ground under it with the streets around it; `lifts` in `area.json` levels it (Shaniwar Wada, #122).
    - Does every footbridge and skywalk have a way in at both ends?

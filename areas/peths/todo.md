@@ -249,8 +249,6 @@ For these a gate, a sign or a small shrine is enough. `"landmarks"` in area.json
   - Fix: Edit `"places"` in area.json (`mr`, `en`, `line`, and `x, z, h` if the spot is dull).
 - [ ] **11 public places have no Marathi name on the map.** They have no name board. <!-- public-names -->
   - Fix: Add those worth a board to `"public"` in area.json as `{"mr": "", "en": "", "x": 0, "z": 0, "c": 1}`: The Phoenix Library (297, 803), Vishrambag Wada (726, 746), Siddharth Free Reading Room & Library (1102, 8), Studyrooms library (497, 1308), Ahilya Library (-191, 1488), Lokmanya Vachanalay (-10, 1300), S.P. College Library (339, 1397), Saraswati Abhyasika (656, 1704), Phoenix Library (294, 799), Pune Nagar Vachan Mandir (1028, 547), Shaniwar Peth Sub Post Office (820, 225).
-- [ ] **4 well-known shops here have no parody yet.** Each became a general shop of the same kind. <!-- parodies -->
-  - Fix: Invent one for the best of them in `HEROES` (tools/city/brands.mjs), then paint it: `node tools/build-signs.mjs signs`. They are: Monginis, Yamaha, Vijay Sales, Tanishq.
 - [ ] **54 streets have no road board: only the 73 biggest fit on the sheet.** Their names still appear on screen. <!-- road-boards -->
   - Fix: A larger sheet, or shared ones. Without a board: Veer Santaji Ghorpade Marg, Balgandharva Bridge, Agarwal Marg, Appasaheb Athawale Path, Kavi Honaji Marg, Hanmantram Ramnath Rathi Path, Amrale Road, Jnana Prabodhini Marg, Ahitagni Rajwade Marg, HN Apte Path, Bhat Bol, Kakasaheb Chachar Path and 42 more.
 - [ ] **15 kinds of shop are unknown to the game.** They became offices. <!-- shop-kinds -->
@@ -265,6 +263,7 @@ For these a gate, a sign or a small shrine is enough. `"landmarks"` in area.json
 
 ## Done
 
+- [x] **4 well-known shops here have no parody yet.** Each became a general shop of the same kind. <!-- parodies -->
 - [x] **Kasba Ganpati (कसबा गणपती), temple.** A plain building without its own look. [in the game](http://localhost:5199/play?area=peths&at=1155,162,0) · [on the map](https://www.openstreetmap.org/node/2289294092) · x 1155, z 162 <!-- place-node-2289294092 -->
 - [x] **Lal Mahal (लाल महाल), attraction.** A plain building without its own look. [in the game](http://localhost:5199/play?area=peths&at=1093,196,0) · [on the map](https://www.openstreetmap.org/way/217271037) · x 1093, z 196 <!-- place-way-217271037 -->
 - [x] **The start place Shaniwar Wada is not on a road.** The car starts beside it. [in the game](http://localhost:5199/play?area=peths&at=937,-117,0) · [on the map](https://www.openstreetmap.org/?mlat=18.52156&mlon=73.85518#map=19/18.52156/73.85518) · x 937, z -117 <!-- place-off-shaniwarwada -->

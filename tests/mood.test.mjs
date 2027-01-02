@@ -80,9 +80,11 @@ test('the drawn lamp and its light on the ground agree', () => {
           [12, 12.6, 13],
         );
     }
-    // in the triangles: as many glowing heads and haze as lamps that shine, and the pole of a dead one stays
+    // in the triangles: as many glowing heads and haze as lamps that shine, and the pole of a dead one stays.
+    // Without the landmarks: a flyover brings lamps of its own
+    const bare = { ...map, landmarks: [] };
     for (const t of map.tiles.filter((t) => t.lamp.some((l) => !mood.get(l).level)).slice(0, 4)) {
-      const b = buildTile(map, bin, t, G),
+      const b = buildTile(bare, bin, t, G),
         tone = b.meshes.find((m) => m.mat === 'tone0'),
         haze = b.meshes.find((m) => m.mat === 'haze');
       assert.equal(haze?.p.length ?? 0, t.lamp.filter((l) => mood.get(l).level).length * 36);

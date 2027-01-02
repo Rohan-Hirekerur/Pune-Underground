@@ -74,6 +74,17 @@ export const BOARDS = [
   from(KARVE, 'agnishaman', 'EASTSIDE'),
   from(KARVE, 'mananiya', 'trial'),
   from(KARVE, 'jilebi', 'dhagal'),
+  // --- well-known shops, in the colours of their boards
+  // Toyota
+  shop('toyotta', 'bikes', 'टोयटा-टोयटा', 'TOY-OTTA', 'acp', 'A', '#ffffff', '#d8101c', '#3a3a3a', 'wheel', 'baloo8', 'anton', 'टेस्ट ड्राइव्ह पौड फाट्यापर्यंतच.', { of: /Toyota/i, over: 'onion' }),
+  // Hyundai
+  shop('hurryundai', 'bikes', 'हुंदाई-घाई', 'HURRYUNDAI', 'acp', 'A', '#0b2f6b', '#ffffff', '#9cc4f0', 'spark', 'baloo8', 'anton', 'घाई आहे? वेटिंग चार महिने.', { of: /^Hyundai/i, over: 'indapur' }),
+  // Bharat Petroleum
+  shop('petrolone', 'office', 'भारत पेट्रोलोन', 'BHARAT PETROLONE', 'flex', 'A', '#ffd400', '#0a3a8a', '#0a3a8a', 'coin', 'baloo8', 'anton', 'टाकी फुल्ल. हप्ते बारा.', { of: /^Bharat Petroleum/i, over: 'PAITHANI MAHAL' }),
+  // Delhivery
+  shop('dillivery', 'office', 'दिल्लीवरी', 'DILLI-VERY LATE', 'acp', 'A', '#16161a', '#ffffff', '#e8202a', 'arrows', 'baloo8', 'anton', 'पार्सल निघालं. दिल्लीतच आहे.', { of: /^Delhivery/i, over: 'shalu' }),
+  // Oriflame
+  shop('orifame', 'salon', 'ओरिफ्लेम-फेम', 'ORIFAME', 'acp', 'A', '#f6f0e6', '#2a2a2a', '#6a8a3a', 'jasmine', 'baloo8', 'anton', 'प्रसिद्ध. आपल्याच सोसायटीत.', { of: /^Oriflame/i, over: 'centralpeth' }),
   // --- places of worship
   mandir('mhasoba', 'श्री म्हसोबा मंदिर', 'MHASOBA MANDIR', /^Mhasoba/i, "HALDIKUNKU'S", ['tin', '#e8590c', '#ffffff', '#ffe14d', 'bell']),
   mandir('anandmayee', 'श्री आनंदमयी आश्रम', 'MA ANANDMAYEE ASHRAM', /Anandmayee/i, 'Café Coffee Divas'),

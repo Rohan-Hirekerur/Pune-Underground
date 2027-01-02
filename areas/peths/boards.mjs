@@ -3,6 +3,7 @@
 import { shop } from '../../tools/city/street.mjs';
 import { BOARDS as KOTHRUD } from '../kothrud/boards.mjs';
 import { BOARDS as KARVE } from '../karve-road/boards.mjs';
+import { BOARDS as SHIVAJINAGAR } from '../shivajinagar/boards.mjs';
 const from = (list, id, over, o) => ({ ...list.find((b) => b.id === id), over, ...o });
 // A board with an emblem of its own on the left, drawn in a square of 172, on any of the surfaces
 const own = (art, mat = 'flex') => (k, s, w, h) =>
@@ -130,4 +131,11 @@ export const BOARDS = [
   mandir('tambolimasjid', 'तांबोळी मशीद', 'TAMBOLI MASJID', /^Tamboli (Masjid|Mosque)/i, 'STARPAISA COFFEE', ['marble', '#f2f6ee', '#0a5a3a', '#0a5a3a', '']),
   mandir('adambag', 'आदमबाग मशीद', 'ADAMBAG MASJID', /^Adam ?ba+g/i, 'MAD OVER VADA', ['marble', '#f2f6ee', '#0a5a3a', '#0a5a3a', '']),
   mandir('jainmandir', 'श्री जैन मंदिर', 'SHREE JAIN MANDIR', /Jain (Temple|Mandir)|^Shri ?kunthunath/i, 'AKSHA BANK'),
+  // Yamaha
+  shop('yamaha', 'bikes', 'यमाहा!', 'YAMA-HA!', 'acp', 'A', '#0d2a8a', '#ffffff', '#ff3a30', 'fire', 'baloo8', 'anton', 'हेल्मेट घाला. यम हसतोय.', { of: /Yamaha/i, over: 'aajoba' }),
+  // Vijay Sales
+  shop('parajay', 'electronics', 'पराजय सेल्स', 'PARAJAY SALES', 'flex', 'A', '#d8101c', '#ffffff', '#ffe14d', 'thumb', 'baloo8', 'anton', 'किंमत बघितली, हरलात.', { of: /^Vijay Sales/i, over: 'yoga' }),
+  // Tanishq
+  shop('tanishkarsh', 'jewel', 'तनिष्कर्ष', 'TANISHKARSH', 'acp', 'A', '#6a1028', '#f0cf8a', '#ffffff', 'crown', 'baloo8', 'anton', 'निष्कर्ष: महाग आहे.', { of: /^Tanishq/i, over: 'aadhidas' }),
+  from(SHIVAJINAGAR, 'mogrinis', 'wifi'),
 ];

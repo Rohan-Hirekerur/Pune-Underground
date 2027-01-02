@@ -322,3 +322,22 @@ test('traffic on both levels, and nobody stops for the road below', () => {
   assert.ok(down > 20, `only ${down} sightings under it`);
   assert.equal(slow, 0, `${slow} of ${seen} below waited for the player above`);
 });
+
+test('pillars of the metro come up through a flyover only in its middle, and only where it hangs on them', () => {
+  const bad = [];
+  for (const m of maps) {
+    const own = m.json.landmarks.filter((l) => l.k === 'flyover' && l.own);
+    for (const l of m.json.landmarks)
+      for (const [x, z] of l.pier ?? [])
+        for (const { d } of decks.filter((q) => q.m === m)) {
+          const w = d.at(x, z);
+          if (!w) continue;
+          const hangs = !own.some(
+            (f) => Math.abs(f.half - d.half) < 0.01 && d.at(f.x, f.z) && Math.abs(d.at(f.x, f.z).o) < 1,
+          );
+          d.at(x, z); // the question above wrote over the answer
+          if (!hangs || Math.abs(w.o) > 1.2) bad.push([m.area.id, x, z, +w.o.toFixed(1)]);
+        }
+  }
+  assert.deepEqual(bad, []);
+});

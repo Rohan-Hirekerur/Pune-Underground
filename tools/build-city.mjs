@@ -1325,8 +1325,16 @@ for (const q of LINE.sites)
   if (q.pier)
     q.pier = q.pier
       .map(([x, z]) => {
-        if (onRamp(x, z)) return [x, z]; // it stands in the middle of the ramp
+        // A flyover that hangs on the pillars of the metro has them in its middle and nowhere else, one with pillars of its own has none of them
+        const over = (u, v, own) =>
+          FLY.some((f) => {
+            const w = f.where(u, v);
+            return !!f.piers === own && w.s > -2 && w.s < f.L + 2 && w.d < f.half + 1.2 && (own || Math.abs(w.o) > 0.9);
+          });
+        if (onRamp(x, z) && !over(x, z, true)) return [x, z]; // it stands in the middle of the ramp
         const free = (u, v) =>
+          !over(u, v, true) &&
+          !over(u, v, false) &&
           [0, 0.7, 1.1].every((r) =>
             [0, 1, 2, 3, 4, 5].every(
               (k) => ![2, 3].includes(at(u + Math.cos(k * 1.047) * r, v + Math.sin(k * 1.047) * r)),
@@ -1345,6 +1353,12 @@ for (const q of LINE.sites)
               v = z + Math.cos(q.h) * l + Math.sin(q.h) * a;
             if (free(u, v)) return [r2(u), r2(v)];
           }
+        // further along the track, where a street crosses under a flyover that it carries
+        for (const a of [6, -6, 8, -8, 10, -10]) {
+          const u = x + Math.cos(q.h) * a,
+            v = z + Math.sin(q.h) * a;
+          if (free(u, v)) return [r2(u), r2(v)];
+        }
         found.push({ k: 'pier', x, z });
         return null;
       })
@@ -1397,6 +1411,7 @@ for (const q of LINE.sites)
       };
       row([9.5, 10.5, 8.5, 11.5, 7.5, 6.5, 5.5, 4.5, 3.5]);
       if (q.posts.length < 6) row([12.5, 13.5, 14.5, 2.5, 1.5, 0]); // over a wide road only its edges are left
+      if (q.posts.length < 6) row([16, 17.5, 19]); // beside the foot of a broad flyover
       if (q.posts.length < 9) found.push({ k: 'legs', x: q.x, z: q.z, t: q.en });
     }
   }
