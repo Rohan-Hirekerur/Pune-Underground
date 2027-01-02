@@ -62,6 +62,7 @@ import { Menus, PadMenu } from './game/menus.js';
 import { Idle } from './game/idle.js';
 import { showGone, watchDrawing } from './game/gone.js';
 import { Sights, SightSign, Film, FilmScreen, within, HOLD as PRESS } from './game/sights.js';
+import { Quarters } from './game/quarters.js';
 import { glyph } from './game/keys.js';
 import { Update } from './game/update.js';
 import { card } from './game/prompt.js';
@@ -274,6 +275,7 @@ async function boot() {
   document.getElementById('ui').append(idle.el);
   // famous places: the sign beside the road, and the film that begins when the button is held (#100)
   const sights = new Sights(areas, choices),
+    quarters = new Quarters(areas),
     sign = new SightSign(glyph),
     telling = new FilmScreen();
   let film = null; // the one that is running
@@ -293,6 +295,7 @@ async function boot() {
     where,
     world: (view, room) => {
       world(view, room);
+      if (view === 'menu') quarters.again(); // the next drive is a new one
       update.at(menus.top);
     },
     sound: (k) => audio.tick(k),
@@ -830,6 +833,8 @@ async function boot() {
       sign.show(null);
       return;
     }
+    const quarter = quarters.enter(P.x, P.z);
+    if (quarter) hud.quarter(quarter);
     const s = sights.update(dt, {
       x: P.x,
       z: P.z,

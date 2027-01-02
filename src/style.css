@@ -2410,6 +2410,29 @@ kbd path {
   font-size: calc(23px * var(--fit, 1));
   line-height: 1.5;
 }
+/* what a quarter says when one drives into it */
+.plate i,
+.plate em {
+  max-width: 100%;
+  font-style: normal;
+  text-align: center;
+  white-space: normal;
+}
+.plate i {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.45);
+  font-size: 19px;
+  line-height: 1.35;
+}
+.plate em {
+  font-size: 13px;
+  line-height: 1.3;
+  opacity: 0.85;
+}
+.plate [hidden] {
+  display: none;
+}
 
 /* the road-works board: this part of the city is still a first draft. The street's name board hangs below it. */
 .works {

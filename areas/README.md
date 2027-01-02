@@ -16,6 +16,7 @@ npm run check -- --area=kothrud            # speed and pictures on the phone
 - `shops.json`: boards chosen by hand, shop by shop (below). Optional.
 - `boards.mjs`: shop boards that only this area has (below). Optional.
 - `sights.json`: the famous places that a player discovers here (below). A test fails when a landmark of the map is not in it.
+- `quarters.json` (only where an area has old quarters, such as the peths): what the street plate says when the car comes into one, both languages, once in a drive (`src/game/quarters.js`). The circles must not touch. `node tools/area/index.mjs` brings them into the game.
 - `todo.md`: what the script could not build or had to guess. Tick items and write notes: both stay when it is written again.
 - `public/areas/<id>/`: the built map, about 6 MB, as the game loads it. In git, because the published game is built from there.
 - `public/areas/index.json`: the list of all areas for the menu and the city map. A test fails when it is out of date.

@@ -1,0 +1,21 @@
+{
+  "about": "One dry line for each peth (#123), shown once in a drive under its name when the car comes within r metres of x, z (src/game/quarters.js). The circles lie well inside each peth, since its borders are not in the map data. Lines: the session, agreed with the user on 2 January 2027. `later`: peths that the map does not reach yet.",
+  "quarters": [
+    { "id": "kasba", "mr": "कसबा पेठ", "en": "Kasba Peth", "line": "पुणे इथून सुरू झालं. बाकी सगळे नंतर आले.", "say": "Pune began here. Everyone else came later.", "x": 1150, "z": 110, "r": 150 },
+    { "id": "shaniwar", "mr": "शनिवार पेठ", "en": "Shaniwar Peth", "line": "वाडा एकच. बाकी सगळे भाडेकरू.", "say": "There is only one wada. Everyone else is a tenant.", "x": 653, "z": 134, "r": 160 },
+    { "id": "narayan", "mr": "नारायण पेठ", "en": "Narayan Peth", "line": "केसरी इथलाच. अग्रलेख आता कट्ट्यावर.", "say": "Kesari is from here. The editorials are now given at the katta.", "x": 504, "z": 544, "r": 150 },
+    { "id": "sadashiv", "mr": "सदाशिव पेठ", "en": "Sadashiv Peth", "line": "“सदाशिव पेठी” हे विशेषण आहे. तक्रार नाही.", "say": "“Sadashiv Pethi” is an adjective, not a complaint.", "x": 413, "z": 1075, "r": 180 },
+    { "id": "budhwar", "mr": "बुधवार पेठ", "en": "Budhwar Peth", "line": "पुस्तक घ्या, वायर घ्या. उधार घेऊ नका.", "say": "Take a book, take a wire. Don't take credit.", "x": 1100, "z": 400, "r": 130 },
+    { "id": "shukrawar", "mr": "शुक्रवार पेठ", "en": "Shukrawar Peth", "line": "मंडईत भाव विचारा. ऐकून शांत रहा.", "say": "Ask the price at the Mandai. Stay calm when you hear it.", "x": 1000, "z": 900, "r": 150 },
+    { "id": "raviwar", "mr": "रविवार पेठ", "en": "Raviwar Peth", "line": "सगळं होलसेल. एक मागू नका.", "say": "Everything is wholesale. Don't ask for one.", "x": 1386, "z": 640, "r": 130 },
+    { "id": "guruwar", "mr": "गुरुवार पेठ", "en": "Guruwar Peth", "line": "पूर्वी इथे हत्तींची झुंज. आता रिक्षांची.", "say": "Elephants used to fight here. Now rickshaws do.", "x": 1250, "z": 1080, "r": 130 },
+    { "id": "navi", "mr": "नवी पेठ", "en": "Navi Peth", "line": "साठ वर्षांपासून नवी.", "say": "New for the last sixty years.", "x": -227, "z": 1242, "r": 170 }
+  ],
+  "later": [
+    { "id": "somwar", "mr": "सोमवार पेठ", "en": "Somwar Peth", "line": "इथे रोजच सोमवार.", "say": "Here it is Monday every day." },
+    { "id": "mangalwar", "mr": "मंगळवार पेठ", "en": "Mangalwar Peth", "line": "जुना बाजार इथलाच. काल हरवलेलं आज मिळेल.", "say": "The Juna Bazaar is here. What you lost yesterday, you'll find today." },
+    { "id": "ganesh", "mr": "गणेश पेठ", "en": "Ganesh Peth", "line": "इथला मारुती डुलतो. तुम्ही सरळ चालवा.", "say": "The Maruti here sways. You drive straight." },
+    { "id": "nana", "mr": "नाना पेठ", "en": "Nana Peth", "line": "गाडीचा कुठलाही भाग मिळेल. कदाचित तुमचाच.", "say": "You'll find any car part here. Maybe your own." },
+    { "id": "bhavani", "mr": "भवानी पेठ", "en": "Bhavani Peth", "line": "लाकूड, लोखंड, पत्रा. घर तेवढं तुम्ही बांधा.", "say": "Wood, iron, sheet metal. Just build the house yourself." }
+  ]
+}

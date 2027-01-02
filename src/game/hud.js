@@ -31,7 +31,7 @@ export class Hud {
   }
   build(map) {
     this.hud = $(
-      `<section class="hud" hidden><p class="works" hidden><span lang="mr">काम चालू आहे, गैरसोयीबद्दल क्षमस्व</span><b></b></p><div class="msg" role="status"></div><div class="plate" role="status"><span lang="mr"></span><b></b></div><div class="song" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.500l11-2.500v13.500h-2V7.500L11 9v9.500H9zM3 18.500a4 3 0 1 0 8 0 4 3 0 1 0-8 0zM12 15.500a4 3 0 1 0 8 0 4 3 0 1 0-8 0z"/></svg><p><span lang="mr"></span><b></b></p></div><div class="slide" aria-hidden="true"><b></b><small>drift</small></div><div class="dial" aria-hidden="true"><svg viewBox="0 0 200 200"><path d="${arc(92, A0, A1)}" class="rim"/><path class="redzone"/><g></g><path d="${arc(97, A0, A1)}" class="nosbg" pathLength="100"/><path d="${arc(97, A0, A1)}" class="nos" pathLength="100"/></svg><i class="needle"></i><div class="gear">1</div><div class="speed"><b>0</b><small>km/h</small></div><p class="aids">${AIDS.map(([k, n]) => `<b data-aid="${k}">${n}</b>`).join('')}</p><svg class="full" viewBox="0 0 24 24"><path d="M13 5.500c5.500 0 8.500 2.700 8.500 6.500s-3 6.500-8.500 6.500c-1.300-1.800-2-4-2-6.500s.700-4.700 2-6.500zM2.500 6.500h5.500M2.500 10.200h5M2.500 13.800h5M2.500 17.500h5.500"/></svg></div></section>`,
+      `<section class="hud" hidden><p class="works" hidden><span lang="mr">काम चालू आहे, गैरसोयीबद्दल क्षमस्व</span><b></b></p><div class="msg" role="status"></div><div class="plate" role="status"><span lang="mr"></span><b></b><i lang="mr" hidden></i><em hidden></em></div><div class="song" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.500l11-2.500v13.500h-2V7.500L11 9v9.500H9zM3 18.500a4 3 0 1 0 8 0 4 3 0 1 0-8 0zM12 15.500a4 3 0 1 0 8 0 4 3 0 1 0-8 0z"/></svg><p><span lang="mr"></span><b></b></p></div><div class="slide" aria-hidden="true"><b></b><small>drift</small></div><div class="dial" aria-hidden="true"><svg viewBox="0 0 200 200"><path d="${arc(92, A0, A1)}" class="rim"/><path class="redzone"/><g></g><path d="${arc(97, A0, A1)}" class="nosbg" pathLength="100"/><path d="${arc(97, A0, A1)}" class="nos" pathLength="100"/></svg><i class="needle"></i><div class="gear">1</div><div class="speed"><b>0</b><small>km/h</small></div><p class="aids">${AIDS.map(([k, n]) => `<b data-aid="${k}">${n}</b>`).join('')}</p><svg class="full" viewBox="0 0 24 24"><path d="M13 5.500c5.500 0 8.500 2.700 8.500 6.500s-3 6.500-8.500 6.500c-1.300-1.800-2-4-2-6.500s.700-4.700 2-6.500zM2.500 6.500h5.500M2.500 10.200h5M2.500 13.800h5M2.500 17.500h5.500"/></svg></div></section>`,
     );
     this.mini = $('<button class="mini" hidden aria-label="Open the map"><canvas></canvas></button>');
     this.mini.onclick = map;
@@ -41,6 +41,8 @@ export class Hud {
       plate: q('.plate'),
       mr: q('.plate span'),
       en: q('.plate b'),
+      line: q('.plate i'),
+      say: q('.plate em'),
       song: q('.song'),
       slide: q('.slide'),
       angle: q('.slide b'),
@@ -97,6 +99,10 @@ export class Hud {
   }
   road(name) {
     if (!name) return;
+    if (this.speaking) {
+      this.after = name; // its turn comes when the line of the quarter is gone
+      return;
+    }
     const e = this.el,
       [, en] = name,
       mr = marathi(name);
@@ -120,6 +126,34 @@ export class Hud {
       e.plate.classList.remove('show');
       this.pt = setTimeout(put, 170);
     } else put();
+  }
+  // the name of a quarter with its line, on the same board as the streets
+  quarter(q) {
+    const e = this.el;
+    clearTimeout(this.pt);
+    this.speaking = true;
+    this.lastRoad = '';
+    e.plate.classList.remove('show');
+    this.pt = setTimeout(() => {
+      e.mr.textContent = q.mr;
+      e.mr.hidden = false;
+      e.en.textContent = q.en;
+      e.line.textContent = q.line;
+      e.say.textContent = q.say;
+      e.line.hidden = e.say.hidden = false;
+      e.plate.style.setProperty('--fit', 1);
+      e.plate.classList.add('show');
+      this.pt = setTimeout(() => {
+        e.plate.classList.remove('show');
+        this.pt = setTimeout(() => {
+          e.line.hidden = e.say.hidden = true;
+          this.speaking = false;
+          const next = this.after;
+          this.after = null;
+          this.road(next);
+        }, 300);
+      }, 5500);
+    }, 200);
   }
   // the name of the song that begins, beside the round map
   song({ mr, en }) {
