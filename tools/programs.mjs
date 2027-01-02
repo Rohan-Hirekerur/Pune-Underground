@@ -111,7 +111,7 @@ function how({ gpu, args = [], ...options }, s) {
 async function borrow(s) {
   const chromium = s.chromium ?? (await import('playwright-core')).chromium;
   try {
-    return await chromium.connectOverCDP(s.env.CHROME_AT);
+    return await chromium.connectOverCDP(s.env.CHROME_AT, { timeout: 8000 }); // WSL2 does not refuse a closed port, it says nothing
   } catch (e) {
     throw Error(`No Chrome answers at CHROME_AT=${s.env.CHROME_AT}. Start it with --remote-debugging-port and that number. (${e.message.split('\n')[0]})`); // prettier-ignore
   }

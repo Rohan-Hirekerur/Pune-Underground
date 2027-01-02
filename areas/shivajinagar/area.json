@@ -69,7 +69,9 @@
     {"mr":"शिवाजीनगर पोलीस ठाणे","en":"SHIVAJINAGAR POLICE STATION","x":392,"z":-1049,"c":2},
     {"mr":"शिवाजीनगर टपाल कार्यालय","en":"SHIVAJINAGAR POST OFFICE","x":438,"z":-776,"c":4},
     {"mr":"श्री शिवाजी प्रिपरेटरी मिलिटरी स्कूल","en":"SHRI SHIVAJI PREPARATORY MILITARY SCHOOL","x":720,"z":-689,"c":1},
-    {"mr":"लाल बहादूर शास्त्री विद्यालय","en":"LAL BAHADUR SHASTRI VIDYALAYA","x":447,"z":-283,"c":1}
+    {"mr":"लाल बहादूर शास्त्री विद्यालय","en":"LAL BAHADUR SHASTRI VIDYALAYA","x":447,"z":-283,"c":1},
+    {"mr":"मॉडेल कॉलनी टपाल कार्यालय","en":"MODEL COLONY POST OFFICE","x":-860,"z":-925,"c":4},
+    {"mr":"ए.आय.एस.एस.एम.एस. हॉटेल मॅनेजमेंट महाविद्यालय","en":"AISSMS COLLEGE OF HOTEL MANAGEMENT","x":813,"z":-719,"c":1}
   ],
   "sites": [
     {"k":"pmc","x":749,"z":-342.5,"h":1.209,"r":40},

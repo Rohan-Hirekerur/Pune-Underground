@@ -1,6 +1,6 @@
 # Shivajinagar: what is left to do
 
-A first draft, built by `npm run area -- shivajinagar` on 2 January 2027 from OpenStreetMap (state of 2027-01-01). It has 53.07 km of road, 1875 buildings, 344 buildings with shops and 10 junctions with signals. 63 of 63 streets have a Marathi name, 151 road boards and 4 name boards of public places are up.
+A first draft, built by `npm run area -- shivajinagar` on 2 January 2027 from OpenStreetMap (state of 2027-01-01). It has 53.07 km of road, 1875 buildings, 344 buildings with shops and 10 junctions with signals. 63 of 63 streets have a Marathi name, 151 road boards and 6 name boards of public places are up.
 
 This list is what the script could not build, or had to guess. Tick what is done, and write notes under an item as `  - text`: both stay when the script runs again. Settings are in [area.json](area.json), explained in [areas/README.md](../README.md). The links into the game need `npm run dev`.
 
@@ -145,7 +145,7 @@ For these a gate, a sign or a small shrine is enough. `"landmarks"` in area.json
 
 ## Names and signs
 
-- [ ] **Check the real names on 4 public places.** Taken from the map as they are: शिवाजीनगर पोलीस ठाणे / SHIVAJINAGAR POLICE STATION, शिवाजीनगर टपाल कार्यालय / SHIVAJINAGAR POST OFFICE, श्री शिवाजी प्रिपरेटरी मिलिटरी स्कूल / SHRI SHIVAJI PREPARATORY MILITARY SCHOOL, लाल बहादूर शास्त्री विद्यालय / LAL BAHADUR SHASTRI VIDYALAYA. <!-- public-check -->
+- [ ] **Check the real names on 6 public places.** Taken from the map as they are: शिवाजीनगर पोलीस ठाणे / SHIVAJINAGAR POLICE STATION, शिवाजीनगर टपाल कार्यालय / SHIVAJINAGAR POST OFFICE, श्री शिवाजी प्रिपरेटरी मिलिटरी स्कूल / SHRI SHIVAJI PREPARATORY MILITARY SCHOOL, लाल बहादूर शास्त्री विद्यालय / LAL BAHADUR SHASTRI VIDYALAYA, मॉडेल कॉलनी टपाल कार्यालय / MODEL COLONY POST OFFICE, ए.आय.एस.एस.एम.एस. हॉटेल मॅनेजमेंट महाविद्यालय / AISSMS COLLEGE OF HOTEL MANAGEMENT. <!-- public-check -->
   - Fix: Correct them under `"public"` in area.json. Remove any that turns out to be a private business.
 - [ ] **The 5 start places need a check and a line with some humour.** Shivaji Bridge: "The new bridge. New since the 1920s"; Shivajinagar: "Trains, metro, buses. All of them that way"; Ganeshkhind Road: "Road, flyover, metro. The jam is on all three"; University Chowk: "Everyone is early for the lecture. Nobody is past the signal"; Model Colony: "Bungalows, old trees, and a lake that keeps to itself". [in the game](http://localhost:5199/play?area=shivajinagar&at=687,-643,0) · [on the map](https://www.openstreetmap.org/?mlat=18.52632&mlon=73.85281#map=19/18.52632/73.85281) · x 687, z -643 <!-- places-lines -->
   - Fix: Edit `"places"` in area.json (`mr`, `en`, `line`, and `x, z, h` if the spot is dull).
@@ -153,10 +153,10 @@ For these a gate, a sign or a small shrine is enough. `"landmarks"` in area.json
   - Fix: Add those worth a board to `"public"` in area.json as `{"mr": "", "en": "", "x": 0, "z": 0, "c": 1}`: Post Office (-860, -925), Mini Auditorium COEP (988, -1174), Kalpana Library (617, -473), COEP Central Library (1148, -991), Parag Library (-1265, -1039), The British Council Pune (555, -1040), Biotechnology Department, Fergusson College (-640, -655), College Of Engineering Pune (1228, -1107), ShivajiNagar Police Station (392, -1048), Engineering College Ground (738, -828), Coep ground (732, -884), Coep College (1108, -1088), EVS Department (-653, -687), AISSMS College of Hotel Management (813, -719) and 4 more.
 - [ ] **3 well-known shops here have no parody yet.** Each became a general shop of the same kind. <!-- parodies -->
   - Fix: Invent one for the best of them in `HEROES` (tools/city/brands.mjs), then paint it: `node tools/build-signs.mjs signs`. They are: Life Insurance Corporation, Symbiosis International University, Pune Mahanagar Parivahan Mahamandal Limited.
-- [ ] **4 streets have no road board: only the 73 biggest fit on the sheet.** Their names still appear on screen. <!-- road-boards -->
+- [ ] **4 streets have no road board: only the 93 biggest fit on the sheet.** Their names still appear on screen. <!-- road-boards -->
   - Fix: A larger sheet, or shared ones. Without a board: Balgandharva Bridge, Annasaheb Aavate Path, Sitaram Laxman Kanase Path, Dhondiba Gunaji Bane Path.
-- [ ] **8 kinds of shop are unknown to the game.** They became offices. <!-- shop-kinds -->
-  - Fix: Add them to `KIND` in tools/city/brands.mjs: bus_station (2), public_building (2), cinema (2), nutrition_supplements (1), herbalist (1), NGO (1), courthouse (1), farm (1).
+- [ ] **5 kinds of shop are unknown to the game.** They became offices. <!-- shop-kinds -->
+  - Fix: Add them to `KIND` in tools/city/brands.mjs: bus_station (2), public_building (2), cinema (2), NGO (1), courthouse (1).
 - [ ] **10 road boards found no corner to stand on.** Painted, but not standing anywhere. <!-- board-spots -->
   - Fix: Bankimchandra Chatopadhyay Path Underpass, Sangam Bridge, G. D. Madgulkar Bhuyari Marg, Dengle Bridge, Chhatrapati Shahu Setu Bridge, H. K. Firodia Bridge, Bharatratna Atal Bihari Vajpayee Flyover, Bajirao Road, Lane, Chhatrapati Shahu Setu. Free a spot with `"clear"`, or leave it.
 
@@ -171,6 +171,7 @@ For these a gate, a sign or a small shrine is enough. `"landmarks"` in area.json
 
 ## Done
 
+- [x] **The name boards could not be painted.** Road boards show the names of today's area, and boards of public places are empty. <!-- paint -->
 - [x] **Something solid (rail) stands where cars drive on University Chowk Flyover.** The area cannot open like this. [in the game](http://localhost:5199/play?area=shivajinagar&at=-1897,-2395,0) · [on the map](https://www.openstreetmap.org/?mlat=18.54216&mlon=73.82833#map=19/18.54216/73.82833) · x -1897, z -2395 <!-- sanity-lane--1897--2395 -->
 - [x] **Something solid (rail) stands where cars drive on University Chowk Flyover.** The area cannot open like this. [in the game](http://localhost:5199/play?area=shivajinagar&at=-1799,-2364,0) · [on the map](https://www.openstreetmap.org/?mlat=18.54188&mlon=73.82926#map=19/18.54188/73.82926) · x -1799, z -2364 <!-- sanity-lane--1799--2364 -->
 - [x] **Pune District Court (पुणे जिल्हा न्यायालय), courthouse.** Nothing marks it. [in the game](http://localhost:5199/play?area=shivajinagar&at=967,-815,0) · [on the map](https://www.openstreetmap.org/way/280784412) · x 967, z -815 <!-- place-way-280784412 -->

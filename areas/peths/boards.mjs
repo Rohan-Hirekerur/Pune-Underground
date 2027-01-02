@@ -15,6 +15,15 @@ const own = (art, mat = 'flex') => (k, s, w, h) =>
 // a round vessel with a neck, as it stands in every kitchen: body, its dark side, and a light
 const lota = (c, dark, light) =>
   `<path d="M58 30H114L108 52C146 62 160 92 152 118 144 146 118 158 86 158 54 158 28 146 20 118 12 92 26 62 64 52z" fill="${c}" stroke="${dark}" stroke-width="5" stroke-linejoin="round"/><path d="M116 62C140 76 148 98 140 120 132 140 112 150 90 152 122 134 130 98 116 62z" fill="${dark}" opacity=".45"/><path d="M36 104C34 86 46 72 62 66" fill="none" stroke="${light}" stroke-width="8" stroke-linecap="round"/><path d="M24 104H148" stroke="${dark}" stroke-width="4" opacity=".6"/><rect x="50" y="20" width="72" height="14" rx="7" fill="${light}" stroke="${dark}" stroke-width="4"/>`;
+// a hexagonal nut with its thread, and a screw across the corner
+const nut =
+  '<path d="M46 24H118L156 86 118 148H46L8 86z" fill="#8b95a0" stroke="#1c1c1c" stroke-width="6" stroke-linejoin="round"/><path d="M46 24H118L134 50H30z" fill="#dfe5ea" opacity=".8"/><circle cx="82" cy="86" r="36" fill="#1c1c1c"/><circle cx="82" cy="86" r="36" fill="none" stroke="#5a646e" stroke-width="6"/><path d="M60 74A26 26 0 0 1 104 74M58 90A26 26 0 0 0 106 90" fill="none" stroke="#8b95a0" stroke-width="5"/>';
+// a brass tap with one drop
+const tap =
+  '<path d="M8 62H92C128 62 146 82 146 116H110C110 104 104 98 90 98H8z" fill="#e0a63a" stroke="#4a2c08" stroke-width="5" stroke-linejoin="round"/><path d="M14 72H92C112 72 126 80 132 94" fill="none" stroke="#ffe9a8" stroke-width="7" stroke-linecap="round"/><path d="M58 62V38H78V62z" fill="#b87c1e" stroke="#4a2c08" stroke-width="5"/><rect x="30" y="20" width="76" height="18" rx="9" fill="#d8101c" stroke="#4a0a0a" stroke-width="5"/><rect x="104" y="112" width="48" height="12" rx="4" fill="#b87c1e" stroke="#4a2c08" stroke-width="4"/><path d="M128 130C138 144 140 150 140 154A12 12 0 0 1 116 154C116 150 118 144 128 130z" fill="#dff4ff"/>';
+// a steel patela with a ladle in it
+const patela =
+  '<path d="M112 74L140 10C146 -2 164 8 156 20" fill="none" stroke="#5a646e" stroke-width="9" stroke-linecap="round"/><path d="M22 70H146L138 138C134 152 34 152 30 138z" fill="#aeb8c2" stroke="#2c3640" stroke-width="5" stroke-linejoin="round"/><path d="M8 66H160V78H8z" fill="#dfe5ea" stroke="#2c3640" stroke-width="5" stroke-linejoin="round"/><path d="M44 88L50 132" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".8"/><path d="M120 88L114 136" stroke="#6a7682" stroke-width="10" stroke-linecap="round" opacity=".6"/>';
 // a wide pan of milk on the fire
 const milk =
   '<path d="M14 66H158L146 130C142 146 30 146 26 130z" fill="#b9c2cc" stroke="#3a4650" stroke-width="5" stroke-linejoin="round"/><ellipse cx="86" cy="66" rx="74" ry="20" fill="#8e99a5" stroke="#3a4650" stroke-width="5"/><ellipse cx="86" cy="68" rx="62" ry="13" fill="#fff6e2"/><path d="M60 40C50 28 70 22 60 8M88 40C78 28 98 22 88 8M116 40C106 28 126 22 116 8" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M40 92L46 124" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".7"/>';
@@ -138,4 +147,11 @@ export const BOARDS = [
   // Tanishq
   shop('tanishkarsh', 'jewel', 'तनिष्कर्ष', 'TANISHKARSH', 'acp', 'A', '#6a1028', '#f0cf8a', '#ffffff', 'crown', 'baloo8', 'anton', 'निष्कर्ष: महाग आहे.', { of: /^Tanishq/i, over: 'aadhidas' }),
   from(SHIVAJINAGAR, 'mogrinis', 'wifi'),
+  // --- what the lanes are known for
+  shop('chalubandh', 'electronics', 'चालू-बंद इलेक्ट्रॉनिक्स', 'CHALU-BANDH ELECTRONICS', 'flex', 'A', '#0b2f6b', '#ffffff', '#ffe14d', 'spark', 'baloo8', 'anton', 'गॅरंटी दुकानाच्या दारापर्यंत.', { over: 'PUNE NATIONAL BANK' }),
+  shop('lakhlakhat', 'electronics', 'लखलखाट लाइट्स', 'LAKHLAKHAT LIGHTS', 'acp', 'A', '#1a0a3a', '#ffd21a', '#ff8a3a', 'diya', 'baloo8', 'anton', 'दिवाळी संपली. बिल चालू.', { over: 'BANK OF SAHYADRI' }),
+  shop('nalbolt', 'hardware', 'नट-बोल्ट भांडार', 'NUT-BOLT BHANDAR', 'tin', 'A', '#ffd21a', '#1c1c1c', '#a8101c', 'wheel', 'baloo8', 'anton', 'एक स्क्रू ढिला? इथे मिळेल.', { over: 'sneaker', draw: own(nut, 'enamel') }),
+  shop('nalpipe', 'hardware', 'पाईप व नळ', 'PIPES & TAPS', 'flex', 'A', '#0a5a8a', '#ffffff', '#9ce0ff', 'waves', 'baloo8', 'anton', 'नळ आमचा. पाणी महापालिकेचं.', { over: 'jutti', draw: own(tap) }),
+  shop('tambat', 'hardware', 'तांबट काम', 'TAMBAT · HAND BEATEN', 'wood', 'A', '#2a0e06', '#ffb56a', '#ffd98a', 'pot', 'rozha', 'cinzel', 'ठोक भाव. ठोकून भाव.', { over: 'CAKE JATRA', draw: own(lota('#d2763a', '#5a2408', '#ffd0a0'), 'wood') }),
+  shop('palipatela', 'hardware', 'पळी-पातेलं', 'PALI-PATELA · VESSELS', 'tin', 'A', '#f2f6fa', '#0a4f9a', '#c8102e', 'kettle', 'baloo8', 'anton', 'झाकण वेगळं. पैसे वेगळे.', { over: "SONYA'S GYM", draw: own(patela, 'enamel') }),
 ];

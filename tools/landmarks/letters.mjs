@@ -15,7 +15,10 @@ export async function bake(T) {
       s.writeHead(200).end(fs.readFileSync(F + q.url.slice(1)));
     })
     .listen(0);
-  const b = await launch({ headless: true, args: ['--disable-gpu'] }),
+  const b = await launch({ headless: true, args: ['--disable-gpu'] }).catch((e) => {
+      srv.close(); // or the build never ends when no Chrome answers
+      throw e;
+    }),
     p = await b.newPage();
   p.on('pageerror', (e) => console.log(e));
   await p.goto(`http://localhost:${srv.address().port}/`);

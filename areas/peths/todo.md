@@ -1,6 +1,6 @@
 # The Peths: what is left to do
 
-A first draft, built by `npm run area -- peths` on 2 January 2027 from OpenStreetMap (state of 2027-01-01). It has 67.25 km of road, 4400 buildings, 709 buildings with shops and 21 junctions with signals. 128 of 128 streets have a Marathi name, 296 road boards and 17 name boards of public places are up.
+A first draft, built by `npm run area -- peths` on 2 January 2027 from OpenStreetMap (state of 2027-01-01). It has 67.25 km of road, 4400 buildings, 697 buildings with shops and 21 junctions with signals. 128 of 128 streets have a Marathi name, 329 road boards and 21 name boards of public places are up.
 
 This list is what the script could not build, or had to guess. Tick what is done, and write notes under an item as `  - text`: both stay when the script runs again. Settings are in [area.json](area.json), explained in [areas/README.md](../README.md). The links into the game need `npm run dev`.
 
@@ -243,18 +243,18 @@ For these a gate, a sign or a small shrine is enough. `"landmarks"` in area.json
 
 ## Names and signs
 
-- [ ] **Check the real names on 17 public places.** Taken from the map as they are: अमृतेश्वर मंदिर / AMRUTESHWAR MANDIR, नारायण पेठ पोलीस चौकी / NARAYAN PETH POLICE CHOWKI, शनिवार पेठ पोलीस चौकी / SHANIWAR PETH POLICE CHOWKI, कसबा पेठ पोलीस चौकी / KASBA PETH POLICE CHOWKI, न्यू इंग्लिश स्कूल, रमणबाग / NEW ENGLISH SCHOOL, RAMANBAG, नवीन मराठी शाळा / NAVIN MARATHI SHALA, नूतन मराठी विद्यालय / NUTAN MARATHI VIDYALAYA, अहिल्यादेवी हायस्कूल / AHILYADEVI HIGH SCHOOL, न. वि. गाडगीळ विद्यालय / N. V. GADGIL VIDYALAYA, माती गणपती मंदिर / MATI GANPATI MANDIR, मोदी गणपती / MODI GANPATI, वीर मारुती मंदिर / VEER MARUTI MANDIR, दक्षिणमुखी मारुती मंदिर / DAKSHINMUKHI MARUTI MANDIR, तांबडी जोगेश्वरी / TAMBDI JOGESHWARI, नवग्रह शनी मंदिर / NAVAGRAHA SHANI MANDIR, विठ्ठल मंदिर / VITTHAL MANDIR, विसावा मारुती मंदिर / VISAVA MARUTI MANDIR. <!-- public-check -->
+- [ ] **Check the real names on 21 public places.** Taken from the map as they are: अमृतेश्वर मंदिर / AMRUTESHWAR MANDIR, नारायण पेठ पोलीस चौकी / NARAYAN PETH POLICE CHOWKI, शनिवार पेठ पोलीस चौकी / SHANIWAR PETH POLICE CHOWKI, कसबा पेठ पोलीस चौकी / KASBA PETH POLICE CHOWKI, न्यू इंग्लिश स्कूल, रमणबाग / NEW ENGLISH SCHOOL, RAMANBAG, नवीन मराठी शाळा / NAVIN MARATHI SHALA, नूतन मराठी विद्यालय / NUTAN MARATHI VIDYALAYA, अहिल्यादेवी हायस्कूल / AHILYADEVI HIGH SCHOOL, न. वि. गाडगीळ विद्यालय / N. V. GADGIL VIDYALAYA, माती गणपती मंदिर / MATI GANPATI MANDIR, मोदी गणपती / MODI GANPATI, वीर मारुती मंदिर / VEER MARUTI MANDIR, दक्षिणमुखी मारुती मंदिर / DAKSHINMUKHI MARUTI MANDIR, तांबडी जोगेश्वरी / TAMBDI JOGESHWARI, नवग्रह शनी मंदिर / NAVAGRAHA SHANI MANDIR, विठ्ठल मंदिर / VITTHAL MANDIR, विसावा मारुती मंदिर / VISAVA MARUTI MANDIR, पुणे नगर वाचन मंदिर / PUNE NAGAR VACHAN MANDIR, शनिवार पेठ टपाल कार्यालय / SHANIWAR PETH POST OFFICE, लोकमान्य वाचनालय / LOKMANYA VACHANALAY and 1 more. <!-- public-check -->
   - Fix: Correct them under `"public"` in area.json. Remove any that turns out to be a private business.
 - [ ] **The 7 start places need a check and a line with some humour.** Z Bridge: "Named after its shape. Known for its couples"; Lakdi Pul: "Named for wood, built of stone. Do not ask"; Appa Balwant Chowk: "Every book ever printed, and nowhere to park"; Shaniwar Wada: "The Peshwas held the city from here. Now the parking does"; Dagdusheth Ganpati: "Slow down. Everyone else has stopped already"; Mahatma Phule Mandai: "Vegetables since 1886. The bargaining is older"; Saras Baug: "The lake is a garden now. The bhel is still bhel". [in the game](http://localhost:5199/play?area=peths&at=-169,740,0) · [on the map](https://www.openstreetmap.org/?mlat=18.51381&mlon=73.84470#map=19/18.51381/73.84470) · x -169, z 740 <!-- places-lines -->
   - Fix: Edit `"places"` in area.json (`mr`, `en`, `line`, and `x, z, h` if the spot is dull).
 - [ ] **11 public places have no Marathi name on the map.** They have no name board. <!-- public-names -->
   - Fix: Add those worth a board to `"public"` in area.json as `{"mr": "", "en": "", "x": 0, "z": 0, "c": 1}`: The Phoenix Library (297, 803), Vishrambag Wada (726, 746), Siddharth Free Reading Room & Library (1102, 8), Studyrooms library (497, 1308), Ahilya Library (-191, 1488), Lokmanya Vachanalay (-10, 1300), S.P. College Library (339, 1397), Saraswati Abhyasika (656, 1704), Phoenix Library (294, 799), Pune Nagar Vachan Mandir (1028, 547), Shaniwar Peth Sub Post Office (820, 225).
-- [ ] **54 streets have no road board: only the 73 biggest fit on the sheet.** Their names still appear on screen. <!-- road-boards -->
-  - Fix: A larger sheet, or shared ones. Without a board: Veer Santaji Ghorpade Marg, Balgandharva Bridge, Agarwal Marg, Appasaheb Athawale Path, Kavi Honaji Marg, Hanmantram Ramnath Rathi Path, Amrale Road, Jnana Prabodhini Marg, Ahitagni Rajwade Marg, HN Apte Path, Bhat Bol, Kakasaheb Chachar Path and 42 more.
-- [ ] **15 kinds of shop are unknown to the game.** They became offices. <!-- shop-kinds -->
-  - Fix: Add them to `KIND` in tools/city/brands.mjs: telecommunication (3), planetarium (1), musical_instrument (1), fountain (1), bookmaker (1), beverages (1), medical_supply (1), craft (1), printer_ink (1), kitchen (1), interior_decoration (1), department_store (1), electrical (1), marketplace (1), cinema (1).
-- [ ] **1 road board found no corner to stand on.** Painted, but not standing anywhere. <!-- board-spots -->
-  - Fix: Riverside Road. Free a spot with `"clear"`, or leave it.
+- [ ] **34 streets have no road board: only the 93 biggest fit on the sheet.** Their names still appear on screen. <!-- road-boards -->
+  - Fix: A larger sheet, or shared ones. Without a board: Agarwal Marg, Appasaheb Athawale Path, Kavi Honaji Marg, Hanmantram Ramnath Rathi Path, HN Apte Path, Bhat Bol, Kakasaheb Chachar Path, Bhikardas Maruti Path, Bhau Nalawade Path, Umardand Road, Church Road, Raja Dinkar Kelkar Sangrahalay Path and 22 more.
+- [ ] **3 kinds of shop are unknown to the game.** They became offices. <!-- shop-kinds -->
+  - Fix: Add them to `KIND` in tools/city/brands.mjs: planetarium (1), fountain (1), cinema (1).
+- [ ] **2 road boards found no corner to stand on.** Painted, but not standing anywhere. <!-- board-spots -->
+  - Fix: Riverside Road, Veer Santaji Ghorpade Marg. Free a spot with `"clear"`, or leave it.
 
 ## Smaller things
 
