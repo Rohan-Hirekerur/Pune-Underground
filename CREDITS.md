@@ -418,6 +418,7 @@ These were looked at while modelling the landmarks. None are included in the gam
 - Dagadushet.webp, Tejaswini Anand Sasane (CC BY-SA 4.0)
 - Photos of the Dagdusheth temple lit for Gudi Padwa, Ganesh Jayanti and Independence Day, 2025 and 2026, DesiBoy101 (CC BY 4.0)
 - Idols on the facade of Dagadusheth Halwai Ganapati Temple.jpg and the shikhara of the temple, Siddheshnampurkar (CC BY-SA 3.0)
+- Ganesh idol in Dagdusheth Halwai Ganapati Temple, Pune.jpg, Siddheshnampurkar (CC BY-SA 3.0)
 - Photos of the Dagdusheth temple, 2012 and 2013, Ketaki Pole, NishantAChavan, Darshan3295 and Dr Murali Mohan Gurram (CC BY-SA 3.0)
 - Dilli Darwaza, Shaniwar Wada, Pune.jpg and Closeup of Delhi Gate, Shaniwar Wada, Pune.jpg, DesiBoy101 (CC BY-SA 4.0)
 - Full view of Shaniwar Wada illuminated.jpg, DesiBoy101 (CC BY 4.0)

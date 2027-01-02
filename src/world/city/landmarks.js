@@ -15520,6 +15520,223 @@ function bajirao(g, l, ctx) {
   glowAt(F, ctx, 0, TP + 0.6, 5.6, [60, 42, 25], 12);
   glowAt(F, ctx, 0, TP + 3, -5, [44, 31, 18], 12);
 }
+// Shrimant Dagdusheth Ganpati himself, seated, after photographs on Wikimedia Commons (see CREDITS.md): a cream body, crown, ears and ornaments of gold, the trunk to his left, a lotus in each of the
+// raised hands, one hand that blesses, one with a modak. f: the middle of his seat, looking out; 1.9 m from there to the tip of the crown. Light comes from the lamps before and above him, so
+// light and shade are in the colours: what glows has none of its own
+const MURTI_LIGHT = [-0.28, 0.58, 0.765];
+function murti(f, ctx) {
+  const n2 = near(f, ctx),
+    CREAM = [2.0, 1.45, 1.0],
+    GOLD2 = [2.1, 1.25, 0.34],
+    CLOTH = [0.05, 0.06, 0.27],
+    SILK = [1.9, 0.72, 0.1],
+    WHITE2 = [2.3, 2.1, 1.7],
+    ROSE = [1.5, 0.08, 0.1],
+    PINK = [2.0, 0.55, 0.6],
+    dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    unit = (a) => a.map((v) => v / (Math.hypot(...a) || 1)),
+    cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    // how much of its colour a place shows that looks along m; metal has a highlight
+    tone = (t, m, metal = 0) => {
+      const d = Math.max(0, dot(m, MURTI_LIGHT)),
+        k = 0.24 + 0.82 * d,
+        s = metal * d ** 14;
+      return lit(t[0] * k + s * 2.2, t[1] * k + s * 1.7, t[2] * k + s * 0.9);
+    },
+    // a limb or body along pts [u, v, w, half across, half deep], round and smooth, closed where it gets thin; t may be (place along, angle) => colour
+    skin = (F, pts, n, t, metal = 0) => {
+      const ring = pts.map(([u, v, w, a, b], j) => {
+        const p = pts[Math.max(0, j - 1)],
+          q = pts[Math.min(pts.length - 1, j + 1)],
+          T = unit([q[0] - p[0], q[1] - p[1], q[2] - p[2]]),
+          B = unit([0, 0, 1].map((z, i) => z - T[i] * T[2])),
+          A = cross(T, B);
+        return range(n + 1, (i) => {
+          const g = (i / n) * 2 * PI,
+            [c, s] = [Math.cos(g), Math.sin(g)];
+          return { p: [0, 1, 2].map((k) => [u, v, w][k] + A[k] * c * a + B[k] * s * b), A, B, c, s, a, b };
+        });
+      });
+      const m = (j, i) => {
+        const { p, A, B, c, s, a, b } = ring[j][i],
+          [x, y] = [ring[Math.max(0, j - 1)][i].p, ring[Math.min(pts.length - 1, j + 1)][i].p],
+          out = unit([0, 1, 2].map((k) => A[k] * c * Math.max(b, 1e-3) + B[k] * s * Math.max(a, 1e-3))),
+          al = unit([0, 1, 2].map((k) => y[k] - x[k])),
+          d = dot(out, al);
+        return [unit([0, 1, 2].map((k) => out[k] - al[k] * d)), p];
+      };
+      const all = ring.map((r, j) =>
+        r.map((_, i) => tone(typeof t === 'function' ? t(j, i / n) : t, m(j, i)[0], metal)),
+      );
+      F.sheet(ring.map((r) => r.map(({ p }) => p)).map((r) => r.slice().reverse()), (j, i) => all[j][n - i]); // prettier-ignore
+    },
+    blob = (F, u, v, w, r, t, metal = 0, [x, y, z] = [1, 1, 1], n = 10, k = 6) =>
+      skin(F, range(k + 1, (i) => { const a = (PI * (i + 0.02)) / (k + 0.04); return [u, v - Math.cos(a) * r * y, w, Math.sin(a) * r * x, Math.sin(a) * r * z]; }), n, t, metal), // prettier-ignore
+    // how far out his chest and belly are at a place
+    BODY = [[0.12, 0.02, 0.3, 0.24], [0.3, 0.05, 0.38, 0.31], [0.48, 0.05, 0.4, 0.32], [0.61, 0.026, 0.383, 0.28], [0.64, 0.02, 0.38, 0.27], [0.8, -0.02, 0.36, 0.21], [0.93, -0.04, 0.28, 0.17], [1.02, -0.04, 0.16, 0.14], [1.1, -0.02, 0.14, 0.13]], // prettier-ignore
+    chest = (u, v) => {
+      const j = Math.min(BODY.length - 2, Math.max(0, BODY.findIndex((q) => q[0] > v) - 1)),
+        k = (v - BODY[j][0]) / (BODY[j + 1][0] - BODY[j][0]),
+        [w, a, b] = [1, 2, 3].map((i) => lerp(BODY[j][i], BODY[j + 1][i], k));
+      return w + b * Math.sqrt(Math.max(0.12, 1 - (u / a) ** 2));
+    },
+    // small balls along a hanging line: a garland, or pearls
+    beads = (F, a, b, sag, n, r, t, metal = 0) => {
+      for (let i = 0; i <= n; i++) {
+        const k = i / n,
+          h = 4 * k * (1 - k);
+        const [u, v] = [lerp(a[0], b[0], k), lerp(a[1], b[1], k) - sag * h];
+        blob(F, u, v, a[2] ?? chest(u, v) + r * 0.5, r, typeof t === 'function' ? t(i) : t, metal, [1, 1, 1], 6, 4); // prettier-ignore
+      }
+    };
+  // the seat: a cushion of red silk with a golden edge
+  skin(f, [[0, -0.02, 0, 0.72, 0.4], [0, 0.03, 0, 0.78, 0.46], [0, 0.09, 0, 0.75, 0.43], [0, 0.11, 0, 0.3, 0.2]], 20, ROSE); // prettier-ignore
+  // legs folded in yellow silk, a hem of gold, the feet before him
+  for (const s of [-1, 1]) {
+    skin(f, [[s * 0.1, 0.24, 0.0, 0.13, 0.15], [s * 0.34, 0.24, 0.1, 0.16, 0.18], [s * 0.57, 0.21, 0.2, 0.14, 0.16], [s * 0.66, 0.19, 0.25, 0.08, 0.1], [s * 0.69, 0.18, 0.26, 0.01, 0.01]], 12, SILK); // prettier-ignore
+    skin(f, [[s * 0.62, 0.17, 0.26, 0.09, 0.1], [s * 0.42, 0.14, 0.36, 0.1, 0.1], [s * 0.2, 0.13, 0.42, 0.075, 0.07]], 10, SILK); // prettier-ignore
+    skin(
+      n2,
+      [
+        [s * 0.23, 0.13, 0.42, 0.083, 0.078],
+        [s * 0.18, 0.13, 0.425, 0.083, 0.078],
+      ],
+      10,
+      GOLD2,
+      1,
+    );
+    skin(f, [[s * 0.2, 0.125, 0.425, 0.06, 0.055], [s * 0.08, 0.12 - s * 0.01, 0.45, 0.055, 0.06], [-s * 0.03, 0.115 - s * 0.01, 0.46, 0.03, 0.05], [-s * 0.05, 0.115, 0.46, 0.005, 0.01]], 10, CREAM); // prettier-ignore
+  }
+  // the body: cream belly below, a dark blue cloth with gold over chest and shoulders
+  skin(
+    f,
+    BODY.map((q) => [0, ...q]),
+    20,
+    (j) => (j < 1 ? SILK : j < 4 ? CREAM : CLOTH),
+  );
+  skin(
+    n2,
+    [
+      [0, 0.235, 0.04, 0.37, 0.305],
+      [0, 0.29, 0.05, 0.4, 0.33],
+    ],
+    20,
+    GOLD2,
+    1,
+  ); // the belt
+  for (const [a, sag, r] of [[0.17, 0.1, 0.02], [0.24, 0.22, 0.024], [0.3, 0.36, 0.021]]) beads(n2, [-a, 0.98 - a * 0.4], [a, 0.98 - a * 0.4], sag, 16, r, GOLD2, 1.2); // prettier-ignore
+  blob(n2, 0, 0.5, 0.36, 0.05, ROSE, 1, [1, 1, 0.5]);
+  // garland of jasmine with roses, from both shoulders into his lap
+  beads(f, [-0.3, 0.86], [0.3, 0.86], 0.52, 26, 0.042, (i) => (i % 6 === 3 ? ROSE : WHITE2));
+  // four arms: the back pair raised with a lotus, the front pair: a blessing, and a bowl with a modak
+  for (const s of [-1, 1]) {
+    skin(f, [[s * 0.28, 0.88, -0.06, 0.1, 0.1], [s * 0.43, 0.76, -0.05, 0.088, 0.088], [s * 0.53, 0.68, 0.0, 0.07, 0.07], [s * 0.57, 0.78, 0.1, 0.06, 0.06], [s * 0.57, 0.87, 0.15, 0.05, 0.05]], 10, (j) => (j < 2 ? CLOTH : CREAM)); // prettier-ignore
+    skin(
+      n2,
+      [
+        [s * 0.57, 0.83, 0.13, 0.066, 0.066],
+        [s * 0.57, 0.87, 0.15, 0.066, 0.066],
+      ],
+      10,
+      GOLD2,
+      1,
+    );
+    blob(f, s * 0.57, 0.94, 0.17, 0.066, CREAM, 0, [0.9, 1.1, 0.8]);
+    for (let i = 0; i < 4; i++) skin(n2, [[s * 0.6, 0.905 + i * 0.027, 0.2, 0.017, 0.017], [s * 0.565, 0.905 + i * 0.027, 0.24, 0.018, 0.018], [s * 0.525, 0.905 + i * 0.027, 0.22, 0.014, 0.014]], 6, CREAM); // prettier-ignore
+    n2.tube(
+      [
+        [s * 0.57, 0.8, 0.2, 0.012],
+        [s * 0.565, 1.06, 0.2, 0.012],
+      ],
+      5,
+      tone(GOLD2, [0, 0.3, 0.95]),
+    );
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * 2 * PI;
+      skin(n2, [[s * 0.565, 1.04, 0.2, 0.012, 0.012], [s * 0.565 + Math.cos(a) * 0.05, 1.09, 0.2 + Math.sin(a) * 0.05, 0.026, 0.014], [s * 0.565 + Math.cos(a) * 0.045, 1.15, 0.2 + Math.sin(a) * 0.045, 0.003, 0.003]], 5, GOLD2, 1); // prettier-ignore
+    }
+    blob(f, s * 0.565, 1.09, 0.2, 0.045, GOLD2, 1, [1, 1.2, 1], 8, 5);
+  }
+  skin(f, [[-0.3, 0.84, 0.04, 0.09, 0.09], [-0.42, 0.6, 0.12, 0.082, 0.082], [-0.43, 0.47, 0.22, 0.066, 0.066], [-0.4, 0.54, 0.34, 0.052, 0.052], [-0.39, 0.6, 0.38, 0.045, 0.045]], 10, (j) => (j < 1 ? CLOTH : CREAM)); // prettier-ignore
+  blob(f, -0.39, 0.67, 0.395, 0.07, CREAM, 0, [0.85, 1, 0.45]);
+  for (let i = 0; i < 4; i++) skin(n2, [[-0.432 + i * 0.028, 0.71, 0.395, 0.016, 0.016], [-0.438 + i * 0.031, 0.8 - Math.abs(i - 1.4) * 0.012, 0.395, 0.013, 0.013], [-0.438 + i * 0.031, 0.82 - Math.abs(i - 1.4) * 0.012, 0.395, 0.002, 0.002]], 6, CREAM); // prettier-ignore
+  skin(
+    n2,
+    [
+      [-0.33, 0.66, 0.4, 0.018, 0.018],
+      [-0.305, 0.735, 0.4, 0.013, 0.013],
+      [-0.3, 0.75, 0.4, 0.002, 0.002],
+    ],
+    6,
+    CREAM,
+  );
+  blob(n2, -0.385, 0.67, 0.425, 0.02, [2, 0.3, 0.05], 0, [1, 1, 0.5], 8, 4);
+  skin(f, [[0.3, 0.84, 0.04, 0.09, 0.09], [0.42, 0.6, 0.12, 0.082, 0.082], [0.4, 0.44, 0.24, 0.066, 0.066], [0.29, 0.42, 0.38, 0.052, 0.052], [0.22, 0.43, 0.42, 0.05, 0.05]], 10, (j) => (j < 1 ? CLOTH : CREAM)); // prettier-ignore
+  blob(f, 0.2, 0.44, 0.44, 0.072, CREAM, 0, [1.1, 0.6, 1]);
+  skin(
+    f,
+    [
+      [0.2, 0.475, 0.45, 0.05, 0.05],
+      [0.2, 0.52, 0.45, 0.085, 0.085],
+      [0.2, 0.53, 0.45, 0.02, 0.02],
+    ],
+    12,
+    GOLD2,
+    1,
+  );
+  skin(f, [[0.2, 0.52, 0.45, 0.06, 0.06], [0.2, 0.56, 0.45, 0.058, 0.058], [0.2, 0.6, 0.45, 0.022, 0.022], [0.2, 0.63, 0.45, 0.002, 0.002]], 10, WHITE2); // prettier-ignore
+  for (const [u, v, w, r] of [[-0.43, 0.49, 0.25, 0.078], [-0.395, 0.585, 0.37, 0.058], [0.385, 0.435, 0.27, 0.076], [0.255, 0.425, 0.4, 0.062]]) blob(n2, u, v, w, r, GOLD2, 1, [1, 0.42, 1], 12, 5); // prettier-ignore
+  // ears: fans of beaten gold in front of the crown's halo
+  for (const s of [-1, 1]) {
+    const edge = [[0.17, 1.47], [0.27, 1.5], [0.37, 1.46], [0.44, 1.37], [0.43, 1.24], [0.37, 1.12], [0.29, 1.06], [0.2, 1.1], [0.15, 1.2]], // prettier-ignore
+      c = [0.2, 1.31],
+      rows = [1, 0.94, 0.86, 0.6, 0.55, 0.28, 0.02].map((k, j) => [...edge, edge[0]].map(([u, v]) => [s * lerp(c[0], u, k), lerp(c[1], v, k), 0.06 + [0, 0.03, 0.0, 0.03, 0.05, 0.03, 0.03][j]])), // prettier-ignore
+      shine = [1.1, 1.5, 0.55, 0.85, 1.4, 0.7, 1.1];
+    f.sheet(s < 0 ? rows : rows.map((r) => r.slice().reverse()), (j, i) => { const k = shine[j] * (0.55 + 0.1 * (i % 2) + 0.35 * (rows[j][i][1] - 1)); return lit(GOLD2[0] * k, GOLD2[1] * k, GOLD2[2] * k); }); // prettier-ignore
+    for (let i = 0; i < 8; i++) blob(n2, s * lerp(c[0], edge[i][0], 0.73), lerp(c[1], edge[i][1], 0.73), 0.085, 0.018, i % 3 ? GOLD2 : ROSE, 1.3, [1, 1, 0.6], 6, 4); // prettier-ignore
+    blob(n2, s * 0.25, 1.29, 0.11, 0.032, GOLD2, 1.6, [1, 1, 0.6], 8, 4);
+  }
+  // the head, the trunk down and round to his left, the whole tusk and the broken one
+  skin(f, [[0, 1.02, 0.02, 0.1, 0.1], [0, 1.1, 0.06, 0.17, 0.15], [0, 1.22, 0.08, 0.205, 0.18], [0, 1.34, 0.07, 0.22, 0.19], [0, 1.45, 0.05, 0.215, 0.185], [0, 1.54, 0.02, 0.17, 0.15], [0, 1.6, 0, 0.02, 0.02]], 18, CREAM); // prettier-ignore
+  skin(f, [[0, 1.36, 0.16, 0.1, 0.1], [0, 1.26, 0.21, 0.115, 0.105], [-0.01, 1.14, 0.25, 0.103, 0.1], [-0.01, 1.03, 0.29, 0.092, 0.09], [0.02, 0.94, 0.33, 0.082, 0.082], [0.08, 0.875, 0.35, 0.075, 0.075], [0.16, 0.86, 0.36, 0.068, 0.068], [0.225, 0.895, 0.36, 0.06, 0.06], [0.245, 0.955, 0.36, 0.052, 0.052], [0.215, 0.995, 0.36, 0.046, 0.046], [0.19, 1.0, 0.36, 0.01, 0.01]], 14, CREAM); // prettier-ignore
+  blob(n2, 0.255, 0.95, 0.395, 0.035, PINK, 0, [0.7, 1, 0.6]);
+  for (const [s, l] of [[-1, 1], [1, 0.5]]) skin(f, [[s * 0.11, 1.12, 0.19, 0.03, 0.03], [s * (0.11 + 0.05 * l), 1.08 - 0.03 * l, 0.19 + 0.09 * l, 0.024, 0.024], [s * (0.11 + 0.06 * l), 1.08 - 0.02 * l, 0.19 + 0.17 * l, l < 1 ? 0.022 : 0.004, l < 1 ? 0.022 : 0.004]], 8, l < 1 ? GOLD2 : WHITE2); // prettier-ignore
+  // eyes: long and calm, with a dark brow
+  for (const s of [-1, 1]) {
+    blob(f, s * 0.145, 1.3, 0.212, 0.036, WHITE2, 0, [1.05, 0.55, 0.6], 12, 6);
+    blob(f, s * 0.145, 1.3, 0.227, 0.018, [0.03, 0.02, 0.015], 0, [1, 1, 0.6], 8, 4);
+    skin(f, [[s * 0.085, 1.345, 0.232, 0.003, 0.004], [s * 0.125, 1.372, 0.226, 0.009, 0.008], [s * 0.165, 1.362, 0.196, 0.008, 0.008], [s * 0.185, 1.33, 0.172, 0.002, 0.002]], 6, [0.05, 0.03, 0.025]); // prettier-ignore
+  }
+  // a net of gold over the forehead and down the trunk, the tilak in orange and red on it
+  const line = [[1.47, 0.15, 0.226], [1.4, 0.1, 0.262], [1.3, 0.076, 0.306], [1.2, 0.064, 0.34], [1.1, 0.045, 0.366], [1.02, 0.012, 0.386]], // prettier-ignore
+    strip2 = (k, out, t) => f.sheet(line.slice().reverse().map(([v, a, w]) => range(5, (i) => { const x = (i - 2) / 2; return [x * a * k, v, w + out - x * x * a * k * a * k * 4.5]; })), (j, i) => t(5 - j, i)); // prettier-ignore
+  strip2(1, 0.004, (j, i) => tone(GOLD2, unit([(i - 2) * 0.3, 0.3, 1]), 0.3));
+  strip2(0.34, 0.012, (j) => lit(2.6, j < 3 ? 0.6 : 0.16, 0.03));
+  // the crown: a band with a red stone, a dome in ribs, and a tip like a water pot; behind it a round halo of gold
+  {
+    const rows = [0.305, 0.28, 0.265, 0.19, 0.18, 0.02].map((r, j) => range(33, (i) => [Math.cos((i / 32) * 2 * PI) * r, 1.6 + Math.sin((i / 32) * 2 * PI) * r, -0.08 + [0, 0.03, 0, 0.0, 0.03, 0.03][j]])); // prettier-ignore
+    f.sheet(rows, (j, i) => { const k = [0.9, 1.4, 0.5, 0.6, 1.2, 0.8][j] * (0.62 + 0.14 * (i % 2)); return lit(GOLD2[0] * k, GOLD2[1] * k, GOLD2[2] * k); }); // prettier-ignore
+  }
+  const rib = (j, g) => [1, 0.82][Math.round(g * 24) % 2] && GOLD2.map((v) => v * [1, 0.72][Math.round(g * 24) % 2]);
+  skin(f, [[0, 1.43, 0.045, 0.235, 0.205], [0, 1.455, 0.045, 0.262, 0.23], [0, 1.5, 0.045, 0.262, 0.23], [0, 1.52, 0.045, 0.245, 0.215]], 24, GOLD2, 1.2); // prettier-ignore
+  skin(f, [[0, 1.52, 0.045, 0.25, 0.22], [0, 1.58, 0.04, 0.248, 0.215], [0, 1.65, 0.035, 0.2, 0.175], [0, 1.69, 0.03, 0.14, 0.13], [0, 1.7, 0.03, 0.12, 0.11]], 24, rib, 1); // prettier-ignore
+  skin(f, [[0, 1.69, 0.03, 0.12, 0.11], [0, 1.715, 0.03, 0.155, 0.14], [0, 1.745, 0.03, 0.15, 0.135], [0, 1.77, 0.03, 0.09, 0.085], [0, 1.79, 0.03, 0.055, 0.055], [0, 1.815, 0.03, 0.07, 0.07], [0, 1.85, 0.03, 0.062, 0.062], [0, 1.88, 0.03, 0.022, 0.022], [0, 1.91, 0.03, 0.003, 0.003]], 16, GOLD2, 1.4); // prettier-ignore
+  for (let i = -6; i <= 6; i++)
+    blob(
+      n2,
+      Math.sin(i * 0.2) * 0.264,
+      1.478,
+      0.045 + Math.cos(i * 0.2) * 0.232,
+      0.016,
+      i % 2 ? WHITE2 : ROSE,
+      1,
+      [1, 1, 1],
+      6,
+      4,
+    );
+  blob(f, 0, 1.56, 0.262, 0.05, GOLD2, 1.4, [1.1, 1.25, 0.4], 12, 5);
+  blob(f, 0, 1.55, 0.282, 0.031, ROSE, 1.6, [1, 1, 0.5], 10, 5);
+}
 // The temple of Shrimant Dagdusheth Halwai Ganpati on Shivaji Road, from photographs on Wikimedia Commons (see CREDITS.md), OSM way 264276391.
 // An octagon of white marble and honey-coloured sandstone: a storey with the name over a portal, three tiers with little pavilions, a crown that opens like a flower, balustrades, a dome. In front
 // of it stands the wall of the street with the way in. Origin: middle of that wall on the side of the road. All sizes in metres; the widths come from the map, the heights were worked out from
@@ -16196,11 +16413,18 @@ function dagdusheth(g, l, ctx) {
     for (const s of [-1, 1]) F.f(Math.min(s * D, s * B), Math.max(s * D, s * B), H0, H1, -0.31, OCHRE(1, 0.4));
     for (const u of [-1.4, 1.4])
       near(F, ctx).bx(u - 0.5, u + 0.5, H1 - 0.05, H1 - 0.02, -2.6, -1.6, lit(3, 2.3, 1.3), 't');
-    // the shrine: a carved wall of silver, a golden arch on square pillars, a dark red ground, and a glow where the god sits
+    // the shrine: a carved wall of silver, a golden arch on square pillars, and the god on his seat
     e.f(-B, B, H0, H1, 0, lit(0.5, 0.42, 0.28), lit(0.85, 0.72, 0.48));
     const q = { u: 0, s: 1.15, sp: 2.05, hw: 0.86, k: 'r' };
-    e.pane(q, 0.1, lit(0.3, 0.03, 0.04), lit(0.3, 0.03, 0.04), 10);
-    e.fan({ u: 0, s: 1.15, sp: 1.85, hw: 0.66, k: 'r' }, 0.14, lit(3.2, 2.0, 0.62), 14, lit(0.42, 0.1, 0.04));
+    // behind him silver, beaten into flowers
+    e.pane(q, 0.1, lit(0.42, 0.37, 0.29), lit(0.7, 0.62, 0.48), 10);
+    for (let i = 0; i < 9; i++)
+      for (let j = 0; j < 12; j++) {
+        const [u, v] = [(i - 4) * 0.19 + (j % 2 ? 0.095 : 0), 1.2 + j * 0.15];
+        if (Math.abs(u) > 0.78 || Math.hypot(u, Math.max(0, v - 2.05)) > 0.78) continue;
+        flower(near(e, ctx), u, v, 0.07, lit(1.1, 0.98, 0.78), lit(0.35, 0.3, 0.22), 0.11, 6);
+      }
+    murti(e.at(0, 0.95, 0.5), ctx);
     e.band(q, 0.2, 0.02, 0.3, GOLDEN(1), undefined, 14);
     e.band({ ...q, hw: 1.08 }, 0.06, 0.02, 0.36, GOLDEN(1.5), undefined, 14);
     for (const s of [-1, 1]) {

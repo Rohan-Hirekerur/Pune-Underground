@@ -1,6 +1,6 @@
 # The Peths: what is left to do
 
-A first draft, built by `npm run area -- peths` on 1 January 2027 from OpenStreetMap (state of 2027-01-01). It has 67.25 km of road, 4400 buildings, 709 buildings with shops and 21 junctions with signals. 128 of 128 streets have a Marathi name, 296 road boards and 17 name boards of public places are up.
+A first draft, built by `npm run area -- peths` on 2 January 2027 from OpenStreetMap (state of 2027-01-01). It has 67.25 km of road, 4400 buildings, 709 buildings with shops and 21 junctions with signals. 128 of 128 streets have a Marathi name, 296 road boards and 17 name boards of public places are up.
 
 This list is what the script could not build, or had to guess. Tick what is done, and write notes under an item as `  - text`: both stay when the script runs again. Settings are in [area.json](area.json), explained in [areas/README.md](../README.md). The links into the game need `npm run dev`.
 

@@ -19,6 +19,7 @@ const EMPTY = {
   names: {},
   sites: [],
   rises: [],
+  lifts: [],
   flyovers: [],
   special: { skip: [], ground: [], link: [], kinds: [] },
   clear: [],

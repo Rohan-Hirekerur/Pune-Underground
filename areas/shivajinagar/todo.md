@@ -1,6 +1,6 @@
 # Shivajinagar: what is left to do
 
-A first draft, built by `npm run area -- shivajinagar` on 1 January 2027 from OpenStreetMap (state of 2027-01-01). It has 53.39 km of road, 1875 buildings, 343 buildings with shops and 10 junctions with signals. 63 of 63 streets have a Marathi name, 151 road boards and 4 name boards of public places are up.
+A first draft, built by `npm run area -- shivajinagar` on 2 January 2027 from OpenStreetMap (state of 2027-01-01). It has 53.39 km of road, 1875 buildings, 343 buildings with shops and 10 junctions with signals. 63 of 63 streets have a Marathi name, 151 road boards and 4 name boards of public places are up.
 
 This list is what the script could not build, or had to guess. Tick what is done, and write notes under an item as `  - text`: both stay when the script runs again. Settings are in [area.json](area.json), explained in [areas/README.md](../README.md). The links into the game need `npm run dev`.
 

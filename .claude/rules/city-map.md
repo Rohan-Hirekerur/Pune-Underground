@@ -49,3 +49,4 @@ paths:
 - **Walls take a piece without windows from the fourth byte of the normal** (`blank` in `src/world/city/walls.js`): corners, and what is left beside the last bay.
 - **What glows in `ctx.show` has no shading of its own,** and one flat tone looks low-poly, however many triangles it has. Light and shade go into the tones: darker away from the lamp, `round` in `tools/landmarks/parts/q.js` for bars and pipes, and the fourth number of `play` for what only white lamps reach (#91).
 - **A landmark with a path of its own** (`ways` and `link` of the tanpura bridge) needs the wall along the street open: `clear` in `area.json` takes the pieces of wall away without moving anything else, and the landmark puts gate posts and bollards there.
+- **Look at the height of the ground around every landmark.** The survey is coarse and sank Shaniwar Wada by up to 3 m (#122). `lifts` in `area.json` levels an outline; within 85 m of a seam it has to be in the files of both areas.

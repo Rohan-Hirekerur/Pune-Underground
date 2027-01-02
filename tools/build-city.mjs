@@ -60,6 +60,28 @@ const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 const PLAY = A.play,
   BOX = A.box;
 
+// --- outlines: is a place inside, and how far is it from one
+const inside = (p, x, z) => {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const [a, b] = p[i],
+      [d, e] = p[j];
+    if (b > z !== e > z && x < ((d - a) * (z - b)) / (e - b) + a) c = !c;
+  }
+  return c;
+};
+const segNear = (x, z, a, b) => {
+  const dx = b[0] - a[0],
+    dz = b[1] - a[1],
+    t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+  return { d: Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz), t };
+};
+const polyDist = (p, x, z) => {
+  let m = 1e9;
+  for (let i = 0; i < p.length; i++) m = Math.min(m, segNear(x, z, p[i], p[(i + 1) % p.length]).d);
+  return m;
+};
+
 // --- terrain: the source includes roofs and tree tops, so blur it heavily to recover the ground
 const TM = JSON.parse(fs.readFileSync(raw(`${A.raw.terrain}.json`))),
   TG = f32(`${A.raw.terrain}.bin`);
@@ -118,6 +140,16 @@ const RISES = A.rises,
     }, 0);
 for (let j = 0; j < HH; j++)
   for (let i = 0; i < HW; i++) heights[j * HW + i] += rise(BOX.x0 + i * STEP, BOX.z0 + j * STEP);
+// A square or yard that the blurred data lets sink towards the river: inside the outline p the ground is at least y, and that fades out over `fade` metres around it
+for (const { p, y, fade } of A.lifts)
+  for (let j = 0; j < HH; j++)
+    for (let i = 0; i < HW; i++) {
+      const x = BOX.x0 + i * STEP,
+        z = BOX.z0 + j * STEP,
+        k = j * HW + i,
+        d = heights[k] >= y ? fade : inside(p, x, z) ? 0 : polyDist(p, x, z);
+      if (d < fade) heights[k] += (y - heights[k]) * (0.5 + 0.5 * Math.cos((Math.PI * d) / fade));
+    }
 const RIVER = readRiver(BOX),
   SPANS = spans(RIVER.bridges, (x, z) => ground(x, z)), // its bridges, those of other parts too: every part leaves them room
   carve = () => RIVER.carve(heights, BOX, HW, HH, STEP, SPANS);
@@ -174,26 +206,6 @@ const area = (p) =>
       return s + a[0] * b[1] - b[0] * a[1];
     }, 0) / 2,
   centroid = (p) => [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
-const inside = (p, x, z) => {
-  let c = false;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    const [a, b] = p[i],
-      [d, e] = p[j];
-    if (b > z !== e > z && x < ((d - a) * (z - b)) / (e - b) + a) c = !c;
-  }
-  return c;
-};
-const segNear = (x, z, a, b) => {
-  const dx = b[0] - a[0],
-    dz = b[1] - a[1],
-    t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1);
-  return { d: Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz), t };
-};
-const polyDist = (p, x, z) => {
-  let m = 1e9;
-  for (let i = 0; i < p.length; i++) m = Math.min(m, segNear(x, z, p[i], p[(i + 1) % p.length]).d);
-  return m;
-};
 const { theirs } = OLD,
   inPlay = (x, z) => inside(PLAY, x, z),
   near = (x, z) => inPlay(x, z) || polyDist(PLAY, x, z) < SCENE_PAD, // what this part has to know about

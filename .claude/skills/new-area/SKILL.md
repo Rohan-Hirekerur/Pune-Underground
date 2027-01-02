@@ -26,6 +26,7 @@ Areas now: !`npm run -s area`
    **What was forgotten before,** and what no script finds yet (#89). Go through it for every new part and every large new model, and write the result into `todo.md`:
    - Do two models stand in each other? Decks, stations, houses, metro pillars, also across the edge of two parts. The Z bridge ran through the shell of a metro station.
    - Can one see the terrain? Name the streets that climb in real life, and look at them from the driver's seat.
+   - Does a landmark stand in a hollow? Compare the ground under it with the streets around it; `lifts` in `area.json` levels it (Shaniwar Wada, #122).
    - Does every footbridge and skywalk have a way in at both ends?
    - Do lamps and posts give way, also those that a landmark draws?
    - Do the colours at night follow the newest night photos, not a guess?

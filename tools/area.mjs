@@ -48,7 +48,7 @@ const save = (f, o) =>
       .map(
         ([k, v]) =>
           `  ${JSON.stringify(k)}: ${
-            ['public', 'places', 'rises', 'clear', 'sites', 'landmarks'].includes(k) && v.length
+            ['public', 'places', 'rises', 'lifts', 'clear', 'sites', 'landmarks'].includes(k) && v.length
               ? `[\n${v.map((q) => `    ${JSON.stringify(q)}`).join(',\n')}\n  ]`
               : k === 'names' && Object.keys(v).length
                 ? `{\n${Object.entries(v)
