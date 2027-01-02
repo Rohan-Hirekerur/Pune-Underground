@@ -2,6 +2,7 @@
 export class Quarters {
   constructor(areas) {
     this.all = areas.flatMap((a) => a.quarters ?? []);
+    this.streets = new Map(areas.flatMap((a) => a.streets ?? []).map((s) => [s.road, s]));
     this.said = new Set();
   }
   // the quarter that the car has just come into, once in a drive, or null
@@ -12,6 +13,13 @@ export class Quarters {
         return q;
       }
     return null;
+  }
+  // the same for a famous street, by its English name
+  street(name) {
+    const s = this.streets.get(name);
+    if (!s || this.said.has(s.road)) return null;
+    this.said.add(s.road);
+    return s;
   }
   again() {
     this.said.clear();

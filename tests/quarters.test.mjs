@@ -38,5 +38,26 @@ test('every quarter has its name and line in both languages, its circle touches 
 
 test('the quarters come to the game with the list of areas', () => {
   const list = JSON.parse(fs.readFileSync('public/areas/index.json'));
-  for (const { a, quarters } of sheets) assert.deepEqual(list.find((o) => o.id === a).quarters, quarters);
+  for (const { a, quarters, streets } of sheets) {
+    assert.deepEqual(list.find((o) => o.id === a).quarters, quarters);
+    assert.deepEqual(list.find((o) => o.id === a).streets, streets);
+  }
+});
+
+test('a famous street speaks once in a drive, and its name is one of the map', () => {
+  const s = { id: 's', mr: 'रस्ता', en: 'Road', road: 'Road', line: 'एकच.', say: 'Only one.' },
+    q = new Quarters([{ streets: [s] }, {}]);
+  assert.equal(q.street('Lane'), null);
+  assert.equal(q.street('Road'), s);
+  assert.equal(q.street('Road'), null);
+  q.again();
+  assert.equal(q.street('Road'), s);
+  for (const { a, streets = [] } of sheets) {
+    const { names, roads } = JSON.parse(fs.readFileSync(`public/areas/${a}/map.json`));
+    for (const o of streets) {
+      for (const k of ['id', 'mr', 'en', 'line', 'say']) assert.ok(o[k], `${o.id}: ${k}`);
+      const n = names.findIndex(([, en]) => en === o.road);
+      assert.ok(n >= 0 && roads.some((r) => r.n === n), `${o.id}: no street of that name`);
+    }
+  }
 });

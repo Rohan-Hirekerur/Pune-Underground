@@ -1,5 +1,5 @@
 {
-  "about": "One dry line for each peth (#123), shown once in a drive under its name when the car comes within r metres of x, z (src/game/quarters.js). The circles lie well inside each peth, since its borders are not in the map data. Lines: the session, agreed with the user on 2 January 2027. `later`: peths that the map does not reach yet.",
+  "about": "One dry line for each peth (#123), shown once in a drive under its name when the car comes within r metres of x, z (src/game/quarters.js). The circles lie well inside each peth, since its borders are not in the map data. Lines: the session, agreed with the user on 2 January 2027. `streets`: the same for a famous street, when the car turns into the `road` with that English name. `later`: peths that the map does not reach yet.",
   "quarters": [
     { "id": "kasba", "mr": "कसबा पेठ", "en": "Kasba Peth", "line": "पुणे इथून सुरू झालं. बाकी सगळे नंतर आले.", "say": "Pune began here. Everyone else came later.", "x": 1150, "z": 110, "r": 150 },
     { "id": "shaniwar", "mr": "शनिवार पेठ", "en": "Shaniwar Peth", "line": "वाडा एकच. बाकी सगळे भाडेकरू.", "say": "There is only one wada. Everyone else is a tenant.", "x": 653, "z": 134, "r": 160 },
@@ -10,6 +10,12 @@
     { "id": "raviwar", "mr": "रविवार पेठ", "en": "Raviwar Peth", "line": "सगळं होलसेल. एक मागू नका.", "say": "Everything is wholesale. Don't ask for one.", "x": 1386, "z": 640, "r": 130 },
     { "id": "guruwar", "mr": "गुरुवार पेठ", "en": "Guruwar Peth", "line": "पूर्वी इथे हत्तींची झुंज. आता रिक्षांची.", "say": "Elephants used to fight here. Now rickshaws do.", "x": 1250, "z": 1080, "r": 130 },
     { "id": "navi", "mr": "नवी पेठ", "en": "Navi Peth", "line": "साठ वर्षांपासून नवी.", "say": "New for the last sixty years.", "x": -227, "z": 1242, "r": 170 }
+  ],
+  "streets": [
+    { "id": "laxmi", "mr": "लक्ष्मी रस्ता", "en": "Laxmi Road", "road": "Laxmi Road", "line": "साडी एक. दुकानं चाळीस.", "say": "One sari. Forty shops." },
+    { "id": "bajirao", "mr": "बाजीराव रस्ता", "en": "Bajirao Road", "road": "Bajirao Road", "line": "बाजीराव घोड्यावरून जायचे. आपण सिग्नलला थांबतो.", "say": "Bajirao rode a horse. We wait at the signal." },
+    { "id": "shivaji", "mr": "शिवाजी रस्ता", "en": "Shivaji Road", "road": "Shivaji Road", "line": "बाप्पा वाटेतच भेटतात. मान झुकवा, ब्रेकही दाबा.", "say": "Bappa is right on the way. Bow your head, and brake too." },
+    { "id": "tilak", "mr": "लोकमान्य टिळक मार्ग", "en": "Lokmanya Tilak Marg", "road": "Lokmanya Tilak Marg", "line": "स्वराज्य जन्मसिद्ध हक्क आहे. ओव्हरटेक नाही.", "say": "Swaraj is a birthright. Overtaking is not." }
   ],
   "later": [
     { "id": "somwar", "mr": "सोमवार पेठ", "en": "Somwar Peth", "line": "इथे रोजच सोमवार.", "say": "Here it is Monday every day." },

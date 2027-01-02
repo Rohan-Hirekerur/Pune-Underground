@@ -834,7 +834,7 @@ async function boot() {
       sign.show(null);
       return;
     }
-    const quarter = quarters.enter(P.x, P.z);
+    const quarter = !hud.speaking && quarters.enter(P.x, P.z); // one after the other
     if (quarter) hud.quarter(quarter);
     const s = sights.update(dt, {
       x: P.x,
@@ -1211,7 +1211,12 @@ async function boot() {
         } else if (e.type === 'honk') {
           const at = whence(e);
           if (at.far < 60) audio.honk(e.kind, e.v / (1 + at.far * 0.12), { who: e.who, ...at });
-        } else if (e.type === 'road') hud.road(e.name);
+        } else if (e.type === 'road') {
+          // while a quarter speaks, the line of the street waits for the next time
+          const street = S.view === 'drive' && !S.away && !hud.speaking && e.name && quarters.street(e.name[1]);
+          if (street) hud.quarter(street);
+          else hud.road(e.name);
+        }
       }
     // what falls over or bumps into something on its own
     if (S.view === 'drive')
