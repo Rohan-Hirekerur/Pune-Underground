@@ -11,6 +11,8 @@ import { offered } from '../levels.js';
 import { screenful } from '../screen.js';
 import { CREDITS, SOURCES, credit } from './credits.js';
 import { TRACKS } from './music.js';
+import { videos } from './videos.js';
+import { LINKS } from '../site/links.js';
 import { carById } from '../vehicle/cars.js';
 import { BUILD, parts, label } from './update.js';
 import { fileName, pack, read, join } from './progress.js';
@@ -45,6 +47,15 @@ const tune = (k) =>
     .flat()
     .map((t) => `<span lang="mr">${t.mr}</span> (${t.en})`)
     .join(', ');
+const watchable = () => navigator.onLine !== false;
+// A line that leads out of the game, to YouTube (#120)
+const film = (id, title, text, href) =>
+  row(
+    'film-' + id,
+    title,
+    watchable() ? text : 'Needs the internet',
+    `<button tabindex="-1" class="tuning" data-do="watch" data-href="${href}" data-raw ${watchable() ? '' : 'disabled'}>YouTube</button>`,
+  );
 // Hands the player a file, as a download
 const give = (name, text) => {
   const href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -130,7 +141,15 @@ export class Settings {
         steps('volume', 'Volume', 'Of the whole game', c.volume) +
         steps('carVolume', 'Your car', 'Engine, tyres, nitrous and bumps', c.carVolume) +
         steps('menuMusic', 'Menu music', tune('menu'), c.menuMusic) +
-        steps('driveMusic', 'Driving music', tune('drive'), c.driveMusic),
+        steps('driveMusic', 'Driving music', tune('drive'), c.driveMusic) +
+        videos()
+          .map((v) =>
+            film(v.id, v.mr, `${v.en}. The music video opens outside the game`, v.href).replace(
+              '<h3>',
+              '<h3 lang="mr">',
+            ),
+          )
+          .join(''),
       controls: () =>
         (tilt?.here
           ? row(
@@ -160,6 +179,12 @@ export class Settings {
           pick('updates', ONOFF, c.updates),
         ) +
         this.progress() +
+        film(
+          'channel',
+          'The channel',
+          'Teasers and music videos of the game. It opens outside the game',
+          LINKS.youtube,
+        ) +
         `<p class="offline" ${line('offline', 'The game on this device')} hidden><i></i><span role="status"></span><button tabindex="-1" data-raw hidden></button></p><div class="credits"><h3>Who made what</h3>${SOURCES}<ul></ul><p class="fine">${[GPU || 'Unknown graphics chip', WEBGL ? 'WebGL 2' : 'WebGPU', `${innerWidth} × ${innerHeight}`].join(', ')}</p></div>`,
     };
     this.pages = pages;
@@ -181,6 +206,12 @@ export class Settings {
       },
     });
     triggers.changed = () => !this.el.hidden && this.at === 'game' && this.fill();
+    const again = () => {
+      this.redraw('sound');
+      this.redraw('about');
+    };
+    window.addEventListener('offline', again);
+    window.addEventListener('online', again);
     this.el.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -267,6 +298,16 @@ export class Settings {
     drop: () => {
       this.file = null;
       this.fill();
+    },
+    watch: (b) => {
+      const win = window.open(b.dataset.href, '_blank');
+      if (!win) {
+        b.closest('.row').querySelector('p').textContent = `This browser opens videos only for ${
+          TOUCH ? 'a finger. Tap the button once' : 'the mouse or a key. Click the button, or press Enter'
+        }`;
+      } else {
+        win.opener = null;
+      }
     },
   };
   choose(name, v) {
