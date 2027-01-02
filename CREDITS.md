@@ -434,6 +434,7 @@ These were looked at while modelling the landmarks. None are included in the gam
 - Shaniwar Wada 1.JPG, Chawla.nishant (CC BY-SA 3.0)
 - Shaniwar wada (4).JPG, Jainswatantra (CC BY-SA 3.0)
 - View of Bajirao Road from Shaniwar Wada.jpg, Jatin.mittal06 (CC BY-SA 3.0)
+- Statue of Bajirao I.jpg, Aakash.gautam, and Shaniwarvada 5.JPG, Spandanbhatt94 (CC BY-SA 3.0)
 - Marathi Warrior.jpg, Bajirao Peshwa I.jpg and Bajirao Peshwa.jpg, Amit20081980 (CC BY-SA 3.0)
 - Lal Mahal, Pune, Sachin More (CC BY-SA 4.0)
 - Lal Mahal plaque, Pune, Gouri Ghadge (CC BY-SA 4.0)

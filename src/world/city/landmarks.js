@@ -14952,13 +14952,15 @@ function shaniwarwada(g, l, ctx) {
 }
 
 // the national flag, its upper corner at the height v of a pole in the middle of f; k: how large
-const tricolour = (f, v, k) => {
-  const at = (x, y) => [x * 2.1 * k, v - 0.06 - ((1 - y) * 1.4 + x * 0.16) * k, Math.sin(x * 6.5 + y) * 0.16 * (0.3 + x) * k],
+const tricolour = (f, v, k, glow = 0) => {
+  const lamp = (t, x = 0.5) => (glow ? lit(...t.map((c) => c * glow * (1.15 + 0.35 * Math.cos(x * 6.5)))) : t),
+    at = (x, y) => [x * 2.1 * k, v - 0.06 - ((1 - y) * 1.4 + x * 0.16) * k, Math.sin(x * 6.5 + y) * 0.16 * (0.3 + x) * k],
     bands = [[0, 0.333, [0.012, 0.17, 0.03]], [0.333, 0.667, [0.62, 0.6, 0.56]], [0.667, 1, [0.78, 0.2, 0.02]]]; // prettier-ignore
-  for (const [a, b, t] of bands) f.sheet([range(9, (i) => at(i / 8, a)), range(9, (i) => at(i / 8, b))], t);
+  for (const [a, b, t] of bands)
+    f.sheet([range(9, (i) => at(i / 8, a)), range(9, (i) => at(i / 8, b))], glow ? (_, i) => lamp(t, i / 8) : t);
   for (const s of [-1, 1]) {
     const c = at(0.5, 0.5),
-      R = [0.02, 0.04, 0.3];
+      R = lamp([0.02, 0.04, 0.3]);
     for (let i = 0; i < 14; i++) {
       const p = (a, r) => [c[0] + Math.cos((a / 14) * 2 * PI) * r * k, c[1] + Math.sin((a / 14) * 2 * PI) * r * k, at(0.5 + (Math.cos((a / 14) * 2 * PI) * r) / 2.1, 0.5)[2] + s * 0.012 * k], // prettier-ignore
         q = [p(i, 0.2), p(i + 1, 0.2), p(i + 1, 0.165), p(i, 0.165)];
@@ -15244,11 +15246,11 @@ function bajirao(g, l, ctx) {
     MARBLE = [0.4, 0.37, 0.32],
     PAVE = [0.13, 0.12, 0.105],
     INK = [0.12, 0.1, 0.08],
-    TP = 4.9, // top of the pedestal
+    TP = 5.8, // top of the pedestal: 5.7 m beside the people on a photo, the rider 4.1 m from hoof to helmet
     S = 1.5, // half as large again as life
     Y0 = 0.3,
-    Y1 = 4.2, // the body of the pedestal: from, to
-    half = (v) => lerp(1.3, 0.92, (v - Y0) / (Y1 - Y0)), // half its width
+    Y1 = 5.1, // the body of the pedestal: from, to
+    half = (v) => lerp(1.4, 0.95, (v - Y0) / (Y1 - Y0)), // half its width
     long = (v) => half(v) + 0.55,
     M = stone(F, ctx, 'slabs'),
     row = (v, k, r = 0.04) => [v, half(Math.min(v, Y1)) + k, long(Math.min(v, Y1)) + k, r];
@@ -15266,7 +15268,7 @@ function bajirao(g, l, ctx) {
   }
   // the pedestal: slabs of marble that lean in, a neck, a cap, and the copper plate he rides on
   M.loft([row(Y0, 0), row(1.6, 0)], [mul(MARBLE, 0.72), MARBLE], 3); // prettier-ignore
-  M.loft([row(1.6, 0), row(2.9, 0), row(Y1, 0)], MARBLE, 3);
+  M.loft([row(1.6, 0), row(3.3, 0), row(Y1, 0)], MARBLE, 3);
   M.loft([row(Y1, 0), row(Y1 + 0.03, -0.06), row(Y1 + 0.14, -0.06), row(Y1 + 0.17, 0.04)], mul(MARBLE, 0.8), 3);
   M.loft([row(Y1 + 0.17, 0.04), row(Y1 + 0.19, 0.06), row(Y1 + 0.42, 0.06), row(Y1 + 0.45, 0.03)], MARBLE, 3, 't');
   F.loft([row(Y1 + 0.45, -0.08), row(TP - 0.02, -0.08), row(TP, -0.1)], COPPER, 3, 't');
@@ -15279,11 +15281,11 @@ function bajirao(g, l, ctx) {
   ]) {
     const f = near(F.at(0, 0, 0, turn), ctx),
       on = (u0, u1, v0, v1, t) => f.q([u0, v0, w(v0) + 0.008], [u1, v0, w(v0) + 0.008], [u1, v1, w(v1) + 0.008], [u0, v1, w(v1) + 0.008], t); // prettier-ignore
-    for (const v of [1.28, 2.25, 3.22]) on(-h(v) + 0.03, h(v) - 0.03, v, v + 0.014, mul(MARBLE, 0.4));
+    for (const v of [1.28, 2.25, 3.22, 4.19]) on(-h(v) + 0.03, h(v) - 0.03, v, v + 0.014, mul(MARBLE, 0.4));
     if (!turn) continue;
     const wide = turn === PI ? 0.62 : 0.8;
     for (let i = 0; i < 11; i++) {
-      const v = 2.12 - i * 0.125 - (i > 1 ? 0.08 : 0);
+      const v = 2.72 - i * 0.125 - (i > 1 ? 0.08 : 0);
       let u = i < 2 ? -wide * 0.7 : -wide;
       const end = i < 2 ? wide * 0.7 : wide * (0.7 + 0.3 * ctx.rnd());
       while (u < end - 0.08) {
@@ -15294,7 +15296,7 @@ function bajirao(g, l, ctx) {
     }
     if (turn !== PI) {
       const e = F.at(0, 0, 0, turn),
-        c = 3.1,
+        c = 3.85,
         lean = (half(c - 0.5) - half(c + 0.5)) / 1;
       const ring = (r, d) => range(24, (i) => {
         const [x, y] = [Math.cos((i / 24) * 2 * PI) * r * 0.78, Math.sin((i / 24) * 2 * PI) * r];
@@ -15383,13 +15385,13 @@ function bajirao(g, l, ctx) {
   // the pole of the flag on two steps
   {
     const f = F.at(0, 0, -7),
-      v = 21;
+      v = 33; // against the statue on a photo of 2022
     slab(f, ctx, 'slabs', -2.7, 2.7, -0.5, 0.2, -1.4, 1.5, PAVE, 0.04, 'b');
     slab(f, ctx, 'slabs', -2.1, 2.1, 0.2, 0.4, -0.8, 1.5, mul(PAVE, 1.15), 0.04, 'b');
-    slab(f, ctx, 'slabs', -0.26, 0.26, 0.4, 0.96, -0.26, 0.26, [0.16, 0.165, 0.165], 0.03, 'b');
-    f.lathe(0, 0, [[0.11, 0.96], [0.085, 9], [0.05, v]], 10, [0.5, 0.5, 0.48]); // prettier-ignore
-    f.ball(0, v + 0.08, 0, 0.12, GOLD, 10);
-    tricolour(f, v, 1.5);
+    slab(f, ctx, 'slabs', -0.42, 0.42, 0.4, 0.96, -0.42, 0.42, [0.16, 0.165, 0.165], 0.03, 'b');
+    f.lathe(0, 0, [[0.3, 0.96], [0.3, 1.02], [0.2, 1.06], [0.17, 12], [0.12, 24], [0.08, v]], 10, [0.5, 0.5, 0.48]); // prettier-ignore
+    f.ball(0, v + 0.14, 0, 0.2, GOLD, 10);
+    tricolour(f, v, 3, 1); // at night this flag has to be lit
     wallOf(f, ctx, -1.2, 0, 1.2, 0);
   }
   // --- Batatya Maruti: a small grey room with one window of red lattice to the fort, a frieze of arches, and a spire in ribs of orange and maroon
