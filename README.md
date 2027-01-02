@@ -228,6 +228,7 @@ The figures in the garage are measured with the driving model, so they are true 
 | `src/render/` | Reflections, bloom, speed blur, grading, effects and the baked street lighting |
 | `src/game/hud.js`, `streetmap.js`, `names.js` | The driving display, the streets of both maps, and the Marathi names |
 | `src/quality.js` | Chooses Ultra, Full or Light, and WebGPU or WebGL 2 |
+| `src/levels.js` | The graphics levels: who gets which, and what the settings offer |
 | `src/offline.js`, `public/sw.js` | Store the whole game on the device, and update it |
 
 After a change of the map, houses, lamps or trees, `npm run light` works out how the light falls there, for the squares that are different. Tests say when it is needed.

@@ -1,7 +1,8 @@
 // Picks the graphics level once, when the page loads. Materials are built for that level, so changing it reloads the page.
-// Light: fewer lights, plainer paint and thinner trees, for older phones and warm laptops. Full: everything. Ultra, on computers only: Full, drawn larger than the screen and scaled down, which is as sharp as it gets.
+// Light: fewer lights, plainer paint and thinner trees, for older phones and warm laptops. Full: everything. Pro, on computers only: what Ultra was until now, drawn larger than the screen and scaled down. Ultra is Pro with more effects.
 // Every device draws in the same way, so what looks right on the phone looks right on a computer. Only the number of pixels differs.
 import { kept, keep, reopen } from './keep.js';
+import { levelOf } from './levels.js';
 const Q = new URLSearchParams(globalThis.location?.search);
 export const TOUCH =
   Q.get('touch') !== '0' /* lets a phone stand in for a computer in tests */ &&
@@ -20,9 +21,11 @@ export const WEBGL = !adapter || !!adapter.info?.isFallbackAdapter; // no usable
 export const SLIM = !WEBGL && adapter.features.has('rg11b10ufloat-renderable') && Q.get('slim') !== '0';
 const strong = !TOUCH || (navigator.deviceMemory ?? 0) >= 8; // recent flagship phones run Full comfortably; others start on Light
 const wish = Q.get('gfx') ?? kept('gfx') ?? (strong ? 'full' : 'light');
-export const LEVEL = WEBGL || wish === 'light' ? 'light' : wish === 'ultra' && !TOUCH ? 'ultra' : 'full',
+export const LEVEL = levelOf({ wish, webgl: WEBGL, touch: TOUCH }),
   LIGHT = LEVEL === 'light',
-  ULTRA = LEVEL === 'ultra';
+  ULTRA = LEVEL === 'ultra',
+  // Pro and everything above it
+  PRO = LEVEL === 'pro' || ULTRA;
 export const setQuality = (v) => {
   keep('gfx', v);
   reopen({ gfx: v });
@@ -33,6 +36,6 @@ export const pixelRatio = (w, h) => Number(Q.get('dpr')) || Math.min(devicePixel
 // How large the city is drawn compared with that picture. Computers: Full draws up to 4.2 million pixels, which is every pixel of a 2560 x 1600 screen; Ultra up to 8.3 million, at most twice as many along each side as the screen has.
 export const sceneScale = (w, h) =>
   Number(Q.get('scale')) ||
-  (LIGHT || TOUCH ? 1 : Math.min(ULTRA ? 2 : 1, Math.sqrt((ULTRA ? 8.3e6 : 4.2e6) / (w * h)) / pixelRatio(w, h)));
+  (LIGHT || TOUCH ? 1 : Math.min(PRO ? 2 : 1, Math.sqrt((PRO ? 8.3e6 : 4.2e6) / (w * h)) / pixelRatio(w, h)));
 // What it may fall back to while the device cannot keep up, as a share of that
 export const STEPS = [1, 0.92, 0.85, 0.78, 0.7, 0.62, ...(LIGHT || TOUCH ? [] : [0.54, 0.46])];

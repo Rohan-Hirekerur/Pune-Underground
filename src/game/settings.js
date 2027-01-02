@@ -7,17 +7,14 @@ import { STEERS, TILTS } from './tilt.js';
 import { STRENGTHS } from './trigger.js';
 import { table } from './keys.js';
 import { LEVEL, WEBGL, TOUCH, GPU } from '../quality.js';
+import { offered } from '../levels.js';
 import { screenful } from '../screen.js';
 import { CREDITS, SOURCES, credit } from './credits.js';
 import { TRACKS } from './music.js';
 import { carById } from '../vehicle/cars.js';
 import { BUILD, parts, label } from './update.js';
 import { fileName, pack, read, join } from './progress.js';
-export const LEVELS = [
-  ...(TOUCH ? [] : [['ultra', 'Ultra', 'Drawn larger than the screen, then scaled down. For gaming laptops']]),
-  ['full', 'Full', TOUCH ? 'Everything, for strong phones and tablets' : 'Everything, in every pixel of the screen'],
-  ['light', 'Light', 'Fewer lights and thinner trees, for older phones and warm laptops'],
-];
+export const LEVELS = offered(TOUCH);
 const TABS = [
   ['display', 'चित्र', 'Display'],
   ['game', 'खेळ', 'Game'],

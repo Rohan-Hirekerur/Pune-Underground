@@ -14,7 +14,8 @@ import {
   positionWorldDirection,
   atan,
 } from 'three/tsl';
-import { TOUCH, WEBGL, LEVEL, LIGHT, ULTRA, STEPS, GPU, pixelRatio, sceneScale, setQuality } from './quality.js';
+import { TOUCH, WEBGL, LEVEL, LIGHT, STEPS, GPU, pixelRatio, sceneScale, setQuality } from './quality.js';
+import { struggling } from './levels.js';
 import { noise2 } from './world/noise.js';
 import { StreetLighting } from './render/streetlights.js';
 import { BAKED, BakedLight } from './render/light.js';
@@ -1559,12 +1560,7 @@ async function boot() {
       const on = S.view === 'drive',
         to = (on && raw < 1 && document.hasFocus() && steady.drove(raw)) || ((!on || P.speed < 0.5) && steady.rest());
       if (to === 'stuck') {
-        if (!LIGHT)
-          menus.warn(
-            ULTRA
-              ? 'This computer is struggling with Ultra graphics. Full will run smoother.'
-              : 'This device is struggling with Full graphics. Light will run smoother.',
-          );
+        if (!LIGHT) menus.warn(struggling(LEVEL));
       } else if (to) sharpen();
     }
     if (Q.has('report') && S.view === 'drive' && times.push(raw * 1000) === 600) report(times.splice(0));
