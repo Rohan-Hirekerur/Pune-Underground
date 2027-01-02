@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { live } from './live.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)),
   PROJECT = path.resolve(HERE, '../..'),
   HOME = process.env.CREW_HOME ?? path.join(os.homedir(), 'pune-crew'), // the record and the copies, outside the project
@@ -88,11 +89,14 @@ function box(n, out, command, extra = [], env = {}) {
 async function work(n, task, wrong) {
   const d = folder(n),
     sock = d + '/net.sock',
-    before = events().filter((e) => e.piece === n && e.what === 'working').length;
+    before = events().filter((e) => e.piece === n && e.what === 'working').length,
+    show = live(HOME + '/live.json', { piece: n, title: task.title });
   fs.rmSync(sock, { force: true });
   const door = net.createServer((c) => {
     const s = net.connect(MODEL, '127.0.0.1');
     c.pipe(s).pipe(c);
+    c.on('data', show.asked);
+    s.on('data', show.answer());
     c.on('error', () => s.destroy());
     s.on('error', () => c.destroy());
   });
@@ -133,6 +137,7 @@ async function work(n, task, wrong) {
     note(n, 'stuck', 'Glimmer', { why: `${ROUNDS} rounds, and it still does not pass. Last: ${wrong}`.slice(0, 600) });
   } finally {
     door.close();
+    show.end();
   }
 }
 // A piece that is over keeps its task, rounds, checks and patch. The copy of the project goes

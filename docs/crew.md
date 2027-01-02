@@ -202,6 +202,8 @@ Nobody reports a number about themselves, and workers never see theirs. What fol
 - **In reserve, never tested:** Qwen4-35B-A3B as `UD-IQ4_XS`, which reads pictures. 32 GB, too large for the card alone, so part of it would run from ordinary memory. SHA-256 of its two files: `9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832` and `419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4`.
 - **Code recipes** run in Qwen Code (Apache 2.0) without a screen. OpenCode is the reserve. All other recipes are one question with a fixed form of the answer, straight to the model.
 - **Haiku and Sonnet** through `claude -p` with a token that only the guard has. It counts against the same limits, so there is a daily cap.
+- **No puzzles** (2 January 2027): a task with "never the same board twice within 120 m, over all rows" took it 65 minutes of thinking and not one line was written; one place had no solution at all. A script found the places in a second, and the six boards alone were done in under three minutes. So what has to be worked out is worked out before, and the task says what to write.
+- **Chrome and the model share the graphics memory:** with the hidden Chrome of the tools open, the model fell from 30 to under 5 tokens per second. Open Chrome only for building and pictures. And never a time limit of our own round `give.mjs`: it ends the piece.
 - **Not used:** Claude Code itself with a local model. Anthropic does not support it, and the login can end up at the other server.
 - **The exam** (`tools/crew/exam.json`) decides what the local model may do, before anything is built on it.
 
@@ -212,6 +214,7 @@ Nobody reports a number about themselves, and workers never see theirs. What fol
 | `process.json`, `limits.json`, `recipes/`, `exam.json` | The rules, the recipes and the exam | on the Mac, as proposals |
 | `exam.mjs` | Proves that the tasks of the exam are fair: their tests fail before the real commit and pass after it. Lays out the project without its history, and judges an answer | on the Mac |
 | `rules.mjs` | Says what is wrong with a process, limits or recipes. The guard asks it before it installs a proposal | on the Mac |
+| `live.mjs` | What the model thinks, writes and does at this moment, and its tokens per second: `give.mjs` writes it to `live.json`, the dashboard shows it (the user, 2 January 2027) | yes |
 | `give.mjs`, `inner.mjs` | **In use until the guard is there:** gives one piece to Glimmer in a sealed box on a copy, refuses files that are not part of the task, runs the check itself, at most three rounds, and writes the record. How to use it stands at its top. `take` brings a piece into the project after Claude's review, without a commit | yes |
 | `dash.mjs`, `dash.html` | The dashboard in its simple form, built by Glimmer | yes |
 | `guard.mjs`, `log.mjs`, `confirm.mjs` | The guard, the record, the check of a confirmation | 1 |

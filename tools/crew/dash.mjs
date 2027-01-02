@@ -141,6 +141,8 @@ function handle(req, res) {
       'application/json; charset=utf-8',
     );
   }
+  if (url.pathname === '/live')
+    return send(res, 200, readText(path.join(home(), 'live.json')) ?? 'null', 'application/json; charset=utf-8');
   if (url.pathname === '/piece') {
     const n = url.searchParams.get('n');
     if (!/^\d+$/.test(n ?? '')) return send(res, 404, 'not found', 'text/plain; charset=utf-8');
