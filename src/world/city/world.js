@@ -20,6 +20,7 @@ const ATTR = {
   pk: ['pk', 4, true],
   g: ['glow', 1],
   s: ['sg', 4],
+  dim: ['dim', 4, true],
   uv: ['uv', 2],
 };
 const MIRRORED = new Set(['tone0', 'show', 'wall', 'shop', 'sign', 'board', 'sig']),
@@ -28,9 +29,9 @@ const MIRRORED = new Set(['tone0', 'show', 'wall', 'shop', 'sign', 'board', 'sig
   MIRROR = 150;
 // In metres from the car: every square within BUILD is there, and none within KEEP is taken away. In bytes: more than ROOM never stands for long, and up to
 // SPARE is filled with squares farther away, so that a jump across a small area finds its streets standing.
-// ROOM must be more than all squares within KEEP of any place take, or the city never comes to rest: up to 122 MB on Paud Road under the metro (27 Dec 2026).
+// ROOM must be more than all squares within KEEP of any place take, or the city never comes to rest: up to 131 MB in the core of the Peths (2 Jan 2027, #125).
 export const BUILD = 560,
-  KEEP = 700,
+  KEEP = 600,
   ROOM = 135e6,
   SPARE = 80e6,
   TOGETHER = 3; // parts of the city that can be open at the same time
@@ -570,7 +571,7 @@ export class CityWorld {
         board: { uv: z(6), g: z(3) },
         sig: { uv: z(6), s: z(12) },
         haze: { uv: z(6) },
-        shade: { uv: z(6) },
+        shade: { n: undefined, dim: u() },
         water: {},
       },
       G = new THREE.Group();

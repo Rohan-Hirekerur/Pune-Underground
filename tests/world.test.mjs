@@ -40,7 +40,9 @@ test('every triangle is valid', () => {
         `${t.i},${t.j} ${m.mat}`,
       );
       assert.ok(m.p.every(Number.isFinite), `${t.i},${t.j} ${m.mat} position`);
-      if (m.mat !== 'water') assert.equal(m.n.length, n * 4); // the river is flat
+      // the river is flat, and contact shading has four bytes of its own instead of normals (#125)
+      if (m.mat === 'shade') assert.equal(m.dim.length, n * 4);
+      else if (m.mat !== 'water') assert.equal(m.n.length, n * 4);
     }
 });
 test('the lights of the city are found for the streaks in the wet road', () => {

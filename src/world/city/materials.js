@@ -398,6 +398,7 @@ export function hazeMaterial() {
   m.opacityNode = e.mul(uv().y.max(0).pow(2.2)).mul(near);
   return m;
 }
+// The dark that lies where light does not reach: round patches under what stands on the ground , and strips along walls and under ledges (attribute dim, see the end of buildTile)
 export function shadeMaterial() {
   const m = new THREE.MeshBasicNodeMaterial({
       color: 0x000000,
@@ -408,8 +409,9 @@ export function shadeMaterial() {
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -2,
     }),
-    e = uv().sub(0.5).mul(2),
+    d = attribute('dim', 'vec4'),
+    e = d.xy.sub(0.5).mul(2),
     k = max(abs(e.x), abs(e.y)).mul(0.5).add(e.length().mul(0.5));
-  m.opacityNode = smoothstep(1, 0.35, k).mul(0.72);
+  m.opacityNode = d.z.greaterThan(0.5).select(d.y.mul(d.y), smoothstep(1, 0.35, k).mul(0.72));
   return m;
 }

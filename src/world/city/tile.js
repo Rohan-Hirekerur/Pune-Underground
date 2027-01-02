@@ -144,6 +144,7 @@ const ball = (p) => {
     r = Math.max(r, (p[i] - c[0]) ** 2 + (p[i + 1] - c[1]) ** 2 + (p[i + 2] - c[2]) ** 2);
   return [...c, Math.sqrt(r)];
 };
+const FOOTED = new Set(['lamp', 'signal', 'post', 'pier']); // posts that get a soft dark patch where they meet the ground. People, vehicles and trees bring their own
 const PLAIN = new Set(['tone0', 'tone1', 'fine', 'show']); // toneMaterial draws them, which looks at the fourth byte of the normal (geo-core.js)
 export const pack = (mat, g, extra = {}) => ({
   mat,
@@ -396,8 +397,15 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
     sig = new GeoCore({ sg: 4 }),
     haze = new GeoCore(),
     shade = new GeoCore();
-  const seg = (ax, az, bx, bz, tag) => collide.push([ax, az, bx, bz, tag]),
-    post = (x, z, r, tag) => collide.push([x, z, r, tag]);
+  // thick: from its middle to its face, when the line is the middle of a wall; null for a gate of thin bars
+  const seg = (ax, az, bx, bz, tag, thick = 0) => {
+      collide.push([ax, az, bx, bz, tag]);
+      if (tag === 'wall' && thick !== null) for (const way of [1, -1]) gutter(ax, az, bx, bz, 0.6, way, thick);
+    },
+    post = (x, z, r, tag) => {
+      collide.push([x, z, r, tag]);
+      if (FOOTED.has(tag)) under(x, z, 0, r * 1.2 + 0.32, r * 1.2 + 0.32, low(x, z) + 0.02);
+    };
   // What gives way when a car hits it (src/world/give.js) and who leaps aside (src/world/folk.js), each { kind, x, y, z, posts, tris, ... }: which of `collide` are its posts, and for each mesh from where to where
   // the corners of its triangles are listed in `i`. prop: its number in `props`. light: where its light on the ground comes from. ropes: what hangs between it and
   // another post, { a, b: where its two ends are, posts: the numbers of the things that hold them, tris }
@@ -482,6 +490,47 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
         return [px, y(px, pz) + lift, pz];
       };
     shade.quad(P(-1, 1), P(1, 1), P(1, -1), P(-1, -1), U4, {}, [0, 1, 0]);
+  };
+
+  // how far the walked ground lies above the survey: a kerb, but not on the road
+  const low = (x, z) => (G.kind(x, z) === 2 ? 0 : KERB);
+  // A dark strip that is darkest (k, 0 to 1) from a to b and has gone at c to d: where light does not reach into a corner (shadeMaterial)
+  const gloom = (a, b, c, d, k, n) => shade.quad(a, b, c, d, [[3, k], [3, k], [3, 0], [3, 0]], {}, n); // prettier-ignore
+  // such a strip on the ground along the foot of a wall, `wide` metres to one side. from: where it begins, for a step in front of the wall.
+  // A new piece begins only where the ground bends by more than a centimetre: half a city of walls has this, and it all has to fit into ROOM (world.js)
+  const gutter = (ax, az, bx, bz, wide, way = 1, from = 0) => {
+    const L = Math.hypot(bx - ax, bz - az),
+      n = Math.ceil(L / 4);
+    if (!n) return;
+    const nx = ((bz - az) / L) * way,
+      nz = (-(bx - ax) / L) * way,
+      P = (k, o) => {
+        const x = ax + ((bx - ax) * k) / n + nx * o,
+          z = az + ((bz - az) * k) / n + nz * o;
+        return [x, y(x, z) + low(x, z) + 0.022, z];
+      },
+      up = [0, 1, 0],
+      rows = Array.from({ length: n + 1 }, (_, k) => [P(k, from), P(k, from + wide)]),
+      even = (a, c) => {
+        for (let k = a + 1; k < c; k++)
+          for (const s of [0, 1]) {
+            const [p, q] = [rows[a][s][1], rows[c][s][1]];
+            if (Math.abs(rows[k][s][1] - p - ((q - p) * (k - a)) / (c - a)) > 0.01) return false;
+          }
+        return true;
+      };
+    let last = -1;
+    for (let k = 0, was = 0; k <= n; k++) {
+      if (k && k < n && even(was, k + 1)) continue;
+      const i = shade.v(rows[k][0], up, [3, 0.85], {}, 0);
+      shade.v(rows[k][1], up, [3, 0], {}, 0);
+      if (last >= 0) {
+        if (way > 0) shade.idx.push(last, i, i + 1, last, i + 1, last + 1);
+        else shade.idx.push(i, last, last + 1, i, last + 1, i + 1);
+      }
+      last = i;
+      was = k;
+    }
   };
 
   // --- kerbs
@@ -656,6 +705,14 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
           soft,
         );
       if (!sides(i)) continue;
+      if (!b.above) gutter(ax, az, bx, bz, 0.7, 1, here ? 0.28 : 0);
+      // a dark strip on the wall from s = a to c, `high` metres down from h, below something that sticks out
+      const below = (a, c, h, high, k, o = 0) =>
+        gloom(at(c, o + 0.015, h), at(a, o + 0.015, h), at(a, o + 0.015, h - high), at(c, o + 0.015, h - high), k, [
+          nx,
+          0,
+          nz,
+        ]);
       // something upright that sticks out of the wall between a and c, `o` metres deep, with soft corners: its line, seen from above
       const round = (a, c, o, soft = 0.05, steps = 1, back = 0) =>
           bend([[c, back], [c, o], [a, o], [a, back]].flatMap(([s, w]) => [at(s, w, 0)[0], at(s, w, 0)[2]]), soft, steps, false), // prettier-ignore
@@ -675,6 +732,10 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
             ? { k: Math.floor(luck() * (W.n - size + 1)), deep: 0.62 + luck() * 0.35, high: b.lv > 1 && luck() < 0.45 ? 2.7 : 0.95 } // prettier-ignore
             : null,
         inOut = (k) => out && k >= out.k && k < out.k + size;
+      for (let f = first + 1; f <= b.lv; f++) {
+        const h = f < b.lv ? f * FL + 0.35 - make.ledge[1] : H - (made === 'deco' ? 0.5 : 0.35); // below each ledge and the parapet
+        if (f < b.lv ? L > 2.6 : !tiled) below(t0, L - shape.cut[i], h, 0.34, 0.7);
+      }
       if (out) {
         const a = s0 + out.k * W.wide + 0.12,
           c = s0 + (out.k + size) * W.wide - 0.12,
@@ -701,6 +762,7 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
               h = f * FL + 0.35 + 2.55,
               e = o + 0.55,
               ex = { tone: dark };
+            below(a, c, h, 0.4, 0.5, o);
             D.quad(at(a, e, h), at(c, e, h), at(c, e, h + 0.07), at(a, e, h + 0.07), U4, ex);
             D.quad(at(a, o, h), at(c, o, h), at(c, e, h), at(a, e, h), U4, ex);
             // its two ends, a triangle each. The top is left out: it shows the other side of the bottom to anybody up there
@@ -733,6 +795,7 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
                 U = round(a, c, 1.15, made === 'deco' ? 0.5 : 0, 3),
                 open = wada || q < 0.2;
               lid(a, c, 1.15, h + 0.2, mul(dark, 0.8), true);
+              below(a, c, h + 0.2, 0.9, 0.8);
               lid(a, c, 1.15, h + 0.36, dark);
               D.drawn(U.line, b.y, [[[0, h + 0.2], [0, h + 0.36]]], { tone: dark }); // prettier-ignore
               if (open) {
@@ -1087,7 +1150,7 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
       wall.box([mx, top + 0.07, mz], [L / 2 + 0.05, 0.08, 0.32], T, { info: [rr(), 0, 0.5, 0], tone: [0.24, 0.23, 0.22] }, '', 0.035); // prettier-ignore
       if (Math.round(no) % 2 === 0)
         wall.box([ax, (low + top) / 2 + 0.12, az], [0.36, (top - low) / 2 + 0.14, 0.36], T, { info: [rr(), 0, 1, 0], tone: [0.2, 0.195, 0.2] }, 'b', 0.05); // prettier-ignore
-      seg(ax, az, bx, bz, 'wall');
+      seg(ax, az, bx, bz, 'wall', 0.24);
       continue;
     }
     if (kind === 9) {
@@ -1102,6 +1165,7 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
         D.box([px, g + 1.96, pz], [0.27, 0.06, 0.27], T, { tone: [0.3, 0.28, 0.26] });
         if (r() < 0.75) orb(px, g + 2.14, pz, 0.125, glow(5, 3.6, 2));
         post(px, pz, 0.25, 'wall');
+        under(px, pz, front, 0.62, 0.62, low(px, pz) + 0.02);
       }
       for (let k = 0; k < 11; k++)
         bar(
@@ -1114,7 +1178,7 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
         );
       for (const h of [0.15, 0.85, 1.5])
         D.box([mx, g + h, mz], [w - 0.36, 0.025, 0.025], T, { tone: [0.03, 0.04, 0.05] });
-      seg(ax, az, bx, bz, 'wall');
+      seg(ax, az, bx, bz, 'wall', null);
       const px = mx - tx * (w + 0.55),
         pz = mz - tz * (w + 0.55),
         k = Math.round(no);
@@ -1144,7 +1208,7 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
       }
       continue;
     }
-    seg(ax, az, bx, bz, 'wall');
+    seg(ax, az, bx, bz, 'wall', 0.14);
     if (kind === 1) {
       wall.box([mx, g + 0.22, mz], [L / 2 + 0.02, 0.26, 0.14], T, { info: [rr(), 0, 1, 0], tone: STONE });
       for (let k = -L / 2 + 0.1; k < L / 2; k += 0.32)
@@ -1514,7 +1578,8 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
       up.n += 4;
     };
   for (const l of map.landmarks)
-    if (Math.floor((l.x - map.box.x0) / map.tile) === t.i && Math.floor((l.z - map.box.z0) / map.tile) === t.j)
+    if (Math.floor((l.x - map.box.x0) / map.tile) === t.i && Math.floor((l.z - map.box.z0) / map.tile) === t.j) {
+      if (l.k === 'theka') under(l.x, l.z, l.h, 1, 1.5, low(l.x, l.z) + 0.02);
       landmark(l.k === 'theka' ? D : S, l, {
         y,
         fine: F,
@@ -1526,6 +1591,7 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
         board: (key, cx, cy, cz, w, h, hd, g) => put(key, cx, cy, cz, w, h, hd, g ?? 0.8),
         prop: (kind, x, z, h, s = 1, hue = 0.5, yy = null) => props.push([kind, x, yy ?? y(x, z) + KERB, z, h, s, hue]),
       });
+    }
 
   if (up.n)
     out.push({
@@ -1570,6 +1636,7 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
     if (kind === 1) props.push(['palm', x, g, z, v * 6.28, 0.8 + v * 0.4, 0]);
     else trees.push([x, g, z, v]);
     under(x, z, v * 6, 1.5, 1.5, KERB + 0.018);
+    under(x, z, v * 6, 0.7, 0.7, KERB + 0.024); // darkest close to the trunk
     post(x, z, kind === 1 ? 0.25 : 0.45, 'tree');
   }
 
@@ -1591,11 +1658,17 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
   ])
     if (g.n) out.push(pack(name, g, { uv: Float32Array.from(g.uv), g: Float32Array.from(g.extra.glow.d) }));
   if (sig.n) out.push(pack('sig', sig, { uv: Float32Array.from(sig.uv), s: Float32Array.from(sig.extra.sg.d) }));
-  for (const [name, g] of [
-    ['haze', haze],
-    ['shade', shade],
-  ])
-    if (g.n) out.push(pack(name, g, { uv: Float32Array.from(g.uv) }));
+  if (haze.n) out.push(pack('haze', haze, { uv: Float32Array.from(haze.uv) }));
+  if (shade.n) {
+    // four bytes for each corner and no normals: where in a patch, or how dark a strip is there, and whether it is a strip (shadeMaterial)
+    const dim = new Uint8Array(shade.n * 4);
+    for (let i = 0; i < shade.n; i++) {
+      const [u, v] = [shade.uv[i * 2], shade.uv[i * 2 + 1]];
+      dim.set([u > 2 ? 0 : u * 255, Math.round(v * 255), u > 2 ? 255 : 0, 0], i * 4);
+    }
+    const { n: _, ...m } = pack('shade', shade, { dim });
+    out.push(m);
+  }
   return { key: `${t.i},${t.j}`, meshes: out, props, trees, collide, posts, things, ropes };
 }
 
