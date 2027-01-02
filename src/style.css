@@ -3164,6 +3164,11 @@ kbd path {
     bottom: auto;
     top: 26%;
   }
+  /* between the round map and the speed: the name of the peth and its line need the place above */
+  .hud.draft .tip {
+    top: auto;
+    bottom: 5%;
+  }
 }
 /* a phone with large type: the row of colours would lie over the button for the engine, so it becomes two */
 @media (max-height: 560px) and (max-width: 860px) and (orientation: landscape) {

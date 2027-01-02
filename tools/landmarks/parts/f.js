@@ -303,6 +303,203 @@ function theka(g, l, ctx) {
   C.bx(-wide / 2, wide / 2, -0.15, 0.17, 0, 0.012, r() < 0.5 ? [0.85, 0.62, 0.03] : [0.8, 0.78, 0.72], 'b');
   new Fr(S.g, ...C.o, C.h, r).txt(key, 0, -0.07, 0.018, 0.22, [0.5, 0.01, 0.01], { fit: wide - 0.1 });
 }
+const G_INOX = [0.62, 0.64, 0.67],
+  G_COPPER = [0.4, 0.165, 0.085],
+  G_BRASS = [0.5, 0.35, 0.11],
+  PVC = [0.55, 0.57, 0.6],
+  CARTON = [0.36, 0.22, 0.11],
+  CANE = [0.34, 0.2, 0.08];
+// what the lane shops put on the pavement. v: 0 steel vessels, 1 copper, 2 pipes, wire and buckets, 3 cartons and speakers, 4 flowers and spices
+function goods(g, l, ctx) {
+  const F = frame(g, l, ctx),
+    r = ctx.rnd,
+    v = l.v ?? 0,
+    S = ctx.fine ? new Fr(ctx.fine, ...F.o, F.h, r) : F; // S: small things, drawn only near the car
+  postAt(F, ctx, 0, 0, 0.35);
+  const pot = (f, u, y, w, s, t) =>
+      // round belly, narrow neck, turned rim
+      f.lathe(
+        u,
+        w,
+        [
+          [0, y],
+          [0.09, y],
+          [0.16, y + 0.07],
+          [0.175, y + 0.14],
+          [0.14, y + 0.21],
+          [0.095, y + 0.245],
+          [0.1, y + 0.265],
+          [0.13, y + 0.285],
+          [0.115, y + 0.285],
+          [0.08, y + 0.25],
+          [0, y + 0.2],
+        ].map(([a, b]) => [a * s, y + (b - y) * s]),
+        12,
+        t,
+      ),
+    bowl = (f, u, y, w, s, t) =>
+      // wide and open, a patela
+      f.lathe(
+        u,
+        w,
+        [
+          [0, y],
+          [0.15, y],
+          [0.18, y + 0.03],
+          [0.185, y + 0.15],
+          [0.215, y + 0.165],
+          [0.205, y + 0.17],
+          [0.175, y + 0.15],
+          [0.16, y + 0.04],
+          [0, y + 0.03],
+        ].map(([a, b]) => [a * s, y + (b - y) * s]),
+        12,
+        t,
+      );
+  if (v === 0) {
+    F.sb(-0.75, 0.75, 0, 0.22, -0.32, 0.1, WOOD, 0.015);
+    for (const [u, count] of [
+      [-0.5, 5],
+      [0, 6],
+      [0.5, 4],
+    ])
+      for (let j = 0; j < count; j++)
+        bowl(F, u, 0.22 + j * 0.085, -0.1, 1.05 - j * 0.07, j % 2 ? mul(G_INOX, 0.85) : G_INOX);
+    for (const [i, u] of [-0.6, -0.25, 0.25, 0.6].entries())
+      pot(S, u, 0, 0.22, 0.55, i % 2 ? mul(G_INOX, 0.85) : G_INOX);
+  } else if (v === 1) {
+    pot(F, -0.5, 0, -0.05, 1.5, G_COPPER);
+    pot(F, 0, 0, -0.03, 1.7, G_BRASS);
+    pot(F, 0.5, 0, -0.05, 1.4, G_COPPER);
+    pot(F, -0.5, 0.43, -0.05, 0.95, G_BRASS);
+    pot(F, 0.5, 0.4, -0.05, 0.95, G_BRASS);
+    for (const u of [-0.28, 0.27, 0.66]) bowl(S, u, 0, 0.2, 0.6, mul(G_COPPER, 1.15));
+  } else if (v === 2) {
+    for (let i = 0; i < 7; i++)
+      F.tube(
+        [
+          [-0.7 + i * 0.075, 0, -0.02, 0.028],
+          [-0.68 + i * 0.075, 1.15 + (i % 3) * 0.07, -0.3, 0.028],
+        ],
+        8,
+        i % 3 === 2 ? [0.05, 0.12, 0.3] : PVC,
+      );
+    for (const [y, colour] of [
+      [0.04, [0.5, 0.3, 0.02]],
+      [0.1, [0.02, 0.16, 0.08]],
+    ])
+      F.tube(
+        range(17, (k) => {
+          const a = (k / 16) * 2 * PI;
+          return [0.12 + 0.2 * Math.cos(a), y, 0.05 + 0.2 * Math.sin(a), 0.03];
+        }),
+        6,
+        colour,
+      );
+    for (const [y, colour] of [
+      [0, [0.5, 0.03, 0.03]],
+      [0.09, [0.02, 0.12, 0.42]],
+      [0.18, [0.5, 0.3, 0.02]],
+    ])
+      F.lathe(
+        0.55,
+        0,
+        [
+          [0, y],
+          [0.1, y],
+          [0.15, y + 0.26],
+          [0.165, y + 0.27],
+          [0.14, y + 0.26],
+          [0.095, y + 0.03],
+          [0, y + 0.03],
+        ],
+        12,
+        colour,
+      );
+    S.sb(0.28, 0.44, 0, 0.09, 0.17, 0.3, CARTON, 0.015);
+  } else if (v === 3) {
+    for (const [i, [u0, u1, h0, h1, w0, w1]] of [
+      [-0.75, -0.2, 0, 0.42, -0.32, 0.12],
+      [-0.68, -0.27, 0.42, 0.74, -0.3, 0.08],
+      [-0.15, 0.28, 0, 0.3, -0.32, 0.1],
+      [-0.1, 0.22, 0.3, 0.56, -0.3, 0.05],
+    ].entries()) {
+      F.sb(u0, u1, h0, h1, w0, w1, i % 2 ? mul(CARTON, 1.25) : CARTON, 0.015);
+      const middle = (u0 + u1) / 2;
+      S.f(middle - 0.025, middle + 0.025, h0, h1, w1 + 0.004, [0.5, 0.42, 0.28]);
+    }
+    F.sb(0.38, 0.74, 0, 0.85, -0.3, 0.05, BLACK, 0.015);
+    for (const [h, radius] of [
+      [0.25, 0.13],
+      [0.6, 0.1],
+    ])
+      for (const [rad, tubeR, colour] of [
+        [radius, 0.014, STEEL],
+        [radius * 0.4, 0.02, mul(STEEL, 0.6)],
+      ])
+        S.tube(
+          range(13, (k) => {
+            const a = (k / 12) * 2 * PI;
+            return [0.56 + rad * Math.cos(a), h + rad * Math.sin(a), 0.06, tubeR];
+          }),
+          5,
+          colour,
+        );
+  } else {
+    const MARIGOLD = [0.9, 0.35, 0.01],
+      CHILLI = [0.6, 0.02, 0.02],
+      TURMERIC = [0.8, 0.5, 0.02],
+      JASMINE = [0.72, 0.7, 0.6];
+    for (const [i, u] of [-0.57, -0.19, 0.19, 0.57].entries()) {
+      const heap = [MARIGOLD, CHILLI, TURMERIC, JASMINE][i];
+      F.lathe(
+        u,
+        0,
+        [
+          [0, 0],
+          [0.13, 0],
+          [0.18, 0.24],
+          [0.195, 0.26],
+          [0.17, 0.25],
+          [0.17, 0.25],
+          [0.1, 0.33],
+          [0, 0.37],
+        ],
+        12,
+        [CANE, mul(CANE, 0.7), CANE, mul(CANE, 0.7), CANE, heap, heap],
+      );
+    }
+    S.tube(
+      [
+        [-0.72, 1.14, -0.28, 0.012],
+        [0.72, 1.14, -0.28, 0.012],
+      ],
+      5,
+      WOOD,
+    );
+    for (let i = 0; i < 6; i++) {
+      const u = -0.6 + i * 0.24;
+      S.tube(
+        [
+          [u, 1.13, -0.27, 0.022],
+          [u, 0.95, -0.25, 0.03],
+          [u, 0.68, -0.25, 0.02],
+        ],
+        6,
+        i % 2 ? JASMINE : MARIGOLD,
+      );
+    }
+    for (const u of [-0.72, 0.72])
+      F.tube(
+        [
+          [u, 0, -0.28, 0.018],
+          [u, 1.16, -0.28, 0.018],
+        ],
+        5,
+        WOOD,
+      );
+  }
+}
 function hklane(g, l, ctx) {
   // the way in: a lit board over the lane, and strings of bulbs along it
   const F = frame(g, l, ctx),

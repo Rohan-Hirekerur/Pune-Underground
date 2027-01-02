@@ -897,6 +897,7 @@ const KINDS = {
   wada,
   postoffice,
   theka,
+  goods,
   hklane,
   garware,
   naav,

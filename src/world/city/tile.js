@@ -1580,7 +1580,7 @@ export function buildTile(map, bin, t, G = new Ground(map, bin), goesOn = () => 
   for (const l of map.landmarks)
     if (Math.floor((l.x - map.box.x0) / map.tile) === t.i && Math.floor((l.z - map.box.z0) / map.tile) === t.j) {
       if (l.k === 'theka') under(l.x, l.z, l.h, 1, 1.5, low(l.x, l.z) + 0.02);
-      landmark(l.k === 'theka' ? D : S, l, {
+      landmark(l.k === 'theka' || l.k === 'goods' ? D : S, l, {
         y,
         fine: F,
         show,
