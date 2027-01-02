@@ -81,7 +81,7 @@ const MIX = [
 // The walls of a house. seed: from 0 to 1, style: 0 plain, 1 much glass, 2 wada, three more without storeys, and three for landmarks. The shader does the same
 export const wallsOf = (seed, style) => MIX[style][Math.floor(seed * 31.99 + 0.002)];
 // Both pictures, unpacked beside the game. Until they are there everything is smooth plaster
-function pictures() {
+export function pictures() {
   const names = Object.keys(KINDS),
     make = (data, side, layers, srgb) => {
       const t = new THREE.DataArrayTexture(data, side, side, layers);
@@ -129,6 +129,9 @@ function pictures() {
       'vec4',
     ),
     roof: names.indexOf('cement'),
+    // for everything that is not a wall (weathered in materials.js)
+    cement: LAYERS.indexOf('cement'),
+    clouds: LAYERS.length,
   };
 }
 async function brought(file) {
@@ -150,7 +153,7 @@ async function brought(file) {
   }
 }
 // --- walls with windows that sit back in them; the rooms behind shift as you drive past
-export function wallMaterial() {
+export function wallMaterial(pics) {
   const m = new THREE.MeshStandardNodeMaterial(),
     a = attribute('info', 'vec4'),
     tone = sq(attribute('tint', 'vec4').rgb),
@@ -246,7 +249,7 @@ export function wallMaterial() {
     lamp = lampC.mul(cloth).mul(on).mul(some(71.9).mul(0.5).add(0.35)),
     room = lamp.mul(smoothstep(-0.4, 1.15, r.y).mul(0.75).add(0.25).mul(curtain).add(tube.mul(4)));
   // --- what the wall is made of
-  const { look, form, kinds, houses, roof } = pictures(),
+  const { look, form, kinds, houses, roof } = pics,
     shift = vec2(seed.mul(37.7), seed.mul(17.3)),
     low = step(levels, 0.5), // no house: a wall round something
     edging = low.mul(glassy),

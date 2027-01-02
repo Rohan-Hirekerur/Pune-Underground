@@ -21,12 +21,16 @@ import {
   positionWorld,
   cameraPosition,
   normalWorld,
+  normalWorldGeometry,
+  transformNormalToView,
+  faceDirection,
   log2,
   positionGeometry,
   modelViewMatrix,
   renderGroup,
   varying,
 } from 'three/tsl';
+import { LIGHT } from '../../quality.js';
 import { THIN } from '../geo-core.js';
 import { noise2, noise3 } from '../noise.js';
 import { tamed } from '../../render/reflection.js';
@@ -84,9 +88,56 @@ function played(c) {
     .mul(c.r)
     .mul(mix(streaks, float(1), max(which, shines)));
 }
-// changing: for light that changes its colour
-export function toneMaterial(changing = false) {
-  const m = new THREE.MeshLambertNodeMaterial({ side: THREE.DoubleSide }),
+// What the rain and the years leave on everything that is painted one colour (#124): grain, dirt that ran down, wet patches in which the lamps shine. It comes out of the
+// pictures of the house walls, so it costs no download. Their place follows from the place in the city alone. All three directions go into both coordinates,
+// so there is no seam where a round thing turns from one side to the next.
+const WET = new URLSearchParams(globalThis.location?.search).get('wet'), // 0: as it was before, to compare
+  SHINY = WET === '2' || !LIGHT;
+function weathered({ look, form, cement, clouds }) {
+  if (WET === '0') return { shade: noise3(positionWorld.mul(1.3)).mul(0.32).add(0.86) };
+  const p = positionWorld,
+    lean = vec2(0.37, 0.71),
+    flat = p.xy.add(p.z.mul(lean)),
+    away = cameraPosition.distance(p),
+    near = smoothstep(50, 10, away).toVar(),
+    close = smoothstep(16, 4, away).toVar(), // what is smaller than a dot of the screen would only flicker
+    cloud = (at) => form.sample(at).depth(clouds),
+    N = normalWorldGeometry.mul(faceDirection).toVar(), // both sides are drawn
+    coarse = look.sample(flat.div(1.9)).depth(cement).g.mul(4).sub(1), // the mean is 0
+    fine = look.sample(flat.div(0.47)).depth(cement).g.mul(4).sub(1).mul(close).toVar(),
+    grain = coarse.mul(near.mul(0.6).add(0.3)).add(fine.mul(0.8)).toVar(),
+    runs = cloud(vec2(p.x.mul(0.8).add(p.z.mul(0.6)).mul(0.8), p.y.mul(0.07))).r, // drawn out downwards
+    blot = cloud(flat.mul(0.21)).g,
+    up = N.y.max(0),
+    dirt = smoothstep(0.48, 0.74, runs.add(blot.sub(0.5).mul(0.5)).sub(fine.mul(0.15))).mul(up.mul(0.6).oneMinus()),
+    wet = smoothstep(0.42, 0.62, blot.add(up.mul(0.4)).add(runs.sub(0.5).mul(0.5))).toVar(),
+    shade = grain.add(1).mul(dirt.mul(0.5).oneMinus()).mul(wet.mul(0.22).oneMinus()).mul(1.06).max(0.1);
+  if (!SHINY) return { shade };
+  const s = form
+      .sample(flat.div(0.47))
+      .depth(cement)
+      .rg.mul(2)
+      .sub(1)
+      .mul(close.mul(wet.mul(0.6).oneMinus()).mul(0.32)),
+    slope = vec3(s, s.dot(lean));
+  return {
+    shade,
+    rough: mix(float(0.55), float(0.2), wet)
+      .sub(fine.mul(0.35))
+      .add(dirt.mul(0.15))
+      .add(near.oneMinus().mul(0.12))
+      .clamp(0.12, 0.9),
+    normal: transformNormalToView(
+      N.add(slope)
+        .sub(N.mul(N.dot(slope)))
+        .normalize(),
+    ),
+  };
+}
+// walls: the pictures of the house walls (pictures in walls.js). changing: for light that changes its colour
+export function toneMaterial(walls, changing = false) {
+  const Kind = SHINY && WET !== '0' ? THREE.MeshStandardNodeMaterial : THREE.MeshLambertNodeMaterial,
+    m = new Kind({ side: THREE.DoubleSide }),
     t = attribute('tint', 'vec4'),
     c = sq(t.rgb),
     lit = step(0.002, t.a);
@@ -104,10 +155,15 @@ export function toneMaterial(changing = false) {
     more = far.mul(pixel).mul(mix(thin.y, thin.x, lit)).sub(r).clamp(0, r.mul(mix(float(2), float(1e3), lit))).mul(is).toVar(); // prettier-ignore
   m.positionNode = positionGeometry.add(out.mul(more));
   const dim = varying(r.div(r.add(more)));
-  m.colorNode = c
-    .mul(noise3(positionWorld.mul(1.3)).mul(0.32).add(0.86))
-    .mul(lit.oneMinus())
-    .mul(dim);
+  const { shade, rough, normal } = weathered(walls);
+  m.colorNode = c.mul(shade).mul(lit.oneMinus()).mul(dim);
+  if (rough) {
+    m.roughnessNode = max(rough, lit);
+    m.metalnessNode = float(0);
+    m.envNode = vec3(0.022, 0.018, 0.016); // the sky photo has lamps of its own, see ground.js
+    m.normalNode = normal;
+    m.mirrors = true; // the light around it, src/render/streetlights.js
+  }
   m.emissiveNode = tamed((changing ? played(c) : c).mul(t.a.mul(24))).mul(dim);
   return m;
 }

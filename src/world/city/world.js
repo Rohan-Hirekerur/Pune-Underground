@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { groundMaterials } from './ground.js';
 import { waterMaterial } from './water.js';
-import { wallMaterial } from './walls.js';
+import { wallMaterial, pictures } from './walls.js';
 import { toneMaterial, shopMaterial, Sheet, hazeMaterial, shadeMaterial } from './materials.js';
 import { CityTrees } from './trees.js';
 import { still } from '../../render/still.js';
@@ -80,15 +80,16 @@ export class CityWorld {
       wrapT: THREE.RepeatWrapping,
       needsUpdate: true,
     });
-    const plain = toneMaterial();
+    const walls = pictures(),
+      plain = toneMaterial(walls);
     this.sheets = Array.from({ length: TOGETHER }, () => new Sheet());
     this.mats = {
       ...groundMaterials(refl, this.edge, streaks),
       tone0: plain,
       tone1: plain,
       fine: plain,
-      show: toneMaterial(true),
-      wall: wallMaterial(),
+      show: toneMaterial(walls, true),
+      wall: wallMaterial(walls),
       shop: shopMaterial(),
       haze: hazeMaterial(),
       shade: shadeMaterial(),

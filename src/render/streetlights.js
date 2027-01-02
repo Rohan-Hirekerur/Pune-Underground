@@ -9,6 +9,7 @@ import { surface } from './surface.js';
 const SIDE = SPAN * FINE, // patches along the window
   WIDE = SIDE * MOST * 2, // dots of the table along it: two for each lamp
   GAIN = 1.3, // how strong the soft light is that was worked out beforehand
+  MIRRORED = 0.09, // and how bright a wet surface sees it. More, and black and yellow kerbs turn grey
   LEAST = 0.35; // what always arrives of a lamp there: light that finds a way through leaves and round corners
 export const LIT = 64; // is added to the reach of the first lamp of a patch whose soft light was worked out beforehand. No lamp reaches that far
 // In the shader: the lamps of the patch of ground at xz. at: this place, from the middle of the patch, as the table counts. dot(i, k): two for each lamp,
@@ -70,6 +71,8 @@ class StreetLightsNode extends LightsNode {
             .toVar();
           radiance?.mulAssign(open);
           irradiance.assign(here.rgb.mul(GAIN));
+          // wet paint and metal also mirror the light that is around them, without its shapes (#124)
+          if (builder.material?.mirrors) radiance?.addAssign(here.rgb.mul(GAIN * MIRRORED));
           iblIrradiance?.mulAssign(open);
         });
       }
