@@ -906,6 +906,7 @@ const KINDS = {
   metrogate,
   mrutyunjay,
   flyover,
+  underpass,
   dashabhuja,
   prashala,
   church,

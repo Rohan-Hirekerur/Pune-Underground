@@ -13,6 +13,7 @@ import { ORIGIN, KX, KZ, ZERO, TILE, STEP, SCENE_PAD, readArea, dataDir, gameDir
 import { op, grow, U, I, D, keepIn, tidy } from './city/cut.mjs';
 import { neighbours, leaveSeam, toEdge } from './area/seam.mjs';
 import { flyovers, groundUnder, makeRoom, lanesOver, addLanes } from './area/flyover.mjs';
+import { underpasses, everyUnderpass } from './area/underpass.mjs';
 import { readRiver, spans, lanesAcross, bankWall, WALL as BANK } from './area/river.mjs';
 import { giveWay } from './area/giveway.mjs';
 import { inDivider, linesBeside, roomBeside } from './area/late.mjs';
@@ -247,6 +248,8 @@ const AUTO = A.auto,
   FLY = flyovers(A.flyovers, ground), // to drive over and under
   CROSS = SPANS.map((f) => f.settle()).filter((f) => f.by === ID), // the bridges that this part builds
   UP = new Set([...A.flyovers, ...CROSS].flatMap((f) => f.ways)),
+  PASSES = underpasses(everyUnderpass(), ground), // all underpasses, those of other parts too: the cut can reach into an older one. They come last, see below
+  SUNK = PASSES.filter((f) => f.by === ID), // those that this part builds
   onRamp = (x, z) => FLY.some((f) => f.ramps.some((r) => inside(r, x, z))),
   SPAN = AUTO ? Auto.bridges(ways, pts, A.special.ground) : { flat: new Set(), high: [] },
   LINE = AUTO
@@ -763,7 +766,8 @@ const landType = (x, z) => {
   const c = RIVER.shore(x, z) < BANK ? 4 : at(x, z); // weeds and grass all along the river
   return c === 4 ? 1 : c === 5 ? 2 : 0;
 };
-const layGround = () => {
+// these: a set of tiles to lay again, the others stay as they are
+const layGround = (these) => {
   // Of an outline that runs through the whole city, one row only needs what passes through it. What lies beyond goes straight from the point where it leaves the row to
   // the one where it comes back: inside the row nothing changes, and large areas are cut in seconds instead of minutes.
   const only = (paths, z) => {
@@ -789,8 +793,9 @@ const layGround = () => {
       ]),
     ]);
   for (let j = 0; j < HH - 1; j++) {
-    const z = BOX.z0 + j * STEP,
-      rr = rowClip(R, z),
+    const z = BOX.z0 + j * STEP;
+    if (these && ![...these].some((t) => z >= t.z && z < t.z + TILE)) continue;
+    const rr = rowClip(R, z),
       wr = rowClip(W, z),
       sr = rowClip(GROUND, z);
     if (!sr.length) continue;
@@ -818,7 +823,7 @@ const layGround = () => {
           });
         };
       const sc = hit(sr);
-      if (!sc.length) continue;
+      if (!sc.length || (these && !these.has(tileOf(x + 4, z + 4)))) continue;
       const mine = op(I, cell, sc), // at the edge of the city only a part of the cell
         full = mine.length === 1 && Math.abs(C.Clipper.Area(mine[0])) > 0.9999 * (STEP * S) ** 2,
         base = full ? cell : mine;
@@ -871,7 +876,7 @@ const overRiver = (x, z, r) =>
 // on the tarmac that leads up to one
 const atFoot = (x, z, what = 'tar') => SPANS.some((f) => f[what].some((r) => inside(r, x, z)));
 let kerbLen = 0;
-const layKerbs = () => {
+const layKerbs = (these) => {
   for (const ring of R) {
     const p = fromC(ring),
       main = (x, z) => (nearest(x, z, 13)?.e.c[2] ?? 3) < 2;
@@ -888,6 +893,7 @@ const layKerbs = () => {
           u = q(k / n),
           v = q((k + 1) / n);
         kerbLen += L / n;
+        if (these && !these.has(tileOf(...u))) continue;
         tileOf(...u).kerb.push([...u, ...v, paint ? 1 + (Math.floor(kerbLen / 1.25) % 2) : 0]);
       }
     }
@@ -2048,14 +2054,18 @@ for (const e of edges)
   }
 
 // --- graph for traffic: only junction-to-junction pieces that stay inside
-const jn = new Map(),
+const sunk = new Set(edges.filter((e) => PASSES.some((f) => e.n.every((n) => f.nodes(ways).has(n))))), // streets that lead into an underpass: its lane takes their place
+  jn = new Map(),
   nid = (n) => {
     if (!jn.has(n)) jn.set(n, jn.size);
     return jn.get(n);
   },
   gEdges = edges
     .map((e, id) => ({ e, id }))
-    .filter(({ e }) => e.c[2] < 3 && e.p.every(([x, z]) => inPlay(x, z) || OLD.theirPlay(x, z)) && e.len > 0.5)
+    .filter(
+      ({ e }) =>
+        e.c[2] < 3 && !sunk.has(e) && e.p.every(([x, z]) => inPlay(x, z) || OLD.theirPlay(x, z)) && e.len > 0.5,
+    )
     .map(({ e, id }) => ({
       id,
       a: nid(e.a),
@@ -2288,6 +2298,68 @@ if (RIVER.water.length || SPANS.length) {
   );
 }
 
+// --- the underpasses, after all the rest and without a random number either: the ground opens where a ramp goes down, and what stood there goes. Only the squares
+// that one touches are laid again, so everything else stays exactly as it was
+for (const f of PASSES) {
+  const clip = (l) => l.map((p) => toC(ccw(p))),
+    holes = op(I, clip(f.holes), GROUND),
+    inCut = (x, z, r) => {
+      const w = f.where(x, z);
+      return w.d < f.half + r && ((w.s > -r && w.s < f.walls[0] + r) || (w.s > f.walls[1] - r && w.s < f.L + r));
+    },
+    gone = {};
+  if (!holes.length) continue;
+  const near = grow(holes, 1),
+    touched = new Set(
+      [...tiles.values()].filter(
+        ({ x, z }) => op(I, near, clip([[[x, z], [x + TILE, z], [x + TILE, z + TILE], [x, z + TILE]]])).length, // prettier-ignore
+      ),
+    ),
+    key = (k) =>
+      k
+        .slice(0, 4)
+        .map((v) => v.toFixed(2))
+        .join();
+  if (op(I, buildings.map((b) => toC(ccw(b.p))), clip(f.ramps)).length) throw Error(`${f.name}: a house stands in its ramp`); // prettier-ignore
+  [GROUND, R, W] = [GROUND, R, W].map((l) => op(D, l, holes));
+  BORDER = GROUND.map(fromC);
+  fill(f.ramps, 3);
+  for (const t of touched) {
+    const stripes = new Map(t.kerb.map((k) => [key(k), k[4]]));
+    t.g = [0, 1, 2].map(() => ({ v: [], i: [], t: [] }));
+    t.kerb = [];
+    t.stripes = stripes;
+  }
+  layGround(touched);
+  layKerbs(touched);
+  for (const t of touched) {
+    for (const k of t.kerb) k[4] = t.stripes.get(key(k)) ?? k[4]; // an old kerb keeps its colours
+    const stays = (what, r, ...at) => {
+      if (!at.some(([x, z]) => inCut(x, z, r))) return true;
+      gone[what] = (gone[what] ?? 0) + 1;
+      return false;
+    };
+    for (const [what, i, r] of [
+      ['lamp', 0, 0.3],
+      ['tree', 0, 1],
+      ['prop', 1, 0.8],
+      ['sig', 0, 0.3],
+      ['misc', 1, 0.5],
+    ])
+      // prettier-ignore
+      t[what] = t[what].filter((q) => stays(what, r, [q[i], q[i + 1]]));
+    t.wall = t.wall.filter(([a, b, c, d]) => stays('wall', 0.3, ...[0, 0.25, 0.5, 0.75, 1].map((k) => [lerp(a, c, k), lerp(b, d, k)]))); // prettier-ignore
+    t.mark = t.mark.filter(([x, z, a, b, len]) => stays('mark', 0.1, ...[-1, 0, 1].map((k) => [x + a * len * k, z + b * len * k]))); // prettier-ignore
+  }
+  for (const l of landmarks) if (inCut(l.x, l.z, 1)) console.log(`in the way: ${l.k} at ${r2(l.x)}, ${r2(l.z)}`);
+  console.log(
+    `${f.name}: squares ${[...touched].map((t) => `${t.i},${t.j}`).join(' ')}, out of the way: ${JSON.stringify(gone)}`,
+  );
+}
+for (const f of SUNK) f.check();
+OVER.push(...lanesOver(SUNK, { ways, nodes, edges: edges.filter((e) => !sunk.has(e)) }));
+for (const f of SUNK) landmarks.push(...f.pieces());
+
 // --- write it out: a small JSON for layout and one binary for ground, height and surface
 const chunks = [];
 let off = 0;
@@ -2448,6 +2520,7 @@ const letters = fs.existsSync(raw(`${dataDir(ID)}letters.json`))
     : undefined,
   draft = AUTO ? { id: ID, title: A.title, places, letters, boardNames: keys.map(nameFor) } : {};
 const roads = edges.map((e) => ({
+    ...(sunk.has(e) ? { up: 1 } : {}), // no street on the ground any more
     n: names.indexOf(e.name),
     c: e.c[2],
     w: r2(e.hw[Math.floor(e.hw.length / 2)]),
@@ -2476,8 +2549,8 @@ const map = {
   roads,
   graph,
   decks:
-    FLY.length || CROSS.length
-      ? [...FLY, ...CROSS].map((f) => ({ n: names.indexOf(f.lanes[0].name), ...f.deck }))
+    FLY.length || CROSS.length || SUNK.length
+      ? [...FLY, ...CROSS, ...SUNK].map((f) => ({ n: names.indexOf(f.lanes[0].name), ...f.deck }))
       : undefined,
   river: RIVER.water.length ? RIVER.ends : undefined, // the height of its water at two places, for the squares that have some
   signals,

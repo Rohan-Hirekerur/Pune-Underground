@@ -1,4 +1,5 @@
 // Roads above roads and above the river: every flyover and bridge of the city, driven over and under between its real walls and pillars, with traffic on both levels.
+// Underpasses are decks too, but lie below the street: tests/underpass.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -18,7 +19,8 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
   net = openNet(JSON.parse(at('net.json')), at('net.bin')),
   town = new Town(net),
   decks = [];
-for (const m of maps) decks.push(...town.add(m.area, m.json, m.bin).decks.map((d) => ({ d, m })));
+const low = []; // the underpasses
+for (const m of maps) for (const d of town.add(m.area, m.json, m.bin).decks) (d.roof ? low : decks).push({ d, m });
 // walls and pillars of all squares that a flyover or bridge runs through
 const solid = new Colliders(),
   SQUARE = 128;
@@ -33,8 +35,8 @@ for (const m of maps) {
       for (const c of buildTile(m.json, bin, t, ground, goesOn).collide)
         c.length === 5 ? solid.segment(...c) : solid.post(...c);
 }
-const over = net.dirs.filter((d) => d.up),
-  spot = (d, i, lat = 0) => [d.x[i] - d.tz[i] * lat, d.z[i] + d.tx[i] * lat],
+const spot = (d, i, lat = 0) => [d.x[i] - d.tz[i] * lat, d.z[i] + d.tx[i] * lat],
+  over = net.dirs.filter((d) => d.up && !low.some((q) => q.d.at(...spot(d, d.n >> 1)))),
   title = (d) => town.road(...spot(d, d.n >> 1), {}, UP).name[1],
   under = (d) => decks.find((q) => q.d.at(...spot(d, d.n >> 1))).d,
   bridge = (d) => d.walk > 0, // only a bridge over the river has a footpath

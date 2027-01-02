@@ -72,6 +72,10 @@ export class Town {
     const q = this.deck(x, z, y);
     return q && !q.lip ? q.y : this.part(x, z).height(x, z);
   }
+  ceiling(x, z, y) {
+    const q = this.deck(x, z, y);
+    return q?.deck.under(q.s) ? q.y + q.deck.roof[2] : Infinity;
+  }
   slope(x, z, y, e = 3) {
     const q = this.deck(x, z, y);
     if (q) return q.deck.slope(q, e);

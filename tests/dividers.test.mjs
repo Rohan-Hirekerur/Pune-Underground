@@ -30,7 +30,6 @@ const DIVIDERS = [
   ['Congress Bhavan Path', 258.1, -227.1],
   ['Shinde Bridge', 315.5, -161.4],
   ['Chaturshringi Road', -403.2, -699.3],
-  ['the way into the underpass', 552.4, -741.7],
 ];
 for (const [name, x, z] of DIVIDERS)
   test(`a divider on ${name}, with tarmac on both sides`, () => {

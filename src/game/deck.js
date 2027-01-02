@@ -1,15 +1,16 @@
 // The road up on a flyover, above the streets of the map ("decks" in the map, made by tools/area/flyover.mjs). It runs along a line and has a height at every
 // point of it. Whoever asks for the ground says how high they are: at the foot of a ramp both roads are level, so a car gets up there by driving, and under
-// the bridge it stays below.
+// the bridge it stays below. An underpass is the same the other way round (tools/area/underpass.mjs): its ramps lead down, and the street is above it.
 export const CLIMB = 1.5; // metres: a deck no higher than this above somebody is the road they are on. Where it is lower, walls stand beside it, so nobody gets under it
 const LIP = 1; // metres that it reaches beyond its feet, so that the last of its square metres is not a wall. The street is drawn there, so its height counts
-export const UP = 1e3; // asked from this height, the deck is the road
+export const UP = 1e3; // asked from this height, the deck is the road, and from -UP the street
 const O = { s: 0, o: 0, y: 0, tx: 1, tz: 0, lip: false, deck: null };
 export class Deck {
   // p: its middle line, [x, z, x, z, ...]. half: half its width. top: its height at evenly spaced points. tilt: how much it climbs there for each metre to the right.
-  // On a bridge also walk: metres of footpath on each side, and mid: half the divider, both a kerb higher than the road
-  constructor({ p, half, top, tilt, n, walk = 0, mid = 0 }) {
-    Object.assign(this, { half, top, tilt, n, walk, mid });
+  // On a bridge also walk: metres of footpath on each side, and mid: half the divider, both a kerb higher than the road.
+  // In an underpass also roof: [from, to, clear], metres along where streets run over it, and how high its ceiling is above the road
+  constructor({ p, half, top, tilt, n, walk = 0, mid = 0, roof = null }) {
+    Object.assign(this, { half, top, tilt, n, walk, mid, roof });
     this.segs = [];
     let s = 0;
     for (let i = 2; i < p.length; i += 2) {
@@ -57,6 +58,15 @@ export class Deck {
     O.lip = O.s < 0 || O.s > this.L;
     return O;
   }
+  // Is somebody at height y on it, at a spot that at() gave? On a flyover whoever is not below it. In an underpass whoever is in the open cut, because there is
+  // nothing else to stand on, and under its roof whoever is not above the ceiling
+  holds({ s, y: road }, y) {
+    if (!this.roof) return road <= y + CLIMB;
+    return y > -UP / 2 && (!this.under(s) || y < road + this.roof[2] || y > UP / 2);
+  }
+  under(s) {
+    return !!this.roof && s > this.roof[0] && s < this.roof[1];
+  }
   // as on the street: 2 the road, 1 a footpath
   surface(o) {
     const d = Math.abs(o);
@@ -74,7 +84,7 @@ export function deckAt(decks, x, z, y) {
   if (y === undefined) return null;
   for (const d of decks) {
     const q = d.at(x, z);
-    if (q && q.y <= y + CLIMB) return q;
+    if (q && d.holds(q, y)) return q;
   }
   return null;
 }

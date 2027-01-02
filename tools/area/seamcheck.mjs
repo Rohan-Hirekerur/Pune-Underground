@@ -1,5 +1,6 @@
 // How well two joined parts of the city fit together, measured on the finished maps, for tests/join.test.mjs. Prints the same by hand: node tools/area/seamcheck.mjs <newer> <older>
 import { CityMap } from '../../src/game/city.js';
+import { Deck } from '../../src/game/deck.js';
 import { NEIGHBOUR } from '../../src/world/city/grid.js';
 import { readMap } from './join.mjs';
 import { inside } from './seam.mjs';
@@ -69,7 +70,10 @@ export const sceneOf = (play) => {
 export function seamOf(newer, older, scene = sceneOf(older.json.play)) {
   const N = new CityMap(newer.json, newer.bin),
     O = new CityMap(older.json, older.bin),
-    out = { roads: [], heights: [], houses: [], bars: [], tight: [], crossings: 0 };
+    out = { roads: [], heights: [], houses: [], bars: [], tight: [], crossings: 0 },
+    // the open cut of an underpass has no ground, so an edge there is its wall: tests/underpass.test.mjs looks at the ground along it in both parts
+    cuts = [newer, older].flatMap((m) => (m.json.decks ?? []).filter((d) => d.roof).map((d) => new Deck(d))),
+    atCut = ([x, z]) => cuts.some((d) => [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(([i, j]) => d.at(x + i, z + j))); // prettier-ignore
   for (const ring of scene) {
     const a = along(older, ring, 0),
       b = along(newer, ring, 0);
@@ -92,7 +96,7 @@ export function seamOf(newer, older, scene = sceneOf(older.json.play)) {
                 : l,
             [1e9],
           )[1],
-          off = m ? Math.max(Math.abs(m[0] - q[0]), Math.abs(m[1] - q[1])) : 1e9;
+          off = m ? Math.max(...[0, 1].map((i) => (atCut(point(ring, q[i])) ? 0 : Math.abs(m[i] - q[i])))) : 1e9;
         if (mine === b) out.crossings++;
         if (off > 0.05)
           out.roads.push({

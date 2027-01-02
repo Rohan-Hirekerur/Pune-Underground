@@ -51,7 +51,7 @@ export class Weather {
   }
 }
 
-// --- what it does not rain under: flyovers, the metro and its stations, each as straight pieces of a wide band
+// --- what it does not rain under: flyovers, the roofs of underpasses, the metro and its stations, each as straight pieces of a wide band
 const TRACK = 4.3, // half the width of the metro
   HALL = [66, 11], // half the length and half the width of a station
   RISE = 9, // the track is at least so high above the street where the map does not say
@@ -79,7 +79,7 @@ function band(p, half, at) {
 // The roofs of one part of the city. json: its map
 export function roofs({ decks = [], landmarks = [] }) {
   const out = [];
-  for (const { p, half, top } of decks) {
+  for (const { p, half, top, roof } of decks) {
     // the height is known at evenly spaced points, not at the corners
     const L = [0];
     for (let i = 2; i < p.length; i += 2) L.push(L.at(-1) + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]));
@@ -99,8 +99,17 @@ export function roofs({ decks = [], landmarks = [] }) {
         s.push(L[i - 1] + (L[i] - L[i - 1]) * u);
       }
     }
-    for (let i = 1; i < s.length; i++)
-      out.push(...band(fine.slice(i * 2 - 2, i * 2 + 2), half, (k) => height(s[i - 1 + k])));
+    for (let i = 1; i < s.length; i++) {
+      // in an underpass it is dry only between its portals, below the ceiling
+      const [a, b] = roof ? [Math.max(s[i - 1], roof[0]), Math.min(s[i], roof[1])] : [s[i - 1], s[i]];
+      if (a >= b) continue;
+      const [x0, z0, x1, z1] = fine.slice(i * 2 - 2, i * 2 + 2),
+        on = (d) => {
+          const k = (d - s[i - 1]) / (s[i] - s[i - 1]);
+          return [x0 + (x1 - x0) * k, z0 + (z1 - z0) * k];
+        };
+      out.push(...band([...on(a), ...on(b)], half, (k) => height(k ? b : a) + (roof?.[2] ?? 0)));
+    }
   }
   for (const l of landmarks) {
     if (l.k === 'metro') out.push(...band(l.p, TRACK, (i) => l.top?.[i] ?? l.y + RISE));

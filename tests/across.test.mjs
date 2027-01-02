@@ -5,7 +5,7 @@ import { City } from '../src/game/city.js';
 import { Town } from '../src/game/town.js';
 import { UP } from '../src/game/deck.js';
 import { within } from '../src/game/survey.js';
-import { Colliders } from '../src/world/colliders.js';
+import { Colliders, offStreet } from '../src/world/colliders.js';
 import { buildTile, Ground } from '../src/world/city/tile.js';
 import { joinNet, readMap } from '../tools/area/join.mjs';
 import { makeIndex } from '../tools/area/index.mjs';
@@ -89,12 +89,7 @@ TOURS.forEach(([say, , through, [lo, hi]], n) => {
       const up = !!town.deck(p.x, p.z, y),
         lane = town.road(p.x, p.z, {}, y)?.hw < 3; // in a lane of the old town there is a hand's breadth beside the car, and no more
       if (town.surface(p.x, p.z, y) !== 2) bad.set(spot(p), 'no road');
-      solid.query(
-        p.x,
-        p.z,
-        lane ? 0.85 : 1.3,
-        (nx, nz, deep, o) => up === (o.tag === 'rail') && bad.set(spot(p), o.tag),
-      );
+      solid.query(p.x, p.z, lane ? 0.85 : 1.3, (nx, nz, deep, o) => up === offStreet(o.tag) && bad.set(spot(p), o.tag));
       const edge = town.wall(p.x, p.z).d;
       if (edge < 2) bad.set(spot(p), `edge of the city at ${edge.toFixed(1)} m`);
     }

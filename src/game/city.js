@@ -34,6 +34,11 @@ export class CityMap {
   deck(x, z, y) {
     return this.decks.length ? deckAt(this.decks, x, z, y) : null;
   }
+  // how high the ceiling is over somebody at height y: that of an underpass, or none
+  ceiling(x, z, y) {
+    const q = this.deck(x, z, y);
+    return q?.deck.under(q.s) ? q.y + q.deck.roof[2] : Infinity;
+  }
   height(x, z, y) {
     const q = this.deck(x, z, y);
     if (q && !q.lip) return q.y;
@@ -253,8 +258,12 @@ const room = (map, d, g, facing) => {
     a = new Float32Array(n),
     b = new Float32Array(n),
     k = d.ds * 0.45,
-    // the foot of a ramp is tarmac as long as it is level with the street, although the ground under it is closed
-    shut = (x, z) => map.surface(x, z) === 3 && map.surface(x, z, map.height(x, z) - CLIMB + 0.3) === 3;
+    // the foot of a ramp is tarmac as long as it is level with the street, although the ground under it is closed. The open cut of an underpass is not
+    shut = (x, z) => {
+      if (map.surface(x, z) !== 3) return false;
+      const y = map.height(x, z);
+      return map.surface(x, z, y - CLIMB + 0.3) === 3 || map.height(x, z, y) < y - 0.1;
+    };
   for (let i = 0; i < n; i++) {
     const tx = d.tx[i],
       tz = d.tz[i];

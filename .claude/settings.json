@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Agent|SendMessage",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ". ~/.nvm/nvm.sh >/dev/null 2>&1; node \"$CLAUDE_PROJECT_DIR/.claude/hooks/helpers.mjs\" || exit 2"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -7,7 +7,7 @@ import { ROADLIKE } from './auto.mjs';
 import { Ground, buildTile } from '../../src/world/city/tile.js';
 import { CityMap } from '../../src/game/city.js';
 import { NEIGHBOUR } from '../../src/world/city/grid.js';
-import { Colliders } from '../../src/world/colliders.js';
+import { Colliders, offStreet } from '../../src/world/colliders.js';
 import { UP } from '../../src/game/deck.js';
 import { overDecks, overMetro, reaches } from './trees.mjs';
 
@@ -49,7 +49,7 @@ const once = (list, gap = 12) =>
 const street = (w, x, z) => w.map.road(x, z)?.name?.[1] || 'a lane';
 const fault = (kind, x, z, what) => ({ kind, x: Math.round(x), z: Math.round(z), what });
 
-const FINE = new Set(['barrier', 'car', 'bike', 'rail']); // barricades and parked cars belong on a road, and a rail stands up on a flyover
+const FINE = new Set(['barrier', 'car', 'bike', 'rail', 'cut']); // barricades and parked cars belong on a road, a rail stands up on a flyover, and the walls of a cut beside the road down there
 // The first metres of a flyover or a bridge: whoever drives there is on it already, meets its railing, and none of the walls below
 const raised = (w, x, z) => !!w.map.deck(x, z, w.map.height(x, z));
 // The wall of a flyover begins on the tarmac, where its ramp leaves the street. tests/flyover.test.mjs sees to it that the lanes beside it keep clear.
@@ -59,6 +59,13 @@ const fork = (w, x, z) =>
       const s = d.at(x + k, z + [0, 0, 0, -1.5, 1.5][i]);
       return s && s.y - w.map.height(x, z) < 0.6 && Math.abs(Math.abs(s.o) - d.half) < 1;
     }),
+  );
+// Beside an underpass that reaches into an older part. The ground is open there in that part's map, so its lanes keep clear of the walls, but the map of this part
+// does not know it. tests/underpass.test.mjs looks at them with the whole city
+const older = (w, x, z) =>
+  w.ground.kind(x, z) === NEIGHBOUR &&
+  (w.map.decks ?? []).some(
+    (d) => d.roof && [0, -1.5, 1.5, 0, 0].some((k, i) => d.at(x + k, z + [0, 0, 0, -1.5, 1.5][i])),
   );
 // Posts, walls and parts of landmarks on the tarmac. Pillars on a divider do not stand on tarmac, barricades are meant to close a road,
 // and parked cars and two-wheelers are part of the street.
@@ -81,7 +88,7 @@ function lane(w) {
     walls = new Colliders(),
     out = [];
   for (const c of solids(w))
-    if (!FINE.has(c.at(-1)) || c.at(-1) === 'rail') c.length === 5 ? walls.segment(...c) : walls.post(...c);
+    if (!FINE.has(c.at(-1)) || offStreet(c.at(-1))) c.length === 5 ? walls.segment(...c) : walls.post(...c);
   for (const d of net.dirs) {
     if (d.imp > 1) continue;
     const { left, right } = d,
@@ -98,7 +105,7 @@ function lane(w) {
         const o = left ? Math.max(left[i], Math.min(right[i], l)) : l,
           x = d.x[i] - d.tz[i] * o,
           z = d.z[i] + d.tx[i] * o;
-        if (w.map.inPlay(x, z)) walls.query(x, z, CAR / 2 - 0.05, (nx, nz, deep, c) => (hit ??= [x, z, c.tag]), !!d.up || raised(w, x, z)); // prettier-ignore
+        if (w.map.inPlay(x, z) && !older(w, x, z)) walls.query(x, z, CAR / 2 - 0.05, (nx, nz, deep, c) => (hit ??= [x, z, c.tag]), !!d.up || raised(w, x, z)); // prettier-ignore
       }
     if (hit)
       out.push(
@@ -252,7 +259,7 @@ function cutoff(w) {
       if (c === 2 || c === NEIGHBOUR) open[j * W + i] = 1;
     }
   for (const c of solids(w)) {
-    if (c.at(-1) === 'rail') continue;
+    if (offStreet(c.at(-1))) continue;
     const r = CAR / 2 + (c.length === 4 ? c[2] : 0);
     along(ends(c), S, (x, z) => {
       const [a, b] = cell(x - r, z - r),

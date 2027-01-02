@@ -20,16 +20,18 @@ const points = SHAPES.map((_, i) => {
 });
 // spans: { box: [x0, z0, x1, z1], at(x, z, ground) -> { y, low, high } or null }: nothing may hang between y - low and y + high. decks: as in the map
 export const overDecks = (decks, margin = MARGIN) =>
-  decks.map((q) => {
-    const d = new Deck({ ...q, half: q.half + margin });
-    return {
-      box: d.box,
-      at(x, z, ground) {
-        const s = d.at(x, z);
-        return s && { y: s.y, low: 0.9 + margin, high: s.y - ground < 2.5 ? HEAD - MARGIN + margin : 99 };
-      },
-    };
-  });
+  decks
+    .filter((q) => !q.roof)
+    .map((q) => {
+      const d = new Deck({ ...q, half: q.half + margin });
+      return {
+        box: d.box,
+        at(x, z, ground) {
+          const s = d.at(x, z);
+          return s && { y: s.y, low: 0.9 + margin, high: s.y - ground < 2.5 ? HEAD - MARGIN + margin : 99 };
+        },
+      };
+    });
 // a footbridge (`half`, and `up` for its height in the middle): over the river its strings hang above it, at its feet a crown may
 export const overWalks = (models, margin = MARGIN) =>
   models.map(({ p, half, up }) => {

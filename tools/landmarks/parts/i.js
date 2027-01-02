@@ -336,27 +336,159 @@ function flyover(g, l, ctx) {
     f.bx(-n / 2, n / 2, v - size * 0.62, v + size * 0.72, 0.02, 0.14, lit(1.5, 1.45, 1.3), '');
     f.txt(key, 0, v - size * 0.3, 0.17, size, [0.5, 0.02, 0.015]);
   }
-  // the way up: a beam that keeps lorries out, in black and yellow, and a board over the lane that goes up
-  for (const [on, d, s] of [
-    [l.foot, 5, -1],
-    [l.end, END - 5, 1],
-  ]) {
-    if (!on || !(l.ways ?? []).includes(-s)) continue;
-    const q = A.at(d),
-      f = new Fr(g, q.x, topAt(q), q.z, Math.atan2(q.tz * s, q.tx * s), ctx.rnd),
-      n = Math.round((2 * H + 0.4) / 0.6);
-    for (const u of [-H - 0.05, H + 0.05]) f.bx(u - 0.1, u + 0.1, -0.6, 5.3, -0.1, 0.1, STEEL, 'b');
-    for (let i = 0; i < n; i++) {
-      const u = (k) => lerp(-H - 0.15, H + 0.15, k / n);
-      f.bx(u(i), u(i + 1), 4.95, 5.3, -0.12, 0.12, i % 2 ? BLACK : [0.62, 0.42, 0.03], '');
-    }
+  // the way up, with a board over the lane that goes up
+  for (const { f, w } of gauges(g, l, ctx, { A, H, topAt, END }, 4.95)) {
     if (!l.board) continue;
-    // whoever goes up keeps left, so the board hangs over the left half
-    const w = Math.min(2.6, H - 0.6),
-      e = f.at(l.ways.length > 1 ? -H / 2 - 0.2 : 0, 5.3, 0);
+    const e = f.at(l.ways.length > 1 ? -H / 2 - 0.2 : 0, 5.3, 0);
     e.bx(-w, w, 0.05, 1.95, -0.06, 0.06, [0.02, 0.1, 0.05], '');
     e.bx(-w + 0.08, w - 0.08, 0.13, 1.87, 0.06, 0.08, lit(0.05, 0.3, 0.13), '');
     e.txt(l.board[0], 0, 1.16, 0.11, 0.56, lit(2.6, 2.6, 2.3), { fit: 2 * w - 0.5 });
     e.txt(l.board[1], 0, 0.42, 0.11, 0.56, lit(2.6, 2.6, 2.3), { fit: 2 * w - 0.5 });
   }
+}
+// ===== underpasses to drive through (tools/area/underpass.mjs), in the same frame =====
+// l.p, l.top, l.tilt, l.half, l.n, l.foot, l.end, l.ways: as for a flyover, l.top is the road down there; l.roof: [a, b, clear] = covered from point a to point b of
+// this piece, clear: metres from the road to the ceiling; l.board: [line, line, the height that fits through]
+function underpass(g, l, ctx) {
+  const { W, P, A, N, H, topAt, spot, run, tarmac } = onDeck(g, l, ctx),
+    END = (A.L * N) / (P.length - 1),
+    IN = H - 0.35, // the face of the wall at each side
+    [r0, r1, CLEAR] = l.roof,
+    C = [0.42, 0.4, 0.36],
+    TILES = [0.3, 0.28, 0.24], // inside, so that the lamps have something to shine on
+    covered = (i) => i >= r0 && i < r1,
+    // the street beside it at point i, s: 1 right of the line, -1 left
+    street = (i, s) => ((q) => ctx.y(q[0], q[2]))(spot(i, s * H)),
+    // next to its feet the road is as high as the street, and nothing stands between them
+    level = (i) =>
+      i < 0 || i >= N || [0, 1].every((k) => [-1, 1].every((s) => street(i + k, s) - spot(i + k, s * H)[1] < 0.1)),
+    // a piece of wall from point i to the next, o metres off the middle, lo and hi: heights at a point. It faces the road, or away from it
+    wall = (F, i, s, o, lo, hi, t, t2, away = false) => {
+      const [a, b] = s > 0 !== away ? [i + 1, i] : [i, i + 1],
+        q = (k, v) => ((e) => [e[0], v(k), e[2]])(spot(k, s * o));
+      F.q(q(a, lo), q(b, lo), q(b, hi), q(a, hi), t, t2);
+    };
+  tarmac(IN, 0);
+  for (let i = 0; i < N; i++) {
+    const F = stone(W, ctx, 'concrete', l.top[i]),
+      k = i % 2 ? 0.93 : 1,
+      shut = covered(i);
+    for (const s of [-1, 1]) {
+      const road = (v) => (j) => spot(j, s * IN, v)[1],
+        rim = (v) => (j) => street(j, s) + v;
+      if (shut) {
+        wall(F, i, s, IN, road(-0.05), road(1.1), mul(C, 0.5 * k), mul(C, 0.6 * k));
+        wall(F, i, s, IN, road(1.1), road(CLEAR), mul(TILES, k), mul(TILES, 0.85 * k));
+      } else if (level(i)) {
+        wall(F, i, s, IN, road(-0.05), rim(0.01), mul(C, 0.6 * k), mul(C, k));
+        const top = [spot(i, s * IN), spot(i, s * H), spot(i + 1, s * H), spot(i + 1, s * IN)];
+        top.forEach((q, n) => (q[1] = rim(0.01)(n < 2 ? i : i + 1)));
+        W.q(...(s > 0 ? top.reverse() : top), C);
+        continue;
+      } else {
+        wall(F, i, s, IN, road(-0.05), rim(0.95), mul(C, 0.6 * k), mul(C, k));
+        // its top, and the side to the street
+        const top = [spot(i, s * IN), spot(i, s * H), spot(i + 1, s * H), spot(i + 1, s * IN)];
+        top.forEach((q, n) => (q[1] = rim(0.95)(n < 2 ? i : i + 1)));
+        W.q(...(s > 0 ? top.reverse() : top), C);
+        wall(F, i, s, H, rim(-0.25), rim(0.95), mul(C, 0.75 * k), mul(C, k), true);
+        wall(W, i, s, H + 0.02, rim(-0.1), rim(0.45), i % 2 ? BLACK : [0.6, 0.4, 0.03], undefined, true);
+        const [a, b] = [spot(i, s * (H - 0.1)), spot(i + 1, s * (H - 0.1))];
+        ctx.collide.segment(a[0], a[2], b[0], b[2], 'wall');
+        // its face where it begins
+        for (const [e, j, back] of [
+          [level(i - 1), i, s < 0],
+          [level(i + 1), i + 1, s > 0],
+        ]) {
+          if (!e) continue;
+          const face = [[IN, -0.1], [H, -0.1], [H, 0.95], [IN, 0.95]].map(([o, v]) => ((q) => [q[0], rim(v)(j), q[2]])(spot(j, s * o))); // prettier-ignore
+          W.q(...(back ? face.reverse() : face), [0.62, 0.42, 0.03]);
+        }
+      }
+      // a low kerb down there, black and yellow before the roof
+      wall(W, i, s, IN - 0.02, road(0), road(0.34), i % 2 ? BLACK : [0.6, 0.4, 0.03]);
+      // 'cut': only for a car that is down there (src/world/colliders.js)
+      const [a, b] = [spot(i, s * IN), spot(i + 1, s * IN)];
+      ctx.collide.segment(a[0], a[2], b[0], b[2], 'cut');
+    }
+    if (!shut) continue;
+    F.q(spot(i, -IN, CLEAR), spot(i + 1, -IN, CLEAR), spot(i + 1, IN, CLEAR), spot(i, IN, CLEAR), mul(C, 0.55 * k));
+    // a beam across, and a tube on each side of the next one
+    const q = A.at((END * (i + 0.5)) / N),
+      f = new Fr(g, q.x, topAt(q) + CLEAR, q.z, Math.atan2(q.tz, q.tx), ctx.rnd);
+    for (const s of [-1, 1]) {
+      f.bx(s * 2.1 - 0.09, s * 2.1 + 0.09, -0.07, 0.01, -1.1, 1.1, COOL, 't');
+      f.bx(s * 2.1 - 0.16, s * 2.1 + 0.16, -0.03, 0.02, -1.2, 1.2, STEEL, 't');
+    }
+    if (i % 2 === 0) ctx.light(...f.P(0, -0.35, 0), [9, 11, 12], 11);
+  }
+  // the portals: a beam over the way in that carries the railing of the street above, with the name on it
+  for (const [i, s] of [
+    [r0, 1],
+    [r1, -1],
+  ]) {
+    if (i < 0 || i >= N) continue; // that of the next piece
+    const q = A.at((END * i) / N),
+      f = new Fr(g, q.x, topAt(q), q.z, Math.atan2(-q.tz * s, -q.tx * s), ctx.rnd),
+      F = stone(f, ctx),
+      up = Math.max(street(i, -1), street(i, 1)) + 0.95 - f.o[1],
+      low = Math.min(street(i, -1), street(i, 1)) - 0.25 - f.o[1];
+    F.q([-H, CLEAR, 0], [H, CLEAR, 0], [H, up, 0], [-H, up, 0], mul(C, 0.8), C);
+    F.q([H, low, -0.35], [-H, low, -0.35], [-H, up, -0.35], [H, up, -0.35], mul(C, 0.75), C);
+    f.q([-H, up, 0], [H, up, 0], [H, up, -0.35], [-H, up, -0.35], C);
+    for (const [u, w0, w1] of [
+      [-H, -0.35, 0],
+      [H, 0, -0.35],
+    ])
+      f.q([u, low, w0], [u, low, w1], [u, up, w1], [u, up, w0], C);
+    const n = 14;
+    for (let k = 0; k < n; k++)
+      f.bx(lerp(-IN, IN, k / n), lerp(-IN, IN, (k + 1) / n), CLEAR, CLEAR + 0.3, 0, 0.03, k % 2 ? BLACK : [0.62, 0.42, 0.03], 'b'); // prettier-ignore
+    const [a, b] = [f.P(-H, 0, -0.17), f.P(H, 0, -0.17)];
+    ctx.collide.segment(a[0], a[2], b[0], b[2], 'wall');
+    if (!l.board || !(l.ways ?? []).includes(s)) continue;
+    const w = H - 0.7,
+      v = CLEAR + 0.38;
+    f.bx(-w, w, v, v + 1.3, 0.02, 0.1, [0.02, 0.1, 0.05], '');
+    f.bx(-w + 0.06, w - 0.06, v + 0.06, v + 1.24, 0.1, 0.12, lit(0.05, 0.3, 0.13), '');
+    f.txt(l.board[0], 0, v + 0.68, 0.15, 0.5, lit(2.6, 2.6, 2.3), { fit: 2 * w - 0.5 });
+    f.txt(l.board[1], 0, v + 0.2, 0.15, 0.34, lit(2.6, 2.6, 2.3), { fit: 2 * w - 0.5 });
+  }
+  // street lamps on the wall of the cut, left and right in turn
+  for (let d = 10, s = 1; d < END; d += 20, s = -s) {
+    const i = Math.round((d * N) / END);
+    if (covered(i) || covered(i - 1) || level(i)) continue;
+    const q = spot(i, s * (H - 0.17)),
+      w = A.at(d);
+    ctx.lamp(q[0], street(i, s) + 0.95, q[2], w.tz * s, -w.tx * s, 0.7, 5);
+  }
+  // the way down: what does not fit under this beam would not fit under the roof
+  for (const { f } of gauges(g, l, ctx, { A, H, topAt, END }, CLEAR - 0.2, 14)) {
+    if (!l.board) continue;
+    const e = f.at(0, CLEAR + 0.15, 0);
+    e.bx(-1.5, 1.5, 0.05, 0.85, -0.06, 0.06, [0.5, 0.4, 0.03], '');
+    e.bx(-1.44, 1.44, 0.11, 0.79, 0.06, 0.08, lit(1.9, 1.35, 0.1), '');
+    e.txt(l.board[2], 0, 0.28, 0.11, 0.48, [0.02, 0.02, 0.02], { fit: 2.6 });
+  }
+}
+// A beam far metres from each foot that a lane leads in at, in black and yellow and v metres above the road, which keeps lorries out. Gives a frame there, half the width
+// of a board that fits, and the end: 1 the last, -1 the first
+function gauges(g, l, ctx, { A, H, topAt, END }, v, far = 5) {
+  const out = [];
+  for (const [on, d, s] of [
+    [l.foot, far, -1],
+    [l.end, END - far, 1],
+  ]) {
+    if (!on || !(l.ways ?? []).includes(-s)) continue;
+    const q = A.at(d),
+      f = new Fr(g, q.x, topAt(q), q.z, Math.atan2(q.tz * s, q.tx * s), ctx.rnd),
+      n = Math.round((2 * H + 0.4) / 0.6);
+    for (const u of [-H - 0.05, H + 0.05]) f.bx(u - 0.1, u + 0.1, -0.6, v + 0.35, -0.1, 0.1, STEEL, 'b');
+    for (let i = 0; i < n; i++) {
+      const u = (k) => lerp(-H - 0.15, H + 0.15, k / n);
+      f.bx(u(i), u(i + 1), v, v + 0.35, -0.12, 0.12, i % 2 ? BLACK : [0.62, 0.42, 0.03], '');
+    }
+    out.push({ f, w: Math.min(2.6, H - 0.6), s }); // whoever goes up keeps left, so the board hangs over the left half
+  }
+  return out;
 }

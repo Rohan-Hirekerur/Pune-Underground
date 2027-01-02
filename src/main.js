@@ -260,7 +260,7 @@ async function boot() {
   const idle = new Idle({
     where,
     open: (x, z, high) => vacant(x, z, high),
-    sight: (x, z) => clear(x, z, ['building', 'wall', 'tree', 'car']),
+    sight: (x, z) => clear(x, z, ['building', 'wall', 'cut', 'tree', 'car']),
     crowded: (x, z) => sim.crowded(x, z),
     cut: () => sim.tidy(),
     changed: (state) => {
@@ -706,7 +706,7 @@ async function boot() {
     refl.target.quaternion.setFromUnitVectors(Z, tilt.set(-slope.x, 1, -slope.z).normalize());
   };
   // the camera never goes into a building, behind a compound wall or under a hill
-  const clear = (x, z, solid = ['building', 'wall']) => {
+  const clear = (x, z, solid = ['building', 'wall', 'cut']) => {
       let ok = ground.surface(x, z, sim.player.y) !== 3;
       const wall = (nx, nz, d, o) => {
         if (solid.includes(o.tag)) ok = false;
@@ -1327,9 +1327,12 @@ async function boot() {
           z = P.z - sh * d + jolt.z * push;
         camera.position.set(
           x,
-          Math.max(
-            y + H + Math.max(0, V.pitch) * 3.2 * S.boom + Math.min(0, V.pitch) * 1.4 + (1 - S.boom) * 0.8,
-            ground.height(x, z, y) + 0.55 + (S.cam === 2 ? 0 : 0.35),
+          Math.min(
+            Math.max(
+              y + H + Math.max(0, V.pitch) * 3.2 * S.boom + Math.min(0, V.pitch) * 1.4 + (1 - S.boom) * 0.8,
+              ground.height(x, z, y) + 0.55 + (S.cam === 2 ? 0 : 0.35),
+            ),
+            ground.ceiling(x, z, y) - 0.5,
           ) + ry,
           z,
         );

@@ -21,6 +21,7 @@ const EMPTY = {
   rises: [],
   lifts: [],
   flyovers: [],
+  underpasses: [],
   special: { skip: [], ground: [], link: [], kinds: [] },
   clear: [],
   widths: {},
